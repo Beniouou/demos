@@ -251,6 +251,21 @@ public sealed record BalanceSettings
     /// <summary>Matériaux au moins pour un chantier, quelle que soit la taille du bâtiment (20).</summary>
     public double BuildingMinMaterials { get; init; } = 20;
 
+    /// <summary>
+    /// Déplacer un bâtiment d'extraction (décidé le 29 novembre 2026) : la part des matériaux de sa construction, à taille
+    /// égale, que coûte le transfert (0,25).
+    /// </summary>
+    public double MoveMaterialShare { get; init; } = 0.25;
+
+    /// <summary>Déplacer un bâtiment d'extraction : jours d'arrêt sans production, salaires payés (10), plus le trajet des matériaux.</summary>
+    public int MoveDays { get; init; } = 10;
+
+    /// <summary>
+    /// Stock propre d'un bâtiment de production (décidé le 28 novembre 2026) : il garde sa production jusqu'à ce nombre de
+    /// jours à plein régime (15).
+    /// </summary>
+    public double OwnStockDays { get; init; } = 15;
+
     /// <summary>Rayon autour d'un bâtiment d'extraction dans lequel on compte la surface de sa zone, en km (5).</summary>
     public double ZoneRadius { get; init; } = 5;
 

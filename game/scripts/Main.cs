@@ -129,6 +129,7 @@ public partial class Main : Node
         _yearStartTreasury = _view.TreasuryBalance;
         _yearStartResidents = _view.TotalResidents;
         _simulation.BuildingCompleted += building => _events.Add(EventText.BuildingCompleted(_view, building));
+        _simulation.BuildingMoved += building => _events.Add(EventText.BuildingMoved(_view, building));
         // La Promesse : une trahison dans la barre du bas ; le pacte déchiré met en pause et ouvre ses trois choix.
         _simulation.PromiseBetrayed += (engagement, cause) =>
             _events.Add($"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.");
@@ -164,6 +165,10 @@ public partial class Main : Node
         var menu = System.Array.IndexOf(args, "--menu");
         if (menu >= 0 && menu + 1 < args.Length)
             _hud.Menu.OpenMenu(args[menu + 1]);
+        // « --batiment <id> » : Unités de production ouvertes sur ce bâtiment (essais, captures).
+        var shown = System.Array.IndexOf(args, "--batiment");
+        if (shown >= 0 && shown + 1 < args.Length)
+            _hud.Menu.ShowBuilding(args[shown + 1]);
     }
 
     /// <summary>

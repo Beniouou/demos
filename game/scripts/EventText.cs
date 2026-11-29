@@ -20,6 +20,13 @@ public static class EventText
         return $"Chantier terminé : {view.NameOf(building.Id)}{commune}, en service demain.";
     }
 
+    /// <summary>« Déménagement terminé : Camp de bûcheron (Première commune), en service demain. » (29 novembre 2026)</summary>
+    public static string BuildingMoved(GameView view, Structure building)
+    {
+        var commune = view.CommuneOf(building.Id) is { } communeId ? $" ({view.NameOf(communeId)})" : "";
+        return $"Déménagement terminé : {view.NameOf(building.Id)}{commune}, en service demain.";
+    }
+
     /// <summary>Les entreprises privées que les lois interdisent, reprises par l'État sans indemnité.</summary>
     public static string NationalizedByLaw(GameView view, IReadOnlyList<Structure> buildings) =>
         $"Les lois interdisent ces entreprises privées : l'État les reprend sans indemnité ({string.Join(", ", buildings.Select(b => view.NameOf(b.Id)))}).";

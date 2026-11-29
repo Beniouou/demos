@@ -57,12 +57,13 @@ public class ConstructionElsewhereTests
         var simulation = PrototypeScenario.Create(GameData.Content());
         var world = simulation.World;
         var reserveBefore = world.ConstructionReserveOf(PrototypeScenario.FirstCommuneId).QuantityOf("materiaux-de-construction");
-        var workshop = world.BuildingTypes["atelier"];
+        // La forge coûte encore des matériaux de construction (l'atelier coûte du bois et de la pierre depuis le 28 novembre 2026).
+        var forge = world.BuildingTypes["forge"];
 
-        var outcome = simulation.Build(workshop.Build("atelier-neuf", PrototypeScenario.FirstCommuneId), PaymentMode.StockFirst, size: 0.1);
+        var outcome = simulation.Build(forge.Build("forge-neuve", PrototypeScenario.FirstCommuneId), PaymentMode.StockFirst, size: 0.1);
 
         Assert.True(outcome.Started, outcome.Problem);
-        Assert.Equal(15, world.ConstructionSites.Single(s => s.Building.Id == "atelier-neuf").Building.Jobs);
+        Assert.Equal(10, world.ConstructionSites.Single(s => s.Building.Id == "forge-neuve").Building.Jobs);
         Assert.Equal(reserveBefore - 20, world.ConstructionReserveOf(PrototypeScenario.FirstCommuneId).QuantityOf("materiaux-de-construction"), 6);
     }
 

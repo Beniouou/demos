@@ -36,10 +36,14 @@ public sealed record BuildingType(
     Population.Rank MainRank = Population.Rank.Workers,
     IReadOnlyDictionary<Population.Rank, double>? StaffRatios = null,
     IReadOnlyDictionary<Population.Rank, double>? Wages = null,
-    Economy.ConstructionCost? Construction = null)
+    Economy.ConstructionCost? Construction = null,
+    double HousingQuality = 1)
 {
-    /// <summary>Un type sans coût de construction (la liste 3, pour l'instant) ne peut pas être construit.</summary>
-    public bool CanBeBuilt => Construction is { Quantity: > 0, Days: > 0 };
+    /// <summary>
+    /// Un type sans coût de construction (la liste 3, pour l'instant) ne peut pas être construit. Un chantier sans matière
+    /// (le camp de bûcheron, décidé le 28 novembre 2026) se construit quand même : il lui suffit d'une durée.
+    /// </summary>
+    public bool CanBeBuilt => Construction is { Days: > 0 };
 
     /// <summary>Les productions possibles de ce type : ses recettes, ou sa seule production.</summary>
     public IReadOnlyList<Production> AvailableRecipes =>
@@ -58,7 +62,7 @@ public sealed record BuildingType(
             SchoolPlaces: SchoolPlaces, DailyTuition: DailyTuition, SchoolLevel: SchoolLevel, PointsPerPupil: PointsPerPupil,
             PollutionPerWorker: PollutionPerWorker, StorageCapacity: StorageCapacity,
             StorageKind: StorageKind, StorageProductId: StorageProductId, MainRank: MainRank,
-            StaffRatios: StaffRatios, Wages: Wages);
+            StaffRatios: StaffRatios, Wages: Wages, HousingQuality: HousingQuality);
 
     /// <summary>
     /// Un bâtiment de ce type à une taille choisie (décidé le 20 novembre 2026) : de 10 % à 100 % du type ; ses emplois,
@@ -80,10 +84,18 @@ public sealed record BuildingType(
         };
     }
 
-    /// <summary>Le coût en matériaux du chantier à une taille choisie : en proportion, au moins le minimum des réglages.</summary>
-    public double ConstructionQuantity(double size) => Construction is { } cost
-        ? Math.Min(cost.Quantity, Math.Max(Economy.Balance.Current.BuildingMinMaterials, Math.Round(cost.Quantity * Math.Clamp(size, 0.1, 1))))
-        : 0;
+    /// <summary>Le coût en matière principale du chantier à une taille choisie (voir <see cref="ConstructionMaterials"/>).</summary>
+    public double ConstructionQuantity(double size) => Construction is { } cost ? Scaled(cost.Quantity, size) : 0;
+
+    /// <summary>
+    /// Les matières du chantier à une taille choisie : chacune en proportion, au moins le minimum des réglages, sans
+    /// dépasser le coût entier ; vide pour un chantier qui ne demande rien.
+    /// </summary>
+    public IReadOnlyList<Economy.MaterialCost> ConstructionMaterials(double size) =>
+        Construction?.Materials.Select(m => m with { Quantity = Scaled(m.Quantity, size) }).ToList() ?? [];
+
+    private static double Scaled(double quantity, double size) => quantity <= 0 ? 0
+        : Math.Min(quantity, Math.Max(Economy.Balance.Current.BuildingMinMaterials, Math.Round(quantity * Math.Clamp(size, 0.1, 1))));
 
     /// <summary>Crée un bâtiment de ce type qui fabrique un produit précis, avec la première recette qui le fait.</summary>
     public Structure BuildFor(string productId, string id, string parentId, Ownership ownership = Ownership.Public, string? ownerClassId = null, string? name = null) =>

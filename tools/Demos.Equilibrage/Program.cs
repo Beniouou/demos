@@ -168,7 +168,7 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
         "TransportDistance", "TransportMin", "TransportMax", "PollutionLoin", "PollutionDistance", "ExtractionDistance", "RessortCommune", "CommuneEcart", "RessortPrefecture", "RouteSeuilSentier", "RouteSeuilChemin", "RouteSeuilRoute", "RouteCoutSentier", "RouteCoutChemin",
         "RouteCoutRoute", "RouteEntretienSentier", "RouteEntretienChemin", "RouteEntretienRoute", "RouteMontee", "RouteBaisseChemin", "RouteBaisseRoute",
         "TransportVitesseSentier", "TransportVitesseChemin", "TransportVitesseRoute", "CapaciteEnvoiNiveau1", "CapaciteEnvoiNiveau2",
-        "CapaciteCharrette", "TailleMinimum", "TailleMateriauxMinimum", "ZoneRayon", "ZoneDensiteFertile", "ZoneDensiteForet",
+        "CapaciteCharrette", "TailleMinimum", "TailleMateriauxMinimum", "DeplacementMateriaux", "DeplacementJours", "JoursStockBatiment", "ZoneRayon", "ZoneDensiteFertile", "ZoneDensiteForet",
         "ZoneDensiteGisement", "OutilsParEmploi", "OutilsPenalite", "PossessionRattrapage", "PossessionHabillerOuvriers", "PossessionHabillerPI",
         "PossessionHabillerCadres", "PossessionMeublerOuvriers", "PossessionMeublerPI", "PossessionMeublerCadres",
         "TracePenteMax", "TracePoidsPente", "TraceReutilisation", "TraceCase", "SeuilPollution", "Dotation", "CampLegitimite", "StockFondation", "TvaEtat", "TvaCommune", "LicenciementInvendus", "EmbaucheInvendus", "VitessePublic", "VitesseScop",
@@ -428,6 +428,11 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
             ("TailleMinimum", "Taille d'un bâtiment : emplois ou places au moins", balance.BuildingMinUnits,
                 "Le joueur choisit une taille de 10 % à 100 % du type ; emplois, places, stockage et coût suivent."),
             ("TailleMateriauxMinimum", "Taille d'un bâtiment : matériaux au moins", balance.BuildingMinMaterials, ""),
+            ("DeplacementMateriaux", "Déplacer un bâtiment d'extraction : part des matériaux de sa construction", balance.MoveMaterialShare,
+                "Le coût de transfert, à taille égale (25 % décidé le 29 novembre 2026)."),
+            ("DeplacementJours", "Déplacer un bâtiment d'extraction : jours d'arrêt", balance.MoveDays,
+                "Sans production, salaires payés ; plus le trajet des matériaux venus d'une autre commune."),
+            ("JoursStockBatiment", "Stock propre d'un bâtiment de production (jours de production)", balance.OwnStockDays, "Chaque bâtiment qui produit garde sa production jusqu'à ce nombre de jours à plein régime, dans le stockage de sa commune."),
             ("ZoneRayon", "Zones : rayon où l'on compte la surface de la zone (km)", balance.ZoneRadius,
                 "Autour d'un bâtiment d'extraction ; les emplois de tous les bâtiments de la zone dans ce rayon se partagent la surface."),
             ("ZoneDensiteFertile", "Zones : emplois par km² sur une terre fertile", balance.ZoneDensityFertile, ""),
@@ -613,7 +618,8 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
             "Emplois d'ouvriers", "Emplois de prof. intermédiaires", "Emplois de cadres", "Salaires par jour",
             "Places de logement", "Loyer par place", "Places d'élèves", "Frais par élève", "Stockage", "Sorte de stockage",
             "Pollution par travailleur", "Unités d'énergie", "Chauffage par jour (moyen)", "Eau par jour", "Recettes", "Produit stocké (stockage spécifique)",
-            "Matériau de construction", "Quantité de construction", "Durée de construction (jours)", "Coût de construction (au prix du marché)");
+            "Matériau de construction", "Quantité de construction", "Durée de construction (jours)", "Coût de construction (au prix du marché)",
+            "Deuxième matériau de construction", "Quantité du deuxième matériau", "Qualité des logements (0 à 1)");
 
         var types = world.BuildingTypes.Values.OrderBy(t => t.Category).ThenBy(t => t.Level).ToList();
         _buildingLast = types.Count + 1;
@@ -660,7 +666,13 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
             Choice(sheet.Cell(row, 32), type.Construction?.ProductId ?? "", _productList, allowBlank: true);
             Input(sheet.Cell(row, 33), type.Construction is { } cost ? (XLCellValue)cost.Quantity : Blank.Value);
             Input(sheet.Cell(row, 34), type.Construction is { } c ? (XLCellValue)c.Days : Blank.Value);
-            sheet.Cell(row, 35).FormulaA1 = $"AG{row}*{Price($"AF{row}")}";
+            // Un deuxième matériau (décidé le 28 novembre 2026 : l'atelier coûte du bois et de la pierre) ; un chantier sans
+            // matière a une durée, sans matériau ni quantité.
+            var second = type.Construction?.OtherMaterials is { Count: > 0 } others ? others[0] : (MaterialCost?)null;
+            Choice(sheet.Cell(row, 36), second?.ProductId ?? "", _productList, allowBlank: true);
+            Input(sheet.Cell(row, 37), second is { } s ? (XLCellValue)s.Quantity : Blank.Value);
+            Input(sheet.Cell(row, 38), type.HousingQuality);
+            sheet.Cell(row, 35).FormulaA1 = $"IF(AF{row}=\"\",0,AG{row}*{Price($"AF{row}")})+IF(AJ{row}=\"\",0,AK{row}*{Price($"AJ{row}")})";
             row++;
         }
 

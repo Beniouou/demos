@@ -49,7 +49,7 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 | Petites images de la carte | `dotnet run --project tools/Demos.Carte -- --images` (dessine celles qui manquent dans `game/assets/carte/` ; `--forcer` les redessine toutes) |
 
 Le tableur (`equilibrage demos.xlsx`) et le rapport (`rapport simulation.html`) sont **à côté** du dossier `demos/`,
-hors du dépôt. Relevé le 28 novembre 2026 : trésor **984** la 3e année (88 904 la 1re, 48 576 la 2e ; identique avant
+hors du dépôt. Référence : trésor **123 263** la 3e année depuis le stock propre des bâtiments et le grenier à 180 000 (28 novembre 2026 ; 88 275 la 1re, 114 960 la 2e, 5 081 habitants ; avec une deuxième commune **74 125**, avant 525). Relevé du 28 novembre 2026 avant ce changement : trésor 984 la 3e année (88 904 la 1re, 48 576 la 2e ; identique avant
 et après le début de partie scénarisé, la baisse vient d'avant, sans doute du budget de l'État). Ancienne référence : trésor 254 865 la 3e année (`simuler`, 3 ans, départ préréglé, depuis la crise, l'école et le seuil de pollution à 0,3 du 23 novembre 2026 ; 255 091 depuis les moteurs de l'axe Propriété ; 252 286 depuis les
 objets durables et la chaîne du fer réduite du 20 novembre 2026 ; 252 563 avec la chaîne à 10, 3 et 3 emplois ; 255 632 avec les seuls biens durables ; 251 118 depuis l'ordre
 de la journée par étapes de la chaîne ; avant : 251 177 depuis les routes des bâtiments, 252 207 depuis
@@ -147,6 +147,25 @@ selon `Simulation.PlanConstruction` (`ConstructionPlan` : réserve, stock de l'�
 100 % (`BuildingType.Sized`, `ConstructionQuantity`, réglages `buildingMinUnits/Materials`) ; zones limitées (`Map/ZoneCapacity`,
 `World.ZoneUsage` / `ZoneProblem`, rayon `zoneRadius`, densités `zoneDensityFertile/Forest/Deposit`) ; les outils comptent dans
 `Trade.BuildingDemand`. Interface : `ConstructionPage` (taille − +, origine des matériaux, zone vérifiée à la pose).
+Déplacer un bâtiment d'extraction (décidé et codé le 29 novembre 2026, `Simulation.Move.cs`) : bâtiment public posé sur
+la carte, dans sa commune ; `MoveProblem`, `MoveSiteProblem` (règles de la construction, sa propre place exclue :
+`World.ZoneProblem(…, exceptBuildingId)`), `PlanMove` (`moveMaterialShare` 25 % des matériaux de sa construction à sa taille,
+via `PlanMaterials` comme un chantier), `MoveBuilding` (paie, nouvelle position tout de suite, `World.StartMove`) ; arrêt de
+`moveDays` (10) + trajet des matériaux : `World.Moves`, production nulle par `WorkEffectOf` dans `WorkDay`, salaires payés ;
+fin : `AdvanceMoves`, événement `BuildingMoved`. Lecture `GameView.MoveOf` (`BuildingMoveView`), action `PlayerDesk.Move` ;
+Unités de production : section « Déplacer » et pose sur la carte. Constantes `DeplacementMateriaux`, `DeplacementJours`.
+Chantiers du début de partie (28 novembre 2026) : `ConstructionCost` a une matière principale (`ProductId` nullable,
+`Quantity`) et `OtherMaterials` (JSON `otherMaterials`) ; `Materials` les liste, vide pour un chantier sans matière
+(`CanBeBuilt` : une durée suffit) ; `BuildingType.ConstructionMaterials(size)` ; `Simulation.PlanConstruction` rend un
+`ConstructionPlan` d'une `MaterialPlan` par matière. Camp de bûcheron : rien ; carrière : 600 bois ; atelier : 200 bois +
+100 pierre. Logement de fortune (`logement-fortune` : 100 bois, 15 jours, 200 places, sans loyer) :
+`BuildingType.HousingQuality` / `Structure.HousingQuality` (0,5), `SocialClass.HousingSatisfaction` (par `Housing`, les
+meilleurs logements remplis d'abord), lue par `Consumption` ; les abris du départ d'exil en sont. Tableur, feuille
+Bâtiments : colonnes « Deuxième matériau de construction », « Quantité du deuxième matériau », « Qualité des logements ».
+Stocks (28 novembre 2026) : chaque bâtiment qui produit a un stock propre de `ownStockDays` (15) jours de sa production à
+plein régime (`Storage.OwnStockOf`, sorte `StorageKind.Own`, rangé en premier, durée de vie de base, pas pour un produit
+qui ne se stocke pas ni pour un bâtiment qui a déjà un stockage), compté dans `Storage.CapacityOf` / `World.StorageCapacity` ;
+grenier à 180 000 (six mois de vivres pour 1 000 habitants). Constante du tableur `JoursStockBatiment`.
 Familles de produits (21 novembre 2026, sans effet sur la partie) : `ProductDefinition.Family` (`ProductFamily`, champ
 `family` de `products.json`, test `Chaque_produit_a_une_famille`) ; noms et rangement dans `game/scripts/ProductFamilies.cs` ;
 Économie → Stocks (`StocksPage` : famille → produit avec son total → répartition par commune ; stockage des communes en
@@ -202,7 +221,10 @@ désactivés : TVA sur la valeur ajoutée, épargne progressive des entreprises.
   - Coordonnées géographiques exposées dans `GameView.cs` (`CommunePositions()`, `CommunePosition(id)`).
 - Bâtiments d'extraction posés sur la carte (décidé le 10 novembre 2026) : sur une zone qui convient, à 20 km de la
   commune au plus (`extractionMaxDistance`) ; règle dans `Map/ExtractionSites.cs`, mode placement dans
-  `game/scripts/Map/MapCanvas.Placement.cs` (Communes → Construire ouvre la carte).
+  `game/scripts/Map/MapCanvas.Placement.cs` (Communes → Construire ouvre la carte). Sur la carte (29 novembre 2026,
+  `ProductionLayer`) : de près (zoom 0,9 et plus), un médaillon avec le logo du type (`IconRegistry.GetBuildingIcon`),
+  liseré clair puis couleur de la zone ; logo pâli et liseré en pointillé en chantier, pâli avec une flèche orange en
+  déménagement (`MapData.ExtractionBuildings` → `ExtractionBuildingInfo`, `GameView.Moves`) ; de loin, le disque coloré.
 - Échelle (décidé le 12 novembre 2026, remplace la « lieue ») : une unité de carte vaut 100 m (`Map/MapScale.cs`), la
   carte fait 360 × 225 km. Les règles et les réglages de distance sont **en km** (`equilibrage.json`, tableur) ; les
   coordonnées restent en unités et sont converties par `MapScale` (`KmBetween`, `ToKm`, `ToUnits`, `Format`). Ne plus
@@ -281,7 +303,7 @@ désactivés : TVA sur la valeur ajoutée, épargne progressive des entreprises.
   puis `OathScreen` : recopier, signer, avec `SignaturePad`) ou bac à sable (départ riche ou terre d'exil) ; il donne un
   `NewGameChoice` à `Main.StartGame`, qui montre l'arrivée en exil (`ArrivalText`). Essais : `-- --carte origine --exil
   eg-ec-co` (départ d'exil direct, premier engagement de chaque pôle), `--menu "La Promesse"` (ouvre ce menu),
-  `--assistant` (passe l'écran du mode ; `--assistant promesse` va droit à l'écran de La Promesse).
+  `--batiment <id>` (ouvre Unités de production sur ce bâtiment, 29 novembre 2026),   `--assistant` (passe l'écran du mode ; `--assistant promesse` va droit à l'écran de La Promesse).
 - La Promesse en jeu (28 novembre 2026) : menu « La Promesse » (`PromisePage` : texte signé `SignedText.Of`, qui pâlit
   par paliers et dont chaque article a son encre ; jauge `GaugeBar` et seuil ; alignement par axe ; blessures ; nom du
   peuple). Avertissement avant un acte qui trahit (`PromiseWarning.Check`, jamais bloquant, « Revenir » en avant) :

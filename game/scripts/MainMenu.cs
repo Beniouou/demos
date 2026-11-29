@@ -118,7 +118,7 @@ public partial class MainMenu : HBoxContainer
             // (Focus), la même quand on change d'onglet.
             new(CommunesMenu,
             [
-                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus)),
+                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message))),
                 new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus)),
                 new("Transport", () => new TransportPage(view, desk, Focus)),
                 new("Chaîne de production", () => new ProductionChainPage(view, ShowBuilding, Focus)),

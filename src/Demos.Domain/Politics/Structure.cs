@@ -126,7 +126,8 @@ public sealed record Structure(
     double WageCut = 0,
     AppliedLaws? Laws = null,
     EntityLevel? EntityType = null,
-    string? SeatId = null)
+    string? SeatId = null,
+    double HousingQuality = 1)
 {
     public bool IsNational => ParentId is null;
 

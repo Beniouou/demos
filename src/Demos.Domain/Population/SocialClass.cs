@@ -49,6 +49,13 @@ public sealed class SocialClass(string id, string name, Rank rank, Ideology ideo
     /// <summary>Part des membres logés au dernier jour, de 0 à 1.</summary>
     public double HousingCoverage { get; set; } = 1;
 
+    /// <summary>
+    /// Part du besoin « se loger » couverte au dernier jour : les logés, chacun selon la qualité de son logement (décidé le
+    /// 28 novembre 2026 : un logement de fortune n'en couvre que la moitié). Égale à <see cref="HousingCoverage"/> sans
+    /// logement de fortune.
+    /// </summary>
+    public double HousingSatisfaction { get; set; } = 1;
+
     /// <summary>Part des membres restés sans logement au dernier jour faute de places (et non faute d'argent).</summary>
     public double HousingPlaceShortage { get; set; }
 

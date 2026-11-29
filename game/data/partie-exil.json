@@ -12,7 +12,7 @@
     { "id": "boulangerie", "type": "atelier", "commune": "commune-1", "product": "pain", "jobs": 40 },
     { "id": "camp-forestier", "type": "camp-forestier", "commune": "commune-1", "jobs": 100 },
     { "id": "grenier", "type": "grenier", "commune": "commune-1" },
-    { "id": "abris", "type": "logements", "commune": "commune-1", "housingPlaces": 700, "dailyRent": 0 }
+    { "id": "abris", "type": "logement-fortune", "commune": "commune-1", "housingPlaces": 700 }
   ],
   "classes": [
     { "id": "ouvriers", "name": "Ouvriers communistes", "rank": "Workers", "hierarchy": "A", "production": "A", "property": "A", "population": 900, "wealth": 9000, "commune": "commune-1" },

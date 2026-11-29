@@ -87,6 +87,11 @@ Le document de règles de référence est dans Claude Docs, et tu n'y as pas acc
   commune. Tour de forage et puits : sans zone pour l'instant.
 - Code : `src/Demos.Domain/Map/ExtractionSites.cs` (la règle), `World.BuildingPositions`, `Simulation.TryBuild(…, position)`,
   `game/scripts/Map/MapCanvas.Placement.cs` (icônes et mode placement). Ne pas retirer `TryPlaceAt` du clic de `MapCanvas`.
+- **Déplacer** (décidé et codé le 29 novembre 2026, `Simulation.Move.cs`, section « Déplacer » des Unités de production) : coût de transfert de 25 % des matériaux de construction (à
+  taille égale, trouvés comme pour un chantier) et 10 jours d'arrêt sans production, salaires payés, plus le trajet des
+  matériaux (réglages de la feuille Constantes). Nouvel emplacement aux règles de la construction (zone, place pour les
+  emplois sans compter la sienne, 20 km ou loi d'extension, Promesse au-delà du ressort). Outils, réserve, lignes, taille
+  et ouvriers suivent. Bâtiments publics seulement, même commune (confirmé). Bouton « Déplacer » dans la fiche.
 
 **Terre d'exil (décidé par l'utilisateur le 23 novembre 2026, pas encore codé)**
 - Le jeu a deux modes : avec La Promesse (mode principal) et bac à sable. En mode avec Promesse, la partie commence

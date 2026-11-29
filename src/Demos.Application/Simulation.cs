@@ -132,10 +132,19 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// la plus proche avec laquelle elle peut échanger et qui en a : son stock de l'État, puis un achat à son marché, avec la
     /// perte en route (il en part donc un peu plus), dans la limite de sa capacité d'envoi d'une journée.
     /// </summary>
-    public ConstructionPlan PlanConstruction(BuildingType type, string communeId, double size = 1, PaymentMode mode = PaymentMode.StockFirst)
+    public ConstructionPlan PlanConstruction(BuildingType type, string communeId, double size = 1, PaymentMode mode = PaymentMode.StockFirst) =>
+        PlanMaterials(type.ConstructionMaterials(size), communeId, mode);
+
+    /// <summary>Le plan de ces matériaux pour un chantier de cette commune (chantier, déménagement).</summary>
+    private ConstructionPlan PlanMaterials(IEnumerable<MaterialCost> materials, string communeId, PaymentMode mode)
     {
-        var productId = type.Construction?.ProductId ?? "";
-        var quantity = type.ConstructionQuantity(size);
+        var parts = materials.Select(m => PlanMaterial(m.ProductId, m.Quantity, communeId, mode)).ToList();
+        return new ConstructionPlan(parts, World.EnvelopeOf(BudgetItem.Construction).Balance >= parts.Sum(p => p.Money) - 1e-6);
+    }
+
+    /// <summary>Le plan d'une matière du chantier (voir <see cref="PlanConstruction"/>).</summary>
+    private MaterialPlan PlanMaterial(string productId, double quantity, string communeId, PaymentMode mode)
+    {
         var market = World.MarketOf(communeId);
         var state = Market.StateSellerId(communeId);
         var reserve = Math.Min(World.ConstructionReserveOf(communeId).QuantityOf(productId), quantity);
@@ -173,15 +182,21 @@ public sealed partial class Simulation(World world, GameClock clock)
         }
 
         var money = (boughtHere + boughtThere) * market.PriceOf(productId);
-        return new ConstructionPlan(productId, quantity, reserve, fromState, boughtHere, other, fromOtherState, boughtThere, lost, days,
-            money, missing, World.EnvelopeOf(BudgetItem.Construction).Balance >= money - 1e-6);
+        return new MaterialPlan(productId, quantity, reserve, fromState, boughtHere, other, fromOtherState, boughtThere, lost, days,
+            money, missing);
     }
 
     /// <summary>Paie un chantier selon son plan : prend les matériaux, achète le reste avec le trésor, envoie ce qui vient d'ailleurs.</summary>
     private void PayConstruction(ConstructionPlan plan, string communeId)
     {
-        var productId = plan.ProductId;
         World.EnvelopeOf(BudgetItem.Construction).TrySpend(plan.Money);
+        foreach (var part in plan.Parts)
+            PayMaterial(part, communeId);
+    }
+
+    private void PayMaterial(MaterialPlan plan, string communeId)
+    {
+        var productId = plan.ProductId;
         World.ConstructionReserveOf(communeId).TryRemove(productId, plan.FromReserve);
         var market = World.MarketOf(communeId);
         var state = Market.StateSellerId(communeId);
@@ -828,8 +843,8 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// </summary>
     public void GiveFoundingMaterials(string communeId)
     {
-        if (World.BuildingTypes.GetValueOrDefault(BaseCampTypeId)?.Construction is { } cost)
-            World.ConstructionReserveOf(communeId).Add(cost.ProductId, Balance.Current.FoundingMaterials);
+        if (World.BuildingTypes.GetValueOrDefault(BaseCampTypeId)?.Construction is { ProductId: { } productId })
+            World.ConstructionReserveOf(communeId).Add(productId, Balance.Current.FoundingMaterials);
     }
 
     /// <summary>Dotation versée à la fondation : 60 jours de salaires de production du camp de base.</summary>
@@ -901,7 +916,8 @@ public sealed partial class Simulation(World world, GameClock clock)
             // Les réglages d'achat des bâtiments publics (n'acheter que par ses lignes, vendeurs refusés).
             World.HasSupplySettings ? building => World.SupplySettingsOf(building.Id).PurchaseRulesFor(building, World.Structures) : null,
             stageOutput => Deliver(localLines, stageOutput),
-            World.ToolEffectOf);
+            // Un bâtiment en déménagement ne produit pas (salaires payés) ; sinon, selon ses outils.
+            WorkEffectOf);
         World.SupplyShares = supplyShares;
         Deliver(distantLines, World.Produced);
         if (World.SupplyLines.Count > 0)
@@ -982,6 +998,8 @@ public sealed partial class Simulation(World world, GameClock clock)
                 Tools.Equip(placed, World.ToolStockOf(placed));
             BuildingCompleted?.Invoke(building);
         }
+        // Les déménagements finis en fin de journée : leurs bâtiments produisent dès le lendemain.
+        AdvanceMoves();
     }
 
     private void PaySellers()

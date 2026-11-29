@@ -7,6 +7,8 @@ using Demos.Infrastructure;
 namespace Demos.Tests.Tools;
 
 /// <summary>L'éditeur de contenu, sur une copie des données du jeu.</summary>
+// Ses vérifications chargent les réglages du contenu dans Balance.Current, le temps d'un calcul : à part des autres tests.
+[Collection(GlobalBalanceCollection.Name)]
 public sealed class ContentCreatorTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "demos-editeur-" + Guid.NewGuid().ToString("N"));

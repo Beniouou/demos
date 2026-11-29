@@ -215,7 +215,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         }
 
         text.Append(SheetText.Section("Coût"));
-        text.AppendLine($"{sized.Materials:N0} {SheetText.Escape(type.MaterialName)} à {_size} % de la taille, {type.Days} jours de chantier");
+        text.AppendLine($"{SheetText.Escape(sized.MaterialsText)} à {_size} % de la taille, {type.Days} jours de chantier");
 
         if (SelectedCommune() is { } communeId && _view.PlanConstruction(type.Id, communeId, BuildingSize) is { } plan)
         {

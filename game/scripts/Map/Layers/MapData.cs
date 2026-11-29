@@ -288,21 +288,30 @@ public sealed class MapData
     // ---- Bâtiments d'extraction --------------------------------------------------------------------------------------
 
     /// <summary>Chaque bâtiment d'extraction (et chaque chantier) : son nom, sa commune, sa zone, et s'il est en chantier.</summary>
-    public static Dictionary<string, (string Name, string? CommuneId, string? Kind, bool Building)> ExtractionBuildings(GameView view)
+    public static Dictionary<string, ExtractionBuildingInfo> ExtractionBuildings(GameView view)
     {
-        var buildings = new Dictionary<string, (string Name, string? CommuneId, string? Kind, bool Building)>();
+        var buildings = new Dictionary<string, ExtractionBuildingInfo>();
+        var moves = view.Moves();
         void Visit(StructureNode node, string? communeId)
         {
             var commune = node.Kind == StructureNodeKind.Commune ? node.Id : communeId;
             if (node.Kind == StructureNodeKind.Building)
-                buildings[node.Id] = (node.Name, communeId, ExtractionSites.ZonesFor(node.TypeId, node.ProductId).FirstOrDefault(), false);
+                buildings[node.Id] = new(node.Name, communeId, ExtractionSites.ZonesFor(node.TypeId, node.ProductId).FirstOrDefault(), false,
+                    node.TypeId, moves.ContainsKey(node.Id));
             foreach (var child in node.Children)
                 Visit(child, commune);
         }
         foreach (var root in view.StructureTree())
             Visit(root, null);
         foreach (var site in view.ConstructionSites())
-            buildings[site.BuildingId] = (site.Name, site.CommuneId, ExtractionSites.ZonesFor(site.TypeId, null).FirstOrDefault(), true);
+            buildings[site.BuildingId] = new(site.Name, site.CommuneId, ExtractionSites.ZonesFor(site.TypeId, null).FirstOrDefault(), true,
+                site.TypeId, false);
         return buildings;
     }
 }
+
+/// <summary>
+/// Un bâtiment d'extraction sur la carte : son nom, sa commune, la sorte de zone où il est posé (sa couleur), s'il est en
+/// chantier, son type (son logo) et s'il déménage (29 novembre 2026).
+/// </summary>
+public sealed record ExtractionBuildingInfo(string Name, string? CommuneId, string? Kind, bool Building, string? TypeId, bool Moving);

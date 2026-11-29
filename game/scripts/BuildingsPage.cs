@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Demos.Application;
+using Demos.Game.Map;
 using Godot;
 
 namespace Demos.Game;
@@ -44,11 +45,22 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private Label _saleNote = null!;
     private readonly List<string> _buyerIds = [];
     private VBoxContainer _nationalizationSection = null!;
+    private VBoxContainer _moveSection = null!;
+    private Label _moveNote = null!;
+    private Button _move = null!;
+    // Pour déplacer un bâtiment d'extraction : la carte en mode pose, fermer le menu, dire le résultat (29 novembre 2026).
+    private readonly MapCanvas? _map;
+    private readonly System.Action? _closeMenu;
+    private readonly System.Action<string>? _report;
     private Label _nationalizationNote = null!;
     private Label _noDecision = null!;
 
-    public BuildingsPage(GameView view, PlayerDesk desk, ProductionHistory history, CommuneFocus focus)
+    public BuildingsPage(GameView view, PlayerDesk desk, ProductionHistory history, CommuneFocus focus,
+        MapCanvas? map = null, System.Action? closeMenu = null, System.Action<string>? report = null)
     {
+        _map = map;
+        _closeMenu = closeMenu;
+        _report = report;
         _view = view;
         _desk = desk;
         _history = history;
@@ -69,6 +81,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
 
         BuildJobs(settings);
         BuildRecipe(settings);
+        BuildMove(settings);
         _supply = new SupplyLinesPanel(view, desk);
         _supply.Message += message =>
         {
@@ -157,6 +170,8 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
             $"Au plus {sheet.MaximumSalePrice:N0} (un an de bénéfice attendu). Coûte {sheet.SaleLegitimacyCost:0.#} de légitimité LI, selon ses emplois " +
             $"(disponible : {sheet.SaleLegitimacyAvailable:F1}).";
         _sell.Disabled = _buyerIds.Count == 0;
+        if (_moveSection.Visible)
+            RefreshMove(id);
         if (sheet is { Buyout: { } buyout, Expropriation: { } expropriation })
             _nationalizationNote.Text =
                 $"Entreprise {(sheet.IsStruggling ? "en difficulté" : "qui paie ses salaires")}.\n" +
@@ -181,8 +196,10 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _heatingSection.Visible = sheet?.HeatingFuels.Count > 0;
         _saleSection.Visible = sheet?.IsPublic == true;
         _nationalizationSection.Visible = sheet?.IsPublic == false;
+        var move = _shownId is { } shown ? _view.MoveOf(shown) : null;
+        _moveSection.Visible = sheet?.IsPublic == true && move is { OnMap: true } && _map is not null;
         _noDecision.Visible = sheet is not null && !_jobsSection.Visible && !_recipeSection.Visible
-            && !_heatingSection.Visible && !_saleSection.Visible && !_nationalizationSection.Visible;
+            && !_heatingSection.Visible && !_saleSection.Visible && !_nationalizationSection.Visible && !_moveSection.Visible;
         if (sheet is null)
             return;
 
@@ -267,6 +284,52 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         buyout.SizeFlagsHorizontal = expropriate.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(buyout);
         row.AddChild(expropriate);
+    }
+
+    /// <summary>
+    /// Déplacer un bâtiment d'extraction public (décidé le 29 novembre 2026) : coût de transfert (une part des matériaux de
+    /// sa construction) et jours d'arrêt ; « Déplacer… » ferme le menu et ouvre la carte en mode pose.
+    /// </summary>
+    private void BuildMove(VBoxContainer settings)
+    {
+        _moveSection = Section(settings, "Déplacer (bâtiment d'extraction)");
+        _moveNote = Note(_moveSection);
+        _move = Action("Déplacer…", BeginMove);
+        _moveSection.AddChild(_move);
+    }
+
+    /// <summary>La note de la section Déplacer : le coût et l'arrêt, ou pourquoi il ne se déplace pas.</summary>
+    private void RefreshMove(string id)
+    {
+        var move = _view.MoveOf(id);
+        var (share, _) = _view.MoveRule;
+        _moveNote.Text = move.DaysLeft > 0
+            ? $"En déménagement : encore {move.DaysLeft} jours sans production (salaires payés)."
+            : move.CanMove
+                ? $"Coût de transfert ({share:P0} des matériaux de sa construction) : {move.Cost}.\nArrêt : {move.Days} jours sans production, salaires payés."
+                  + (move.Feasible ? "" : "\nMatériaux ou argent insuffisants pour l'instant.")
+                : $"Ne se déplace pas : {move.Problem}.";
+        _move.Disabled = !move.CanMove || !move.Feasible;
+    }
+
+    /// <summary>Ferme le menu et passe la carte en mode pose ; un clic sur un emplacement permis lance le déménagement.</summary>
+    private string? BeginMove(string id)
+    {
+        var move = _view.MoveOf(id);
+        if (_map is null || !move.CanMove || move.CommuneId is not { } communeId || move.TypeId is not { } typeId)
+            return null;
+        var place = string.Join(" ou ", move.Zones.Select(Demos.Domain.Map.ExtractionSites.ZoneName));
+        _closeMenu?.Invoke();
+        _map.BeginPlacement(new MapCanvas.PlacementRequest(
+            $"déplacer {_view.NameOf(id)}, sur {place}, à {Demos.Domain.Map.MapScale.Format(_view.ExtractionMaxDistance)} de la commune au plus ({move.Days} jours d'arrêt)",
+            move.Zones,
+            communeId,
+            _view.ExtractionMaxDistance,
+            position => _view.MoveSiteProblem(id, position),
+            // Exploiter au-delà du ressort de la commune peut trahir La Promesse, comme à la construction (avertissement).
+            position => PromiseWarning.Check(_map, _view.PromiseBreachesOfConstruction(typeId, move.ProductId, communeId, position), "Déplacer",
+                "déplacer ce bâtiment ici", () => (_report ?? Report)(_desk.Move(id, position)))));
+        return null;
     }
 
     /// <summary>Nationaliser, après l'avertissement si l'acte trahit La Promesse.</summary>

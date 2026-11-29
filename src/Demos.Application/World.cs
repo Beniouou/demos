@@ -142,22 +142,25 @@ public sealed class World
     /// novembre 2026, voir <see cref="ZoneCapacity"/>) ; null si le type ne se pose pas sur une zone, ou sans carte. Les
     /// bâtiments en chantier comptent.
     /// </summary>
-    public (double Used, double Capacity)? ZoneUsage(string? typeId, string? productId, Point2D position)
+    public (double Used, double Capacity)? ZoneUsage(string? typeId, string? productId, Point2D position, string? exceptBuildingId = null)
     {
         var kinds = ExtractionSites.ZonesFor(typeId, productId);
         if (kinds.Count == 0 || MapZones.Count == 0)
             return null;
 
         var placed = _structures.Values.Concat(_constructionSites.Select(s => s.Building))
-            .Where(b => b.Kind == StructureKind.Building && _buildingPositions.ContainsKey(b.Id))
+            .Where(b => b.Kind == StructureKind.Building && _buildingPositions.ContainsKey(b.Id) && b.Id != exceptBuildingId)
             .Select(b => (_buildingPositions[b.Id], b.JobCapacity, ExtractionSites.ZonesFor(b.TypeId, b.Production?.ProductId)));
         return (ZoneCapacity.UsedAt(kinds, position, placed), ZoneCapacity.CapacityAt(kinds, position, MapZones));
     }
 
-    /// <summary>Ce qui empêche de poser autant d'emplois à cette position (la zone est pleine), ou null si c'est permis.</summary>
-    public string? ZoneProblem(string? typeId, string? productId, Point2D position, int jobs)
+    /// <summary>
+    /// Ce qui empêche de poser autant d'emplois à cette position (la zone est pleine), ou null si c'est permis ; un bâtiment
+    /// qu'on déplace (<paramref name="exceptBuildingId"/>) ne compte pas sa propre place actuelle.
+    /// </summary>
+    public string? ZoneProblem(string? typeId, string? productId, Point2D position, int jobs, string? exceptBuildingId = null)
     {
-        if (ZoneUsage(typeId, productId, position) is not { } usage || usage.Used + jobs <= usage.Capacity + 1e-6)
+        if (ZoneUsage(typeId, productId, position, exceptBuildingId) is not { } usage || usage.Used + jobs <= usage.Capacity + 1e-6)
             return null;
         return $"zone pleine : {usage.Used:N0} emplois sur {usage.Capacity:N0} possibles à moins de {Balance.Current.ZoneRadius:N0} km "
             + $"(ce bâtiment en demande {jobs:N0}) ; choisissez une taille plus petite ou un autre emplacement";
@@ -395,7 +398,7 @@ public sealed class World
     }
 
     /// <summary>Capacité de stockage d'une commune : la somme de ses bâtiments de stockage.</summary>
-    public int StorageCapacity(string communeId) => Storage.CapacityOf(communeId, _structures);
+    public int StorageCapacity(string communeId) => Storage.CapacityOf(communeId, _structures, Products);
 
     /// <summary>Rangement actuel des produits de la commune dans ses bâtiments de stockage.</summary>
     public StorageAllocation StorageOf(string communeId) =>
@@ -696,6 +699,35 @@ public sealed class World
             finished.Insert(0, site.Building);
         }
 
+        return finished;
+    }
+
+    private readonly Dictionary<string, int> _moves = [];
+
+    /// <summary>
+    /// Les bâtiments d'extraction en déménagement (décidé le 29 novembre 2026) et les jours qu'il leur reste : ils ne
+    /// produisent pas, mais leurs salaires sont payés ; leur position est déjà la nouvelle.
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Moves => _moves;
+
+    public bool IsMoving(string buildingId) => _moves.ContainsKey(buildingId);
+
+    public void StartMove(string buildingId, int days) => _moves[buildingId] = Math.Max(1, days);
+
+    /// <summary>Avance chaque déménagement d'un jour ; renvoie les bâtiments qui ont fini (ils produisent dès le lendemain).</summary>
+    public IReadOnlyList<string> AdvanceMoves()
+    {
+        var finished = new List<string>();
+        foreach (var (id, days) in _moves.ToList())
+        {
+            if (days > 1)
+                _moves[id] = days - 1;
+            else
+            {
+                _moves.Remove(id);
+                finished.Add(id);
+            }
+        }
         return finished;
     }
 

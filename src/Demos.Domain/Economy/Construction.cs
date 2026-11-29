@@ -16,12 +16,23 @@ public enum PaymentMode
 public readonly record struct MaterialCost(string ProductId, double Quantity);
 
 /// <summary>
-/// Coût de construction d'un type de bâtiment : un matériau préfabriqué (matériaux de construction pour la liste 1,
-/// matériaux de construction technique pour la liste 2), sa quantité, et la durée du chantier en jours.
+/// Coût de construction d'un type de bâtiment : une matière principale (matériaux de construction pour la liste 1,
+/// matériaux de construction technique pour la liste 2) et sa quantité, d'autres matières s'il en faut plusieurs, et la
+/// durée du chantier en jours. Un chantier peut ne demander aucune matière (décidé le 28 novembre 2026 : le camp de
+/// bûcheron se bâtit avec le bois du lieu) : matière principale absente ou quantité nulle.
 /// </summary>
-public sealed record ConstructionCost(string ProductId, double Quantity, int Days)
+public sealed record ConstructionCost(string? ProductId, double Quantity, int Days, IReadOnlyList<MaterialCost>? OtherMaterials = null)
 {
-    public IReadOnlyList<MaterialCost> Materials => [new(ProductId, Quantity)];
+    /// <summary>Toutes les matières du chantier, la principale d'abord ; vide pour un chantier qui ne demande rien.</summary>
+    public IReadOnlyList<MaterialCost> Materials =>
+        (ProductId is { } id && Quantity > 0 ? [new MaterialCost(id, Quantity)] : Array.Empty<MaterialCost>())
+            .Concat((OtherMaterials ?? []).Where(m => m.Quantity > 0)).ToList();
+
+    public bool Equals(ConstructionCost? other) =>
+        other is not null && ProductId == other.ProductId && Quantity == other.Quantity && Days == other.Days
+        && (OtherMaterials ?? []).SequenceEqual(other.OtherMaterials ?? []);
+
+    public override int GetHashCode() => HashCode.Combine(ProductId, Quantity, Days, (OtherMaterials ?? []).Count);
 }
 
 /// <summary>

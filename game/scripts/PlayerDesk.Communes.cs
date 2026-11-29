@@ -33,7 +33,7 @@ public sealed partial class PlayerDesk
     public FoundingOffer? FoundingOfferFrom(string payingCommuneId)
     {
         var camp = World.BuildingTypes.GetValueOrDefault(Simulation.BaseCampTypeId);
-        if (camp?.Construction is not { } cost)
+        if (camp?.Construction is not { ProductId: not null } cost)
             return null;
         return new FoundingOffer(ProductName(cost.ProductId), cost.Quantity, AvailabilityOf(payingCommuneId, cost.ProductId),
             Simulation.FoundingLegitimacyCostOf(payingCommuneId), Simulation.FoundingGrantOf(camp),

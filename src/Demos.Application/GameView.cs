@@ -395,8 +395,11 @@ public sealed partial class GameView(Simulation simulation)
         if (!World.BuildingTypes.TryGetValue(typeId, out var type))
             return new SizedBuildingView(0, 0, 0, 0, 0);
         var building = type.Sized(type.Build("aperçu", ""), size);
+        var materials = type.ConstructionMaterials(size);
         return new SizedBuildingView(building.JobCapacity, building.HousingPlaces, building.SchoolPlaces, building.StorageCapacity,
-            type.ConstructionQuantity(size));
+            materials.Sum(m => m.Quantity),
+            materials.Count == 0 ? "aucune matière" : string.Join(" + ", materials.Select(m =>
+                $"{m.Quantity:N0} {(World.Products.FirstOrDefault(p => p.Id == m.ProductId)?.Name.ToLowerInvariant() ?? m.ProductId)}")));
     }
 
     /// <summary>Le rayon autour d'un bâtiment d'extraction où l'on compte la surface de sa zone, en km.</summary>
@@ -417,7 +420,14 @@ public sealed partial class GameView(Simulation simulation)
     /// D'où viennent les matériaux d'un chantier, en une ligne : « 220 matériaux : 40 en réserve, 180 pris à Première
     /// commune (2 jours de trajet, 6 perdus en route) ».
     /// </summary>
-    public string DescribePlan(ConstructionPlan plan)
+    public string DescribePlan(ConstructionPlan plan) =>
+        plan.Parts.Count == 0
+            ? "aucune matière (le chantier se bâtit avec ce qu'il trouve sur place)"
+            : string.Join(" ; ", plan.Parts.Select(DescribeMaterial))
+              + (plan.Money > 0.5 ? $" ; achats {plan.Money:N0} au trésor" : "");
+
+    /// <summary>D'où vient une matière du chantier : « 200 bois : 150 du stock de l'État, 50 achetés ici ».</summary>
+    private string DescribeMaterial(MaterialPlan plan)
     {
         var parts = new List<string>();
         if (plan.FromReserve > 0.5)
@@ -431,8 +441,7 @@ public sealed partial class GameView(Simulation simulation)
                 + $"{plan.LostOnTheWay:N0} perdus en route)");
         var product = World.Products.FirstOrDefault(p => p.Id == plan.ProductId)?.Name.ToLowerInvariant() ?? plan.ProductId;
         return $"{plan.Quantity:N0} {product} : {(parts.Count == 0 ? "rien de disponible" : string.Join(", ", parts))}"
-            + (plan.Money > 0.5 ? $" ; achats {plan.Money:N0} au trésor" : "")
-            + (plan.Missing > 0.5 ? $" ; il en manque {plan.Missing:N0}" : "");
+            + (plan.Missing > 0.5 ? $", il en manque {plan.Missing:N0}" : "");
     }
 
     /// <summary>Les chantiers en cours : le bâtiment, son type, sa commune et les jours qu'il reste.</summary>
@@ -951,7 +960,8 @@ public sealed record SupplyLineView(
 public sealed record ShippingCapacityView(double PerDay, double UsedLastDay, double FromCarts, IReadOnlyList<string> Buildings);
 
 /// <summary>Un bâtiment neuf à une taille choisie : ses emplois, ses places, son stockage et son coût en matériaux.</summary>
-public sealed record SizedBuildingView(int Jobs, int HousingPlaces, int SchoolPlaces, int StorageCapacity, double Materials);
+public sealed record SizedBuildingView(int Jobs, int HousingPlaces, int SchoolPlaces, int StorageCapacity, double Materials,
+    string MaterialsText = "");
 
 /// <summary>Les charrettes d'une commune : voulues, en service, leur durée d'usage et leur prix.</summary>
 public sealed record CartsView(int Wanted, double InService, double UsageDays, double Price);

@@ -32,5 +32,36 @@ public static class Housing
             socialClass.HousingCoverage = socialClass.Population > 0 ? Math.Min(1, served.Members / socialClass.Population) : 1;
             socialClass.HousingPlaceShortage = socialClass.Population > 0 ? Math.Min(1, served.LackingPlaces / socialClass.Population) : 0;
         }
+
+        // La qualité des logements (décidé le 28 novembre 2026) : un logé dans un logement de fortune ne couvre qu'une part
+        // de son besoin. Dans chaque commune, les places occupées remplissent d'abord les meilleurs logements.
+        var occupied = new Dictionary<string, double>();
+        foreach (var (socialClass, served) in housed)
+        {
+            if (socialClass.CommuneId is { } communeId)
+                occupied[communeId] = occupied.GetValueOrDefault(communeId) + served.Members * PlacesPerPerson(socialClass.Rank);
+        }
+
+        var qualityOf = new Dictionary<string, double>();
+        foreach (var (communeId, places) in occupied)
+        {
+            var left = places;
+            double value = 0;
+            foreach (var provider in structures.Values
+                         .Where(s => s.HousingPlaces > 0 && Communes.CommuneOf(s, structures) == communeId)
+                         .OrderByDescending(s => s.HousingQuality))
+            {
+                var taken = Math.Min(left, provider.HousingPlaces * (energyShareOf?.Invoke(provider) ?? 1));
+                value += taken * Math.Clamp(provider.HousingQuality, 0, 1);
+                left -= taken;
+            }
+            qualityOf[communeId] = places > 0 ? Math.Min(1, value / (places - Math.Max(0, left))) : 1;
+        }
+
+        foreach (var (socialClass, _) in housed)
+        {
+            var quality = socialClass.CommuneId is { } id ? qualityOf.GetValueOrDefault(id, 1) : 1;
+            socialClass.HousingSatisfaction = socialClass.HousingCoverage * quality;
+        }
     }
 }

@@ -16,6 +16,12 @@ public enum StorageKind
 
     /// <summary>Un seul produit, choisi pour le bâtiment (un silo à pierre, par exemple).</summary>
     Specific,
+
+    /// <summary>
+    /// Le stock propre d'un bâtiment de production (décidé le 28 novembre 2026) : sa seule production, qui y dure sa durée
+    /// de base. Pas une sorte de bâtiment du catalogue : le jeu le donne à chaque bâtiment qui produit.
+    /// </summary>
+    Own,
 }
 
 /// <summary>Ce que le stockage d'une commune contient, bâtiment par bâtiment et produit par produit.</summary>
@@ -75,8 +81,9 @@ public sealed class StorageAllocation
 /// </summary>
 public static class Storage
 {
-    public static int CapacityOf(string communeId, IReadOnlyDictionary<string, Structure> structures) =>
-        StorageBuildings(communeId, structures).Sum(s => s.StorageCapacity);
+    /// <summary>La place de stockage d'une commune : ses bâtiments de stockage et le stock propre de ses bâtiments de production.</summary>
+    public static int CapacityOf(string communeId, IReadOnlyDictionary<string, Structure> structures, IReadOnlyList<ProductDefinition>? products = null) =>
+        StorageBuildings(communeId, structures, products).Sum(s => s.StorageCapacity);
 
     public static bool Accepts(Structure building, ProductDefinition? product, string productId) => building.StorageKind switch
     {
@@ -84,7 +91,7 @@ public static class Storage
         _ when product is { Stockable: false } => building.StorageKind == StorageKind.Specific && building.StorageProductId == productId,
         StorageKind.Food => IsFood(product),
         StorageKind.NonFood => !IsFood(product),
-        StorageKind.Specific => building.StorageProductId == productId,
+        StorageKind.Specific or StorageKind.Own => building.StorageProductId == productId,
         _ => true,
     };
 
@@ -112,8 +119,8 @@ public static class Storage
     {
         ProductDefinition? ProductOf(string id) => products.FirstOrDefault(p => p.Id == id);
 
-        var buildings = StorageBuildings(communeId, structures)
-            .OrderBy(b => b.StorageKind switch { StorageKind.Specific => 0, StorageKind.General => 2, _ => 1 })
+        var buildings = StorageBuildings(communeId, structures, products)
+            .OrderBy(b => b.StorageKind switch { StorageKind.Own => 0, StorageKind.Specific => 0, StorageKind.General => 2, _ => 1 })
             .ToList();
         var allocation = new StorageAllocation(buildings, ProductOf);
         var remaining = held.Where(h => h.Value > 0).ToDictionary(h => h.Key, h => h.Value);
@@ -208,6 +215,32 @@ public static class Storage
         return lost;
     }
 
-    private static IEnumerable<Structure> StorageBuildings(string communeId, IReadOnlyDictionary<string, Structure> structures) =>
-        structures.Values.Where(s => s.StorageCapacity > 0 && Communes.CommuneOf(s, structures) == communeId);
+    /// <summary>
+    /// Les stockages d'une commune : ses bâtiments de stockage, puis le stock propre de chaque bâtiment qui produit et n'a
+    /// pas déjà de stockage (décidé le 28 novembre 2026) : <see cref="BalanceSettings.OwnStockDays"/> jours de sa production
+    /// à plein régime, pour son seul produit (s'il se stocke).
+    /// </summary>
+    private static IEnumerable<Structure> StorageBuildings(string communeId, IReadOnlyDictionary<string, Structure> structures,
+        IReadOnlyList<ProductDefinition>? products = null)
+    {
+        foreach (var structure in structures.Values.Where(s => Communes.CommuneOf(s, structures) == communeId))
+        {
+            if (structure.StorageCapacity > 0)
+                yield return structure;
+            else if (OwnStockOf(structure, products) is { } own)
+                yield return own;
+        }
+    }
+
+    /// <summary>Le stock propre d'un bâtiment de production, comme un stockage de son seul produit ; null s'il n'en a pas.</summary>
+    public static Structure? OwnStockOf(Structure building, IReadOnlyList<ProductDefinition>? products = null)
+    {
+        if (building.Kind != StructureKind.Building || building.Production is not { } recipe || building.JobCapacity <= 0)
+            return null;
+        if (products?.FirstOrDefault(p => p.Id == recipe.ProductId) is { Stockable: false })
+            return null;
+        var capacity = (int)Math.Round(Balance.Current.OwnStockDays * building.JobCapacity * recipe.QuantityPerWorker);
+        return capacity <= 0 ? null
+            : building with { StorageCapacity = capacity, StorageKind = StorageKind.Own, StorageProductId = recipe.ProductId, StorageLimits = null };
+    }
 }

@@ -33,6 +33,12 @@ public static class Consumption
         }
     }
 
+    /// <summary>
+    /// La part du besoin « se loger » couverte : les logés, chacun selon la qualité de son logement (décidé le 28 novembre
+    /// 2026 ; voir <see cref="Housing"/>), jamais plus que la part des logés.
+    /// </summary>
+    private static double HousingNeedOf(SocialClass socialClass) => Math.Min(socialClass.HousingCoverage, socialClass.HousingSatisfaction);
+
     /// <summary>Tous les besoins consommés, quel que soit le rang.</summary>
     public static IEnumerable<NeedCategory> AllNeeds => Enum.GetValues<Rank>().SelectMany(r => NeedsOf(r).Keys).Distinct();
 
@@ -45,7 +51,7 @@ public static class Consumption
     /// </summary>
     public static void RunDaily(IReadOnlyList<SocialClass> classes, IReadOnlyList<ProductDefinition> products, Market market)
     {
-        var coverage = classes.ToDictionary(c => c, c => new List<double> { c.HousingCoverage });
+        var coverage = classes.ToDictionary(c => c, c => new List<double> { HousingNeedOf(c) });
 
         // Part de chaque besoin que la classe ne peut pas acheter faute d'argent (et non faute de produits).
         var moneyShortfall = classes.ToDictionary(c => c, _ => new List<double>());
@@ -56,7 +62,7 @@ public static class Consumption
         // Le relevé besoin par besoin, pour l'interface (sans effet sur la partie) ; se loger d'abord.
         var details = classes.ToDictionary(c => c, c => new Dictionary<string, NeedRecord>
         {
-            [NeedCategory.Housing.Id] = new(c.HousingCoverage, Math.Max(0, 1 - c.HousingCoverage - c.HousingPlaceShortage), c.HousingPlaceShortage),
+            [NeedCategory.Housing.Id] = new(HousingNeedOf(c), Math.Max(0, 1 - c.HousingCoverage - c.HousingPlaceShortage), c.HousingPlaceShortage),
         });
 
         foreach (var category in AllNeeds)

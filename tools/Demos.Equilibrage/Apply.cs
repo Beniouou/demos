@@ -83,6 +83,9 @@ public static class BalanceApplier
         ("CapaciteCharrette", ["cartCapacity"], b => b.CartCapacity),
         ("TailleMinimum", ["buildingMinUnits"], b => b.BuildingMinUnits),
         ("TailleMateriauxMinimum", ["buildingMinMaterials"], b => b.BuildingMinMaterials),
+        ("DeplacementMateriaux", ["moveMaterialShare"], b => b.MoveMaterialShare),
+        ("DeplacementJours", ["moveDays"], b => b.MoveDays),
+        ("JoursStockBatiment", ["ownStockDays"], b => b.OwnStockDays),
         ("ZoneRayon", ["zoneRadius"], b => b.ZoneRadius),
         ("ZoneDensiteFertile", ["zoneDensityFertile"], b => b.ZoneDensityFertile),
         ("ZoneDensiteForet", ["zoneDensityForest"], b => b.ZoneDensityForest),
@@ -785,13 +788,22 @@ public static class BalanceApplier
                     Changes.Add($"{id} : produit stocké {type.StorageProductId ?? "aucun"} → {(storedId == "" ? "aucun" : storedId)}");
                 }
 
+                var quality = Number(row.Cell("AL"), optional: true);
+                if (quality is < 0 or > 1)
+                {
+                    Errors.Add($"{Where(row.Cell("AL"))} : la qualité des logements va de 0 à 1.");
+                    continue;
+                }
+                Set(json, "housingQuality", quality, type.HousingQuality, $"{id} : qualité des logements");
+
                 ApplyConstruction(row, id, type, json);
             }
         }
 
         /// <summary>
-        /// Coût de construction : un matériau, sa quantité et la durée du chantier, les trois ensemble ; trois cases
-        /// vides pour un type qui ne se construit pas.
+        /// Coût de construction : un matériau et sa quantité, un deuxième matériau s'il en faut (décidé le 28 novembre 2026),
+        /// et la durée du chantier. Une durée sans matériau : un chantier qui ne demande rien (le camp de bûcheron). Toutes
+        /// les cases vides : un type qui ne se construit pas.
         /// </summary>
         private void ApplyConstruction(IXLRow row, string id, BuildingType type, JsonObject json)
         {
@@ -799,33 +811,59 @@ public static class BalanceApplier
             var materialId = Text(materialCell);
             var quantity = Number(row.Cell("AG"), optional: true);
             var days = Number(row.Cell("AH"), integer: true, optional: true);
+            var secondCell = row.Cell("AJ");
+            var secondId = Text(secondCell);
+            var secondQuantity = Number(row.Cell("AK"), optional: true);
             ConstructionCost? cost = null;
-            if (materialId != "" || quantity is not null || days is not null)
+            if (materialId != "" || quantity is not null || days is not null || secondId != "" || secondQuantity is not null)
             {
-                if (materialId == "" || !_products.ContainsKey(materialId))
+                if (days is not >= 1)
                 {
-                    Errors.Add($"{Where(materialCell)} : matériau de construction inconnu « {materialId} ».");
+                    Errors.Add($"{Where(row.Cell("AH"))} : un chantier dure au moins un jour (videz toutes les cases du coût pour un type qui ne se construit pas).");
                     return;
                 }
 
-                if (quantity is not > 0 || days is not >= 1)
+                if ((materialId != "" && !_products.ContainsKey(materialId)) || (secondId != "" && !_products.ContainsKey(secondId)))
                 {
-                    Errors.Add($"{Where(row.Cell("AG"))} : un coût de construction a une quantité et une durée d'au moins un jour (videz les trois cases pour un type qui ne se construit pas).");
+                    var bad = materialId != "" && !_products.ContainsKey(materialId) ? materialCell : secondCell;
+                    Errors.Add($"{Where(bad)} : matériau de construction inconnu « {Text(bad)} ».");
                     return;
                 }
 
-                cost = new ConstructionCost(materialId, quantity.Value, (int)days.Value);
+                if ((materialId == "") != (quantity is not > 0) || (secondId == "") != (secondQuantity is not > 0) || (materialId == "" && secondId != ""))
+                {
+                    Errors.Add($"{Where(row.Cell("AG"))} : chaque matériau a une quantité positive, et le deuxième matériau suit le premier "
+                        + "(sans matériau ni quantité : un chantier qui ne demande rien).");
+                    return;
+                }
+
+                cost = new ConstructionCost(materialId == "" ? null : materialId, quantity ?? 0, (int)days.Value,
+                    secondId == "" ? null : [new MaterialCost(secondId, secondQuantity!.Value)]);
             }
 
-            if (cost == type.Construction)
+            if (cost == type.Construction || (cost is not null && type.Construction is not null
+                    && cost.Days == type.Construction.Days && cost.Materials.SequenceEqual(type.Construction.Materials)))
                 return;
             if (cost is null)
+            {
                 json.Remove("construction");
+            }
             else
-                json["construction"] = new JsonObject { ["productId"] = cost.ProductId, ["quantity"] = Json(cost.Quantity), ["days"] = cost.Days };
+            {
+                var node = new JsonObject();
+                if (cost.ProductId is { } productId)
+                    node["productId"] = productId;
+                node["quantity"] = Json(cost.Quantity);
+                if (cost.OtherMaterials is { Count: > 0 } others)
+                    node["otherMaterials"] = new JsonArray(others.Select(m => (JsonNode)new JsonObject
+                        { ["productId"] = m.ProductId, ["quantity"] = Json(m.Quantity) }).ToArray());
+                node["days"] = cost.Days;
+                json["construction"] = node;
+            }
             Changes.Add($"{id} : construction {Describe(type.Construction)} → {Describe(cost)}");
 
-            static string Describe(ConstructionCost? c) => c is null ? "impossible" : $"{Show(c.Quantity)} {c.ProductId} en {c.Days} jours";
+            static string Describe(ConstructionCost? c) => c is null ? "impossible"
+                : $"{(c.Materials.Count == 0 ? "rien" : string.Join(" + ", c.Materials.Select(m => $"{Show(m.Quantity)} {m.ProductId}")))} en {c.Days} jours";
         }
 
         private void ApplyRecipes()
