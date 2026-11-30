@@ -132,7 +132,28 @@ Décidé du 21 au 25 novembre 2026, détaillé dans le document des règles (sec
   faire : 993 habitants au bout d'un an, la faim faute de pain monte de 13 % à 40 % car la boulangerie perd des ouvriers,
   la jauge glisse de 1 à 0,82). Terre d'exil = zone ingrate de la carte (prompt `prompt-terre-exil-carte.md`).
 - Victoire : le Grand Œuvre, né d'une recherche philosophique au fil de trois actes (noir, blanc, rouge), choisi par le
-  joueur (coût d'adhésion), achevé pacte intact ; épilogue selon la société (décidé, **pas codé**).
+  joueur (coût d'adhésion), achevé pacte intact ; épilogue selon la société (décidé le 30 novembre 2026, **codé** le même
+  jour ; maquettes : canevas « Maquettes des trois actes », https://claude.ai/artifact/HbnuktmxhRtVrVS84AUw97). Contenu :
+  `game/data/grand-oeuvre.json` (12 Œuvres exclus par des pôles, trace de l'histoire et sa référence, 3 étapes dont seule
+  la première a des produits — les autres attendent les chaînes de haut niveau ; 4 questions, 3 réponses, 2 épreuves
+  chacune ; textes d'épilogue en brouillon), `Domain/Acts/` (`GreatWorkCatalogue`, `ActsState`), `LoadGreatWorks`.
+  Moteur : `Simulation.Acts.cs`, qui ne tourne qu'après `Simulation.LoadActs(catalogue)` (le jeu l'appelle ; les
+  simulations d'équilibrage ne la chargent pas, leurs chiffres ne changent pas) : sortie de l'exil (`ExileConditions`,
+  besoins Food/Housing/Leisure ≥ 90 % 12 mois, 2 préfectures, 3 communes, 2 universités, pacte intact), Athanor
+  (bâtiment `athanor`, unique, `AthanorProblem` dans `Build`), pensée (`ThoughtRate` : Athanor 4 + 2 par université,
+  × besoins × adhésion, plafond total ÷ 540 jours ; total 7 200), questions à chaque quart, `AnswerQuestion`,
+  `ChooseTrial`, épreuves (`TrialKind`, `Holds`, mois de suite comptés au bilan du mois), trois voix (`ProposeWorks` :
+  histoire = trace ÷ référence, pensée = réponses, peuple = le moins rejeté), `ChooseGreatWork` (méfiance des classes
+  qui le rejettent), chantier (`RunGreatWorkDaily` : stock de l'État de chaque commune, au plus 1/n de chaque produit
+  par commune), `RenounceGreatWork` (ruine, méfiance, blessure `PromiseState.Wound`), refondation (l'Œuvre exclu devient
+  ruine sans prix), `Epilogue()`. Réglages `Exile…`, `AthanorThought`, `UniversityThought`, `ResearchThought`,
+  `ResearchMinDays`, `GreatWork…`, `Epilogue…` (feuille Constantes : `Exil…`, `Pensee…`, `Recherche…`, `Oeuvre…`,
+  `Epilogue…`). Lecture `GameView.Acts()` (`GameView.Acts.cs`), actions `PlayerDesk.Acts.cs`. Interface : Recherche →
+  « L'Athanor » (`AthanorPage`), menu « Grand Œuvre » → « Le chantier » (`GreatWorkPage`), écrans `ActScreens.cs`
+  (`ResearchAnnouncement`, `GreatWorkChoiceScreen`, `EpilogueScreen`), branchés dans `Main.Acts.cs`. Essais :
+  `--acte annonce|athanor|choix|chantier|epilogue`. Tests : `GreatWorkTests`. Pas codé : les conditions sociales et les
+  effets des ombres de chaque Œuvre, l'Autorité dans l'épilogue, la carte qui permet ou non un Œuvre, les compteurs
+  exacts (forêts abattues, communes au bord de l'eau : remplacés par les fermes et camps bâtis, et les ports).
 - Codé à côté : école qui enseigne La Promesse, crise solidarité/repli, axes indépendants (CO collectiviste), moteurs de
   l'axe Propriété, expansion par la loi (briques Extension, Défrichement), vote à crédit, usure de la légitimité, coûts
   fixes indexés. L'état d'exception attend la définition des crises (prompt `prompt-crises-evenements.md`).

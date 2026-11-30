@@ -141,6 +141,17 @@ public sealed class PromiseState
     }
 
     /// <summary>
+    /// Une blessure qui ne vient pas d'un engagement (renoncer au Grand Œuvre, décidé le 30 novembre 2026) : elle guérit
+    /// comme les autres, sans pâlir aucun article.
+    /// </summary>
+    public PromiseWound Wound(string cause, DateOnly date, double depth)
+    {
+        var wound = new PromiseWound(null, cause, date, depth, 0);
+        _wounds.Add(wound);
+        return wound;
+    }
+
+    /// <summary>
     /// Le bilan du mois : les blessures guérissent, et le compte des mois sous le seuil avance (ou repart de zéro). Renvoie
     /// vrai si le pacte vient de se déchirer.
     /// </summary>

@@ -91,6 +91,8 @@ public partial class Main : Node
             fileName => FileAccess.GetFileAsBytes($"res://data/{fileName}"), choice.MapName);
         var content = _content;
         _simulation = PrototypeScenario.Create(content, choice.Laws, choice.Exile);
+        // Les trois actes et le Grand Œuvre (décidé le 30 novembre 2026).
+        _simulation.LoadActs(content.LoadGreatWorks());
 
         // Sous un CanvasLayer, l'interface se cale sur la fenêtre (sous un simple Node, elle n'aurait pas de taille).
         var interfaceLayer = new CanvasLayer();
@@ -134,6 +136,7 @@ public partial class Main : Node
         _simulation.PromiseBetrayed += (engagement, cause) =>
             _events.Add($"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.");
         _simulation.PactTorn += ShowPactTorn;
+        ListenToActs();
         _simulation.CompaniesNationalizedByLaw += taken => _events.Add(EventText.NationalizedByLaw(_view, taken));
         _simulation.SeasonPassed += () => _events.Add(EventText.SeasonStarted(_view));
         _simulation.YearPassed += () =>
@@ -169,6 +172,7 @@ public partial class Main : Node
         var shown = System.Array.IndexOf(args, "--batiment");
         if (shown >= 0 && shown + 1 < args.Length)
             _hud.Menu.ShowBuilding(args[shown + 1]);
+        TryActsTestArgs(args);
     }
 
     /// <summary>

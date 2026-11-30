@@ -98,6 +98,8 @@ public sealed partial class Simulation(World world, GameClock clock)
             || !World.Structures.TryGetValue(parentId, out var parent)
             || World.CommuneOf(parent) is not { } communeId)
             return new ConstructionOutcome(false, null, "ce bâtiment ne se construit pas ici");
+        if (AthanorProblem(typeId) is { } athanor)
+            return new ConstructionOutcome(false, null, athanor);
 
         structure = type.Sized(structure, size);
         var productId = structure.Production?.ProductId;
@@ -1000,6 +1002,8 @@ public sealed partial class Simulation(World world, GameClock clock)
         }
         // Les déménagements finis en fin de journée : leurs bâtiments produisent dès le lendemain.
         AdvanceMoves();
+        // Les trois actes : traces de l'histoire, pensée de l'Athanor, épreuves, chantier du Grand Œuvre.
+        RunActsDaily();
     }
 
     private void PaySellers()
@@ -1129,6 +1133,7 @@ public sealed partial class Simulation(World world, GameClock clock)
         // La légitimité s'use (décidé le 23 novembre 2026) : un douzième de l'usure annuelle, chaque mois.
         World.Legitimacy.Erode(1 - Math.Pow(1 - Balance.Current.LegitimacyYearlyErosion, 1.0 / 12));
         RunPromiseMonthly();
+        RunActsMonthly();
 
         // Le trafic du mois fini (entre communes, et entre un bâtiment posé et sa commune) crée ou améliore les routes,
         // si la structure qui les paie en a les moyens.

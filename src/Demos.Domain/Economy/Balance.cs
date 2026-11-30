@@ -380,6 +380,53 @@ public sealed record BalanceSettings
     /// <summary>Exproprier : légitimité CO, pour un bâtiment de référence.</summary>
     public double ExpropriationLegitimacyCost { get; init; } = 60;
 
+    // Les trois actes et le Grand Œuvre (décidé le 30 novembre 2026 ; propositions, feuille Constantes du tableur).
+
+    /// <summary>Sortir de l'exil : part au moins couverte de se nourrir, se loger et se distraire.</summary>
+    public double ExileCoverage { get; init; } = 0.9;
+
+    /// <summary>Sortir de l'exil : mois de suite où ces besoins sont couverts.</summary>
+    public int ExileMonths { get; init; } = 12;
+
+    /// <summary>Sortir de l'exil : préfectures au moins.</summary>
+    public int ExilePrefectures { get; init; } = 2;
+
+    /// <summary>Sortir de l'exil : communes au moins.</summary>
+    public int ExileCommunes { get; init; } = 3;
+
+    /// <summary>Sortir de l'exil : universités au moins.</summary>
+    public int ExileUniversities { get; init; } = 2;
+
+    /// <summary>Points de pensée par jour de l'Athanor.</summary>
+    public double AthanorThought { get; init; } = 4;
+
+    /// <summary>Points de pensée par jour de chaque université.</summary>
+    public double UniversityThought { get; init; } = 2;
+
+    /// <summary>Points de pensée de toute la recherche (2 ans et demi avec l'Athanor et 2 universités, la société comblée).</summary>
+    public double ResearchThought { get; init; } = 7200;
+
+    /// <summary>Durée la plus courte de la recherche, en jours : le plafond de vitesse.</summary>
+    public int ResearchMinDays { get; init; } = 540;
+
+    /// <summary>Adhésion perdue par les classes qui rejettent l'Œuvre choisi.</summary>
+    public double GreatWorkRejectionLoss { get; init; } = 0.1;
+
+    /// <summary>Renoncer à l'Œuvre : adhésion perdue par les classes qui l'avaient accepté.</summary>
+    public double GreatWorkRenounceLoss { get; init; } = 0.1;
+
+    /// <summary>Renoncer à l'Œuvre : blessure de la jauge de la promesse (elle guérit comme une trahison).</summary>
+    public double GreatWorkRenounceWound { get; init; } = 0.05;
+
+    /// <summary>Épilogue : jauge à partir de laquelle l'Œuvre est accompli dans l'esprit de la promesse.</summary>
+    public double EpilogueHighGauge { get; init; } = 0.7;
+
+    /// <summary>Épilogue : jauge sous laquelle l'Œuvre n'est plus qu'un Œuvre de pierre.</summary>
+    public double EpilogueLowGauge { get; init; } = 0.4;
+
+    /// <summary>Épilogue : adhésion moyenne à partir de laquelle toute la nation a porté l'Œuvre.</summary>
+    public double EpilogueAdhesion { get; init; } = 0.6;
+
     /// <summary>Pollution par habitant et par jour au-delà de laquelle une commune est polluée.</summary>
     public double PollutedThreshold { get; init; } = 0.1;
 

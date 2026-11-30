@@ -40,4 +40,7 @@ public interface IContentSource
 
     /// <summary>Le catalogue des engagements de La Promesse, par pôle ; vide si le fichier manque.</summary>
     IReadOnlyList<EngagementDefinition> LoadEngagements() => [];
+
+    /// <summary>Le contenu des trois actes (Grands Œuvres, questions, épreuves, épilogue) ; vide si le fichier manque.</summary>
+    Demos.Domain.Acts.GreatWorkCatalogue LoadGreatWorks() => Demos.Domain.Acts.GreatWorkCatalogue.Empty;
 }

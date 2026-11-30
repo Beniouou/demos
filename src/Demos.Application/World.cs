@@ -233,6 +233,12 @@ public sealed class World
     /// </summary>
     public PromiseState? PromiseState { get; set; }
 
+    /// <summary>Où en est la partie dans ses trois actes (décidé le 30 novembre 2026).</summary>
+    public Demos.Domain.Acts.ActsState Acts { get; } = new();
+
+    /// <summary>Le contenu des trois actes (Œuvres, questions, épreuves) ; vide tant qu'il n'est pas chargé.</summary>
+    public Demos.Domain.Acts.GreatWorkCatalogue GreatWorks { get; set; } = Demos.Domain.Acts.GreatWorkCatalogue.Empty;
+
     /// <summary>La Promesse en vigueur (pour l'école qui l'enseigne) : nulle en bac à sable ou une fois le pacte déchiré.</summary>
     public PromiseDefinition? Promise => PromiseState is { Torn: false } state ? state.Promise : null;
 

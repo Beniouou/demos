@@ -105,6 +105,21 @@ public static class BalanceApplier
         ("TraceCase", ["roadGridCell"], b => b.RoadGridCell),
         ("SeuilPollution", ["pollutedThreshold"], b => b.PollutedThreshold),
         ("Dotation", ["foundingGrantDays"], b => b.FoundingGrantDays),
+        ("ExilCouverture", ["exileCoverage"], b => b.ExileCoverage),
+        ("ExilMois", ["exileMonths"], b => b.ExileMonths),
+        ("ExilPrefectures", ["exilePrefectures"], b => b.ExilePrefectures),
+        ("ExilCommunes", ["exileCommunes"], b => b.ExileCommunes),
+        ("ExilUniversites", ["exileUniversities"], b => b.ExileUniversities),
+        ("PenseeAthanor", ["athanorThought"], b => b.AthanorThought),
+        ("PenseeUniversite", ["universityThought"], b => b.UniversityThought),
+        ("RecherchePensee", ["researchThought"], b => b.ResearchThought),
+        ("RechercheJoursMin", ["researchMinDays"], b => b.ResearchMinDays),
+        ("OeuvreRejet", ["greatWorkRejectionLoss"], b => b.GreatWorkRejectionLoss),
+        ("OeuvreRenoncement", ["greatWorkRenounceLoss"], b => b.GreatWorkRenounceLoss),
+        ("OeuvreRenoncementBlessure", ["greatWorkRenounceWound"], b => b.GreatWorkRenounceWound),
+        ("EpilogueJaugeHaute", ["epilogueHighGauge"], b => b.EpilogueHighGauge),
+        ("EpilogueJaugeBasse", ["epilogueLowGauge"], b => b.EpilogueLowGauge),
+        ("EpilogueAdhesion", ["epilogueAdhesion"], b => b.EpilogueAdhesion),
         ("CampLegitimite", ["baseCampLegitimacyCost"], b => b.BaseCampLegitimacyCost),
         ("UsureLegitimite", ["legitimacyYearlyErosion"], b => b.LegitimacyYearlyErosion),
         ("BudgetDotationParHabitant", ["budgetGrantPerResident"], b => b.BudgetGrantPerResident),
@@ -485,7 +500,8 @@ public static class BalanceApplier
                     continue;
                 }
 
-                var integer = key is "ReserveCombustible" or "ReserveEntreprise" or "ReserveDepart" or "Dotation" or "TailleMinimum";
+                var integer = key is "ReserveCombustible" or "ReserveEntreprise" or "ReserveDepart" or "Dotation" or "TailleMinimum"
+                    or "ExilMois" or "ExilPrefectures" or "ExilCommunes" or "ExilUniversites" or "RechercheJoursMin";
                 var value = Number(row.Cell("B"), integer);
 
                 // Une part (vitesse de licenciement, baisse des salaires) ne dépasse pas 100 %.

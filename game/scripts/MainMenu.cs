@@ -126,11 +126,16 @@ public partial class MainMenu : HBoxContainer
                 new("Habitants", () => new PopulationOverviewPage(view, Focus)),
                 new("Légitimité", () => new CommuneLegitimacyPage(view, Focus)),
             ], Wide: true),
+            // Les trois actes (décidé le 30 novembre 2026) : la recherche de l'Athanor (acte II), puis le chantier du Grand Œuvre (acte III).
             new("Recherche",
             [
+                new("L'Athanor", () => new AthanorPage(view, desk, message => Message?.Invoke(message))),
                 Coming("Projets de recherche", "Viser un objectif précis, plus cher et plus lent."),
-                Coming("Unités de recherche", "Les bâtiments et organismes qui font avancer la recherche."),
-            ]),
+            ], Wide: true),
+            new("Grand Œuvre",
+            [
+                new("Le chantier", () => new GreatWorkPage(view, desk, message => Message?.Invoke(message))),
+            ], Wide: true),
             new("Économie",
             [
                 new("Budget", () => new BudgetPage(view, desk)),
@@ -319,6 +324,14 @@ public partial class MainMenu : HBoxContainer
         var menu = System.Array.FindIndex(_menus, m => m.Title == title);
         if (menu >= 0 && _open != menu)
             Toggle(menu);
+    }
+
+    /// <summary>Ouvre un menu sur l'un de ses onglets (le rang de l'onglet).</summary>
+    public void OpenTab(string title, int tab)
+    {
+        OpenMenu(title);
+        if (tab < _tabs.GetTabCount())
+            _tabs.CurrentTab = tab;
     }
 
     private void Toggle(int menu)

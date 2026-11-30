@@ -197,6 +197,20 @@ public sealed class JsonContentSource(Func<string, string> readText, Func<string
         }
     }
 
+    /// <summary>Le contenu des trois actes (grand-oeuvre.json) ; vide si le fichier manque.</summary>
+    public Demos.Domain.Acts.GreatWorkCatalogue LoadGreatWorks()
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Demos.Domain.Acts.GreatWorkCatalogue>(readText("grand-oeuvre.json"), Options)
+                ?? Demos.Domain.Acts.GreatWorkCatalogue.Empty;
+        }
+        catch (FileNotFoundException)
+        {
+            return Demos.Domain.Acts.GreatWorkCatalogue.Empty;
+        }
+    }
+
     private List<T> Load<T>(string fileName) =>
         JsonSerializer.Deserialize<List<T>>(readText(fileName), Options) ?? [];
 }
