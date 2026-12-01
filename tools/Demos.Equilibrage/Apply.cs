@@ -112,6 +112,7 @@ public static class BalanceApplier
         ("ExilUniversites", ["exileUniversities"], b => b.ExileUniversities),
         ("PenseeAthanor", ["athanorThought"], b => b.AthanorThought),
         ("PenseeUniversite", ["universityThought"], b => b.UniversityThought),
+        ("PenseeFaculte", ["facultyThought"], b => b.FacultyThought),
         ("RecherchePensee", ["researchThought"], b => b.ResearchThought),
         ("RechercheJoursMin", ["researchMinDays"], b => b.ResearchMinDays),
         ("OeuvreRejet", ["greatWorkRejectionLoss"], b => b.GreatWorkRejectionLoss),

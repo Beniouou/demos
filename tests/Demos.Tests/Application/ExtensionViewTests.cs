@@ -15,6 +15,7 @@ public class ExtensionViewTests
         var simulation = PrototypeScenario.Create(GameData.Content());
         simulation.World.AddStructure(new Structure("commune-2", "Commune 2", StructureKind.PoliticalEntity, PrototypeScenario.StateId));
         simulation.GiveFoundingMaterials("commune-1");
+        PrefectureTests.GivePrefectureMaterials(simulation, "commune-1");
         simulation.World.Legitimacy.Add(Liberal, 100);
         simulation.TryFoundPrefecture("Nord", PrototypeScenario.StateId, ["commune-1", "commune-2"], "commune-1", PaymentMode.StockFirst, Liberal);
         return simulation;
@@ -63,7 +64,7 @@ public class ExtensionViewTests
 
         var cost = view.PrefectureCost();
 
-        Assert.Equal("materiaux-de-construction", cost.MaterialProductId);
+        Assert.Equal("materiaux-de-prestige", cost.MaterialProductId);
         Assert.Equal(200, cost.MaterialQuantity);
         Assert.Equal(30, cost.ConstructionDays);
         Assert.Equal(30, cost.FoundingLegitimacy);

@@ -41,6 +41,7 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 | Simulation et rapport | `simuler.bat [années] [commune]` (`-- simuler`) |
 | Simulation du départ d'exil | `dotnet run --project tools/Demos.Equilibrage -- exil [années]` (console, un relevé par mois) |
 | Éditeur de contenu | `editeur.bat` (fenêtre Windows, `tools/Demos.Editeur`) |
+| Carte des chaînes, éditeur (jeu et plan) | `chaines.bat` (`-- chaines editer` : serveur local http://localhost:5178/, `sans-navigateur` pour ne pas ouvrir le navigateur ; `-- chaines` seul : écrit `carte des chaines.html`, en lecture, à côté du dossier `demos/` ; plan dans `tools/Demos.Equilibrage/Chaines/plan-chaines.json`) |
 | Éditeur de carte | `carte.bat` (fenêtre Windows, `tools/Demos.Carte`) |
 | Gestionnaire d'icônes | `icones.bat` (fenêtre application 74 logos, `galerie-icones.html` ; `remplacer.bat` pour remplacement direct) |
 | Test auto de la carte | `dotnet run --project tools/Demos.Carte -- --test-sliders` |
@@ -63,7 +64,47 @@ matières, 114 954 avant eux,
 - `src/Demos.Domain` : règles, sans dépendance (`Economy/`, `Politics/`, `Population/`, `Map/` avec `MapVectorData.cs`).
   `src/Demos.Application` : `Simulation` (journée, mois, saison, année), `World`, `PrototypeScenario`, ports.
   `src/Demos.Infrastructure` : `JsonContentSource`. `game/` : Godot.
-  `tools/Demos.Equilibrage` : tableur, appliquer, simuler, création de contenu (`ContentCreator`).
+  `tools/Demos.Equilibrage` : tableur, appliquer, simuler, création de contenu (`ContentCreator`), carte des chaînes
+  (`ChainMap`, 30 novembre 2026 : modèle `Chaines/carte-chaines.html` où sont collés `products.json`, `buildings.json`
+  et le plan `Chaines/plan-chaines.json` — le canevas des chaînes transcrit : produits par niveau à partir de 0 (comme les listes de bâtiments, renumérotés le 1er décembre 2026 ; le canevas disait tier 1 à 4), genre,
+  recettes avec bâtiment et flèches « incertain », listes de bâtiments par niveau ; la page dessine jeu et plan,
+  le prévu en pointillé, et liste les écarts : produit utilisé que rien ne produit, à créer, recettes à coder… ; vue
+  « Bâtiments et construction » : bâtiments en bandes par liste du plan, chacune avec son `materiau`, et en colonnes par
+  type (catégorie du jeu, `categorie` du plan pour un bâtiment absent du jeu), flèches des matières de
+  construction du jeu, écarts de matière, de niveau, sans construction, sans recette, prévus ou hors des listes).
+  Éditeur (1er décembre 2026, `ChainServer` : `HttpListener` sur localhost) : bouton « Éditer » ; la page modifie le plan
+  (produits, recettes, bâtiment, matières par Ctrl+clic sur la carte dans la recette « active », listes de bâtiments,
+  matière de chaque liste), le renvoie en entier (`POST /plan`, écrit tel que la page le met en forme), « Annuler »
+  (Ctrl+Z). `valide` : décidé par l'utilisateur (flèche verte) ; `incertain` : à vérifier. Un produit ou une recette
+  validés passent au jeu (`POST /jeu`, `ChainServer.AddToGame`) comme dans l'éditeur de contenu : tableur appliqué,
+  `ContentCreator.AddProduct` (avec `ProductDraft.Family`) ou `AddRecipe`, `Save` (le jeu doit démarrer), tableur refait.
+  Bâtiment du jeu (même jour) : fiche d'un bâtiment en édition, « Modifier dans le jeu… » (nom, type, niveau, liste,
+  emplois, description, construction, recettes remplacées ensemble : `ContentCreator.UpdateBuilding`, `BuildingEditDraft`,
+  `ConstructionDraft` ; un bâtiment sans emplois qui en reçoit prend les salaires de l'atelier, proposition) et
+  « Supprimer du jeu… » (`RemoveBuilding`, refusé si `UsesOf` le trouve ailleurs : autres fichiers de game/data, cartes,
+  code de `src` et `game/scripts`). Toute demande au jeu est d'abord essayée à blanc : un refus ne touche à rien.
+  Lot (même jour) : `-- chaines lot fichier.json [sans-tableur]` passe au jeu une suite de demandes en une fois
+  (`ChainServer.AddLotToGame` : essai à blanc, tableur appliqué, lot, `Save`, tableur refait ; « sans-tableur » saute le
+  tableur). Sortes : `produit`, `recette`, `batiment-creer`, `batiment-modifier` (partiel : le reste tel quel,
+  `ContentCreator.CurrentBuilding` ; `remplacerRecettes` change une recette par ses anciennes matières),
+  `batiment-supprimer`. Lot 1 des chaînes de haut niveau : `Chaines/lot-1.json` (21 produits dont lingot d'or et baies,
+  recettes de forge, d'atelier, du haut-fourneau et de l'usine — 100 emplois chacun —, Zone de cueillette, charrette en
+  planche + bois, constructions du château d'eau, de la gare, du silo, du théâtre et de l'Athanor ; quantités en
+  propositions). Passé sans le tableur, qui n'avait pas les dernières constantes ; simulation inchangée (118 169). La
+  préfecture se bâtit en matériaux de prestige (décidé le même jour ; les tests de préfecture les donnent par
+  `PrefectureTests.GivePrefectureMaterials`).
+  Faculté (même jour, `faculte`, `Simulation.FacultyTypeId`) : une université moins efficace, liste 1 du plan, 25 emplois,
+  50 places d'enseignement avancé, 0,5 point par élève, 140 matériaux de niveau 1 en 60 jours (propositions) ; pas
+  d'icône propre (`game/scripts` non touché). Repère des niveaux (décidé le même jour, sans effet dans le jeu) : acte I
+  = niveaux 0 à 2 (et 2*), acte II = 3 et 4, acte III = 4 et plus.
+  Pastilles B et E (même jour) : bâtiment posé au départ du bac à sable (`partie-depart.json`) ou de l'exil
+  (`partie-exil.json`), données `departs` de la page ; bandeau dans sa fiche, pas de bouton « Supprimer du jeu ».
+  Grille commune (même jour) : la vue choisie à gauche, l'autre à droite en grisé (case « l'autre vue en grisé »),
+  sur les mêmes bandes (`coteProduits` / `coteBatiments` → bandes « mat », niveaux 0, 1…, « bas » ; une liste 2* va dans la
+  bande 2) ; au clic, liens en tirets bleus vers l'autre côté (`croises`).
+  Niveaux (même jour) : bouton « + Niveau » (vue Produits : `niveauxProduits` du plan, une bande vide par niveau sans
+  produit ; vue Bâtiments : une liste de plus) ; un niveau ou une liste vides se retirent depuis le panneau des écarts.)
+  Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit du jeu.
   `tools/Demos.Editeur` : fenêtre de l'éditeur de contenu.
   `tools/Demos.Carte` : éditeur cartographique vectoriel (classes partielles `MapEditorForm`, `Tools`, `IO`, `Testing`).
   `tests/Demos.Tests` : xUnit.
@@ -139,8 +180,8 @@ Décidé du 21 au 25 novembre 2026, détaillé dans le document des règles (sec
   chacune ; textes d'épilogue en brouillon), `Domain/Acts/` (`GreatWorkCatalogue`, `ActsState`), `LoadGreatWorks`.
   Moteur : `Simulation.Acts.cs`, qui ne tourne qu'après `Simulation.LoadActs(catalogue)` (le jeu l'appelle ; les
   simulations d'équilibrage ne la chargent pas, leurs chiffres ne changent pas) : sortie de l'exil (`ExileConditions`,
-  besoins Food/Housing/Leisure ≥ 90 % 12 mois, 2 préfectures, 3 communes, 2 universités, pacte intact), Athanor
-  (bâtiment `athanor`, unique, `AthanorProblem` dans `Build`), pensée (`ThoughtRate` : Athanor 4 + 2 par université,
+  besoins Food/Housing/Leisure ≥ 90 % 12 mois, 2 préfectures, 3 communes, 2 facultés ou universités — une université compte comme une faculté —, pacte intact), Athanor
+  (bâtiment `athanor`, unique, `AthanorProblem` dans `Build`), pensée (`ThoughtRate` : Athanor 4 + 2 par université + 1 par faculté, `FacultyThought`, constante `PenseeFaculte`,
   × besoins × adhésion, plafond total ÷ 540 jours ; total 7 200), questions à chaque quart, `AnswerQuestion`,
   `ChooseTrial`, épreuves (`TrialKind`, `Holds`, mois de suite comptés au bilan du mois), trois voix (`ProposeWorks` :
   histoire = trace ÷ référence, pensée = réponses, peuple = le moins rejeté), `ChooseGreatWork` (méfiance des classes

@@ -90,6 +90,23 @@ public class GreatWorkTests
     }
 
     [Fact]
+    public void Une_faculte_compte_pour_la_sortie_de_l_exil_et_pense_moins_qu_une_universite()
+    {
+        var simulation = NewGame();
+        var world = simulation.World;
+        var before = simulation.ThoughtRate().Base;
+        var universities = world.Structures.Values.Count(s => s.TypeId == Simulation.UniversityTypeId);
+        for (var i = universities; i < Balance.Current.ExileUniversities; i++)
+            world.AddStructure(new Structure($"faculte-{i}", "Faculté", StructureKind.Building, world.Communes.First().Id, TypeId: Simulation.FacultyTypeId));
+
+        Assert.True(simulation.ExileConditions()[2].Met);
+        Assert.Contains("facultés ou universités", simulation.ExileConditions()[2].Text);
+        var faculties = Balance.Current.ExileUniversities - universities;
+        Assert.Equal(before + faculties * Balance.Current.FacultyThought, simulation.ThoughtRate().Base, 6);
+        Assert.True(Balance.Current.FacultyThought < Balance.Current.UniversityThought);
+    }
+
+    [Fact]
     public void L_Athanor_acheve_ouvre_l_acte_II_et_pose_la_premiere_question()
     {
         var simulation = NewGame();

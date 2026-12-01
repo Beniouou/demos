@@ -1,0 +1,1355 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte des chaînes</title>
+<style>
+  :root {
+    --fond: #f6f5f1; --papier: #ffffff; --encre: #1f2328; --pale: #6b7078; --trait: #d8d6cf;
+    --ressource: #4a86e8; --consommation: #f2a4a4; --construction: #4f9a2e; --service: #8a9aa8;
+    --plan: #9aa0a8; --valide: #2e7d32; --depart: #b07d12; --jeu-seul: #8e44ad; --incertain: #e08a1e; --manque: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--encre);
+    font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 16px;
+    background: var(--papier); border-bottom: 1px solid var(--trait); }
+  header h1 { font-size: 17px; margin: 0; }
+  header .comptes { color: var(--pale); }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; align-items: center; }
+  .legende span { display: inline-flex; align-items: center; gap: 5px; }
+  .pastille { width: 22px; height: 12px; border-radius: 3px; display: inline-block; }
+  .ligne { width: 26px; height: 0; border-top: 2px solid; display: inline-block; }
+  .filtres { display: flex; gap: 12px; font-size: 13px; align-items: center; }
+  .filtres label { white-space: nowrap; }
+  .filtres select, .filtres input[type=search] { font: inherit; padding: 2px 6px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
+  html, body { overflow: hidden; }
+  #vue { position: relative; overflow: hidden; cursor: grab; min-height: 0; }
+  #vue.tire { cursor: grabbing; }
+  #carte { width: 100%; height: 100%; display: block; user-select: none; }
+  aside { background: var(--papier); border-left: 1px solid var(--trait); overflow: auto; padding: 12px 16px 40px; }
+  aside h2 { font-size: 16px; margin: 4px 0 8px; }
+  aside h3 { font-size: 13.5px; margin: 16px 0 4px; text-transform: none; }
+  aside h3 .n { color: var(--pale); font-weight: normal; }
+  aside ul { margin: 0; padding-left: 18px; }
+  aside li { margin: 2px 0; }
+  aside .lien { color: #1f5fbf; cursor: pointer; text-decoration: underline dotted; }
+  aside .note { color: var(--pale); font-size: 12.5px; }
+  .etiquette { display: inline-block; font-size: 11.5px; padding: 0 6px; border-radius: 8px; margin-left: 4px;
+    background: #eceae4; color: #444; }
+  .etiquette.plan { background: #eef0f3; color: #556; border: 1px dashed #99a; }
+  .etiquette.jeu-seul { background: #f3e8f8; color: var(--jeu-seul); }
+  .etiquette.manque { background: #fbe4e1; color: var(--manque); }
+  .etiquette.incertain { background: #fdf0de; color: #a25a00; }
+  .ok { color: #2e7d32; } .ko { color: var(--manque); } .eq { color: #a25a00; }
+  svg text { font-family: "Segoe UI", system-ui, sans-serif; }
+  .noeud { cursor: pointer; }
+  .noeud.terne, .arc.terne { opacity: 0.12; }
+  .gris { opacity: 0.32; filter: grayscale(1); }
+  .noeud.gris.allume, .arc.gris.allume { opacity: 0.9; }
+  .noeud.gris.terne, .arc.gris.terne { opacity: 0.08; }
+  .arc { fill: none; }
+  .bande-titre { font-size: 15px; font-weight: 600; fill: #fff; }
+  #barreEdition { display: inline-flex; gap: 6px; align-items: center; }
+  #barreEdition[hidden] { display: none; }
+  button { white-space: nowrap; font: inherit; font-size: 12.5px; padding: 2px 8px; border: 1px solid #b9b6ad; border-radius: 5px; background: #fff; cursor: pointer; }
+  button:hover { background: #f1efe9; }
+  button.valide { border-color: var(--valide); color: var(--valide); }
+  button.danger { border-color: #d9a3a0; color: var(--manque); }
+  button.jeu { border-color: #3d6fc4; color: #fff; background: #3d6fc4; }
+  button.petit { padding: 0 5px; font-size: 11px; line-height: 1.2; }
+  body.en-edition header { background: #fff8e6; }
+  .edition { margin-top: 14px; padding: 8px 10px 10px; border: 1px solid #e6d9b0; border-radius: 8px; background: #fffbf0; }
+  .edition h3 { margin-top: 6px; }
+  .champ { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  .champ > span { min-width: 120px; color: var(--pale); font-size: 12.5px; }
+  .champ input:not([type=checkbox]), .champ select { flex: 1; font: inherit; padding: 2px 4px; min-width: 0; }
+  .boutons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+  .boutons select { max-width: 200px; }
+  .recette { border: 1px solid var(--trait); border-radius: 6px; padding: 6px 8px; margin: 6px 0; background: #fff; }
+  .recette.active { border-color: #3d6fc4; box-shadow: 0 0 0 2px rgba(61,111,196,.2); }
+  .puce { display: inline-flex; align-items: center; gap: 3px; background: #eef2f8; border-radius: 10px; padding: 0 2px 0 8px; margin: 2px 3px 2px 0; }
+  .formulaire { margin-top: 8px; padding: 8px; border: 1px dashed #3d6fc4; border-radius: 6px; background: #f5f8fe; }
+  .journal { margin-top: 6px; font-size: 12.5px; white-space: pre-wrap; }
+  #statut { font-size: 12.5px; }
+  .depart { margin: 4px 0; padding: 3px 8px; border-radius: 6px; background: #f7ecd2; color: #7a5608; font-size: 12.5px; }
+  .aide { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--pale);
+    background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Carte des chaînes</h1>
+  <span class="comptes" id="comptes"></span>
+  <div class="legende">
+    <span><i class="pastille" style="background:var(--ressource)"></i>ressource</span>
+    <span><i class="pastille" style="background:var(--consommation)"></i>consommation</span>
+    <span><i class="pastille" style="background:var(--construction)"></i>construction</span>
+    <span><i class="pastille" style="background:var(--service)"></i>service, énergie</span>
+    <span><i class="pastille" style="background:#fff;border:1.5px dashed var(--plan)"></i>prévu, pas dans le jeu</span>
+    <span><i class="pastille" style="background:#fff;border:2px solid var(--jeu-seul)"></i>dans le jeu, pas dans le plan</span>
+    <span><i class="ligne" style="border-color:#9a9a9a"></i>recette du jeu et du plan</span>
+    <span><i class="ligne" style="border-color:var(--plan);border-top-style:dashed"></i>recette à coder</span>
+    <span><i class="ligne" style="border-color:var(--jeu-seul)"></i>recette absente du plan</span>
+    <span><i class="ligne" style="border-color:var(--incertain);border-top-style:dotted"></i>flèche incertaine</span>
+    <span><i class="ligne" style="border-color:var(--valide);border-top-style:dashed"></i>recette validée, à coder</span>
+    <span><i class="pastille" style="background:var(--depart);width:16px;color:#fff;font:700 10px/12px sans-serif;text-align:center">B</i><i class="pastille" style="background:var(--depart);width:16px;color:#fff;font:700 10px/12px sans-serif;text-align:center">E</i>bâtiment du départ bac à sable / exil (non supprimable)</span>
+  </div>
+  <div class="filtres">
+    <label>Vue
+      <select id="vueChoix">
+        <option value="produits">Produits et recettes</option>
+        <option value="batiments">Bâtiments et construction</option>
+      </select></label>
+    <label>Montrer
+      <select id="filtre">
+        <option value="tout">le jeu et le plan</option>
+        <option value="jeu">le jeu seulement</option>
+        <option value="plan">le plan seulement</option>
+      </select></label>
+    <label title="Montre l'autre vue en grisé, sur les mêmes niveaux"><input type="checkbox" id="autreVue" checked> l'autre vue en grisé</label>
+    <input type="search" id="cherche" placeholder="Chercher un produit…">
+    <span id="barreEdition" hidden>
+      <button type="button" id="boutonEdition">✎ Éditer</button>
+      <button type="button" id="boutonAnnuler" title="Ctrl+Z">↶ Annuler</button>
+      <button type="button" id="boutonProduit">+ Produit</button>
+      <button type="button" id="boutonBatiment">+ Bâtiment prévu</button>
+      <button type="button" id="boutonNiveau" title="Vue Produits : un niveau de produits de plus. Vue Bâtiments : une liste de bâtiments de plus.">+ Niveau</button>
+      <span id="statut"></span>
+    </span>
+  </div>
+</header>
+<main>
+  <div id="vue">
+    <svg id="carte" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="aide">Glisser pour se déplacer, molette pour zoomer, clic sur un produit pour suivre sa chaîne.</div>
+  </div>
+  <aside id="panneau"></aside>
+</main>
+<script>/*DONNEES*/</script>
+<script>
+"use strict";
+// Carte des chaînes : refaite par « dotnet run --project tools/Demos.Equilibrage -- chaines » depuis game/data
+// (products.json, buildings.json) et le plan (tools/Demos.Equilibrage/Chaines/plan-chaines.json).
+let D = DONNEES;
+const NS = "http://www.w3.org/2000/svg";
+const L = 150, H = 44, ECART_X = 26, ECART_Y = 74, ECART_BANDE = 46, MARGE_G = 130;
+
+// Le modèle (jeu + plan), refait après chaque modification du plan par construire().
+let produitsJeu, batimentsJeu, produitsPlan, ordrePlan, recettes, ids, produits, batiments, cleDuJeu;
+const NIVEAU_SERVICES = 999;
+const cle = (produit, entrees) => produit + "<" + [...entrees].sort().join("+");
+const familleVersGenre = { RawMaterial: "ressource", Processed: "ressource", Equipment: "ressource",
+  ConsumerGoods: "consommation", Construction: "construction", EnergyAndServices: "service" };
+const faitPar = id => [...recettes.values()].filter(r => r.produit === id);
+const sertA = id => [...recettes.values()].filter(r => r.entrees.includes(id));
+// Les niveaux des produits : ceux que le plan déclare (« niveauxProduits »), et ceux de ses produits.
+const niveauxProduits = () => [...new Set([...(D.plan.niveauxProduits ?? [0, 1, 2, 3]), ...D.plan.produits.map(p => p.niveau)])]
+  .filter(n => Number.isFinite(n)).sort((a, b) => a - b);
+const nomProduit = id => produitsPlan.get(id)?.nom ?? produitsJeu.get(id)?.name ?? id;
+const nomBatiment = id => batimentsJeu.get(id)?.name ?? (id || "bâtiment ?");
+
+function construire() {
+produitsJeu = new Map(D.produits.map(p => [p.id, p]));
+batimentsJeu = new Map(D.batiments.map(b => [b.id, b]));
+produitsPlan = new Map(D.plan.produits.map(p => [p.id, p]));
+ordrePlan = new Map(D.plan.produits.map((p, i) => [p.id, i]));
+
+
+// ---- Recettes : celles du jeu et celles du plan, rapprochées par produit et matières.
+recettes = new Map();
+function recette(produit, entrees) {
+  const k = cle(produit, entrees);
+  if (!recettes.has(k)) recettes.set(k, { cle: k, produit, entrees: [...entrees], jeu: [], plan: null });
+  return recettes.get(k);
+}
+for (const b of D.batiments)
+  // « production » : l'ancienne recette unique (camp de bûcheron).
+  for (const r of [...(b.recipes ?? []), ...(b.production ? [b.production] : [])]) {
+    const ins = (r.inputs ?? []).map(i => i.productId);
+    recette(r.productId, ins).jeu.push({ batiment: b.id, parTravailleur: r.quantityPerWorker, entrees: r.inputs ?? [] });
+  }
+for (const r of D.plan.recettes) recette(r.produit, r.entrees).plan = r;
+for (const r of recettes.values()) {
+  r.statut = r.jeu.length && r.plan ? "commun" : r.jeu.length ? "jeu" : "plan";
+  r.autreBatiment = r.statut === "commun" && r.plan.batiment && !r.jeu.some(j => j.batiment === r.plan.batiment);
+}
+
+// ---- Produits.
+ids = [...new Set([...produitsPlan.keys(), ...produitsJeu.keys(), ...[...recettes.values()].flatMap(r => [r.produit, ...r.entrees])])];
+produits = new Map(ids.map(id => {
+  const enJeu = produitsJeu.has(id), auPlan = produitsPlan.has(id);
+  return [id, { id, nom: nomProduit(id), enJeu, auPlan,
+    statut: enJeu && auPlan ? "commun" : enJeu ? "jeu" : "plan",
+    genre: produitsPlan.get(id)?.genre ?? familleVersGenre[produitsJeu.get(id)?.family] ?? "ressource" }];
+}));
+// Niveau (à partir de 0, comme les listes de bâtiments) : celui du plan ; sinon le plus haut niveau de ses matières (0 sans matière) ; les services à part.
+function niveauDe(id, vus = new Set()) {
+  const p = produitsPlan.get(id);
+  if (p?.niveau != null) return p.niveau;
+  if (produits.get(id)?.genre === "service") return NIVEAU_SERVICES;
+  if (vus.has(id)) return 0;
+  vus.add(id);
+  const ins = faitPar(id).flatMap(r => r.entrees);
+  return ins.length ? Math.max(0, ...ins.map(i => Math.min(Math.max(...niveauxProduits()), niveauDe(i, vus)))) : 0;
+}
+for (const p of produits.values()) p.niveau = niveauDe(p.id);
+construireBatiments();
+}
+
+// ---- Mise en page.
+let filtre = "tout", selection = null, recherche = "";
+const visibleRecette = r => filtre === "tout" || (filtre === "jeu" ? r.jeu.length > 0 : r.plan !== null);
+const visibleProduit = p => filtre === "tout" || (filtre === "jeu" ? p.enJeu : p.auPlan);
+
+function miseEnPage() {
+  const noeuds = [...produits.values()].filter(visibleProduit);
+  const vis = new Set(noeuds.map(n => n.id));
+  const arcs = [...recettes.values()].filter(r => visibleRecette(r) && vis.has(r.produit));
+  const entreesDe = new Map(noeuds.map(n => [n.id, new Set()]));
+  for (const r of arcs) for (const e of r.entrees) if (vis.has(e)) entreesDe.get(r.produit).add(e);
+
+  // Profondeur dans le niveau : 0 sans matière du même niveau, sinon 1 + la plus profonde.
+  const profondeur = new Map();
+  const prof = (id, pile = new Set()) => {
+    if (profondeur.has(id)) return profondeur.get(id);
+    if (pile.has(id)) return 0;
+    pile.add(id);
+    const n = produits.get(id);
+    const memes = [...entreesDe.get(id)].filter(e => produits.get(e).niveau === n.niveau);
+    const v = memes.length ? 1 + Math.max(...memes.map(e => prof(e, pile))) : 0;
+    profondeur.set(id, v);
+    return v;
+  };
+  noeuds.forEach(n => prof(n.id));
+
+  // Rangées : (niveau, profondeur), de haut en bas.
+  const rangees = new Map();
+  for (const n of noeuds) {
+    const k = n.niveau * 100 + profondeur.get(n.id);
+    if (!rangees.has(k)) rangees.set(k, []);
+    rangees.get(k).push(n);
+  }
+  const cles = [...rangees.keys()].sort((a, b) => a - b);
+  const ordreInitial = n => (ordrePlan.has(n.id) ? ordrePlan.get(n.id) : 1000 + ids.indexOf(n.id));
+  for (const k of cles) rangees.get(k).sort((a, b) => ordreInitial(a) - ordreInitial(b));
+
+  const x = new Map(), y = new Map();
+  let yCourant = 40, niveauPrecedent = null;
+  const bandes = [];
+  // Les niveaux déclarés sans produit ont aussi leur bande, vide, pour y ranger les prochains.
+  const vides = filtre === "jeu" ? [] : niveauxProduits().filter(n => !cles.some(k => Math.floor(k / 100) === n)).map(n => n * 100 + 99);
+  for (const k of [...cles, ...vides].sort((a, b) => a - b)) {
+    const niveau = Math.floor(k / 100);
+    if (niveau !== niveauPrecedent) {
+      if (niveauPrecedent !== null) { bandes.at(-1).fin = yCourant - ECART_Y + H; yCourant += ECART_BANDE; }
+      bandes.push({ niveau, debut: yCourant });
+      niveauPrecedent = niveau;
+    }
+    (rangees.get(k) ?? []).forEach(n => y.set(n.id, yCourant));
+    yCourant += H + ECART_Y;
+  }
+  if (bandes.length) bandes.at(-1).fin = yCourant - ECART_Y + H;
+
+  // Abscisses : la première rangée en ligne, les suivantes sous le barycentre de leurs matières, sans chevauchement.
+  const placer = (rangee, voulu) => {
+    const ordre = rangee.map(n => ({ n, v: voulu(n) })).sort((a, b) => a.v - b.v);
+    let gauche = MARGE_G;
+    for (const o of ordre) { const v = Math.max(o.v, gauche); x.set(o.n.id, v); gauche = v + L + ECART_X; }
+    // Recentrer le groupe sur ce qu'il voulait, sans passer à gauche de la marge.
+    const decal = ordre.reduce((s, o) => s + (o.v - x.get(o.n.id)), 0) / Math.max(1, ordre.length);
+    const minX = Math.min(...ordre.map(o => x.get(o.n.id)));
+    const d = Math.max(MARGE_G - minX, decal);
+    ordre.forEach(o => x.set(o.n.id, x.get(o.n.id) + d));
+  };
+  cles.forEach((k, i) => {
+    const rangee = rangees.get(k);
+    if (i === 0) { rangee.forEach((n, j) => x.set(n.id, MARGE_G + j * (L + ECART_X))); return; }
+    let rang = 0;
+    placer(rangee, n => {
+      const ins = [...entreesDe.get(n.id)].filter(e => x.has(e));
+      return ins.length ? ins.reduce((s, e) => s + x.get(e), 0) / ins.length : MARGE_G + (rang++) * (L + ECART_X);
+    });
+  });
+  return { noeuds, arcs, x, y, bandes, vis };
+}
+
+// ---- Dessin.
+const svg = document.getElementById("carte");
+let page = null, vueBox = null;
+const el = (nom, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, nom);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const couleur = g => `var(--${g})`;
+const nomNiveau = n => n === NIVEAU_SERVICES ? "Services" : "Niveau " + n;
+
+// La vue choisie se dessine à gauche, en couleur ; l'autre à droite, en grisé, sur les mêmes bandes de niveau
+// (1er décembre 2026 : pour vérifier qu'un produit et ses bâtiments sont au même niveau).
+let vueCourante = "produits", autreVue = true;
+const boites = {};
+let placements = new Map();   // id d'un nœud dessiné → { x, y, w, h }
+function definirFleche() {
+  const defs = el("defs", {}, svg);
+  const m = el("marker", { id: "fleche", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs);
+  el("path", { d: "M0,0 L10,5 L0,10 z", fill: "#888" }, m);
+}
+
+// Les bandes communes aux deux côtés : « mat » (matières de construction, en haut), les niveaux 0, 1, 2… (niveau
+// des produits, liste des bâtiments : la liste 2* va sous la 2), puis « bas » (services, bâtiments hors listes).
+const rangBande = k => k === "mat" ? -1 : k === "bas" ? 1e6 : k;
+const titreBande = k => k === "mat" ? "Matériaux" : k === "bas" ? "Services" : "Niveau " + k;
+const ECART_COTES = 170;
+
+// Côté produits : la mise en page par niveau, ramenée à des places dans les bandes.
+function coteProduits() {
+  const { noeuds, arcs, x, y, bandes, vis } = miseEnPage();
+  const cleDe = niveau => niveau === NIVEAU_SERVICES ? "bas" : niveau;
+  const cote = { bandes: new Map(), pos: new Map(), noeuds, arcs, vis };
+  for (const b of bandes) cote.bandes.set(cleDe(b.niveau), { hauteur: b.fin - b.debut, debut: b.debut, sous: [] });
+  for (const n of noeuds) {
+    const k = cleDe(n.niveau);
+    cote.pos.set(n.id, { k, dx: x.get(n.id) - MARGE_G, dy: y.get(n.id) - cote.bandes.get(k).debut });
+  }
+  cote.largeur = Math.max(L, ...noeuds.map(n => x.get(n.id) - MARGE_G + L));
+  return cote;
+}
+
+function dessiner() {
+  selection = null;
+  document.getElementById("vueChoix").value = vueCourante;
+  svg.textContent = "";
+  definirFleche();
+  placements = new Map();
+  const autreNom = vueCourante === "produits" ? "batiments" : "produits";
+  const cotes = { produits: coteProduits(), batiments: coteBatiments() };
+  const principal = cotes[vueCourante], autre = autreVue ? cotes[autreNom] : null;
+  const x0 = { [vueCourante]: MARGE_G };
+  if (autre) x0[autreNom] = MARGE_G + principal.largeur + ECART_COTES;
+
+  // Une bande prend la hauteur du côté le plus rempli : un même niveau est toujours sur la même ligne.
+  const cles = [...new Set([...principal.bandes.keys(), ...(autre ? autre.bandes.keys() : [])])].sort((a, b) => rangBande(a) - rangBande(b));
+  const yDe = new Map();
+  let yc = 80;
+  for (const k of cles) {
+    const hauteur = Math.max(H, principal.bandes.get(k)?.hauteur ?? 0, autre?.bandes.get(k)?.hauteur ?? 0);
+    yDe.set(k, { y: yc, h: hauteur });
+    yc += hauteur + ECART_BANDE + 24;
+  }
+  const largeur = (autre ? x0[autreNom] + autre.largeur : MARGE_G + principal.largeur) + 40;
+  const fond = el("g", {}, svg), gArcs = el("g", {}, svg), gNoeuds = el("g", {}, svg);
+  el("g", { id: "croises" }, svg);
+  cles.forEach((k, i) => {
+    const { y, h } = yDe.get(k);
+    el("rect", { x: 10, y: y - 16, width: largeur, height: h + 32, rx: 10,
+      fill: k === "mat" ? "#eef3ea" : i % 2 ? "#efede7" : "#e9eef5" }, fond);
+    el("rect", { x: 18, y: y - 6, width: 100, height: 30, rx: 6, fill: k === "mat" ? "#4f9a2e" : "#3d6fc4" }, fond);
+    el("text", { x: 68, y: y + 14, "text-anchor": "middle", class: "bande-titre" }, fond).textContent = titreBande(k);
+  });
+  // Le nom de chaque côté en tête ; l'autre côté est grisé, derrière un trait.
+  const titreCote = (nom, x, gris) => {
+    el("text", { x, y: 36, "font-size": 22, "font-weight": 700, fill: gris ? "#a3a8ae" : "#3c4a5c" }, fond).textContent =
+      (nom === "produits" ? "Produits et recettes" : "Bâtiments et construction") + (gris ? " — grisé, pour aligner les niveaux" : "");
+  };
+  titreCote(vueCourante, x0[vueCourante], false);
+  if (autre) {
+    titreCote(autreNom, x0[autreNom], true);
+    const xs = x0[autreNom] - ECART_COTES / 2;
+    el("line", { x1: xs, y1: 12, x2: xs, y2: yc, stroke: "#b9b6ad", "stroke-width": 2, "stroke-dasharray": "8 6" }, fond);
+  }
+  const dessins = { produits: dessinerCoteProduits, batiments: dessinerCoteBatiments };
+  for (const nom of [vueCourante, ...(autre ? [autreNom] : [])])
+    dessins[nom](cotes[nom], x0[nom], yDe, nom !== vueCourante, { fond, gArcs, gNoeuds, bas: yc });
+
+  const cleBoite = vueCourante + (autre ? "+" : "");
+  boites[cleBoite] ??= { x: 0, y: 0, w: largeur + 20, h: yc };
+  vueBox = boites[cleBoite];
+  appliquerVue();
+  surligner();
+  document.getElementById("comptes").textContent = vueCourante === "produits"
+    ? `${produitsJeu.size} produits dans le jeu, ${produitsPlan.size} au plan · ${[...recettes.values()].filter(r => r.jeu.length).length} recettes dans le jeu, ${D.plan.recettes.length} au plan`
+    : `${D.batiments.length} bâtiments dans le jeu · ${new Set(D.plan.listesBatiments.flatMap(l => l.batiments.map(b => b.nom))).size} dans les listes du plan`;
+}
+
+function dessinerCoteProduits(cote, x0, yDe, gris, { gArcs, gNoeuds }) {
+  const place = id => { const p = cote.pos.get(id); return p && { x: x0 + p.dx, y: yDe.get(p.k).y + p.dy }; };
+  const { noeuds, arcs, vis } = cote;
+  for (const r of arcs) {
+    for (const e of r.entrees) {
+      if (!vis.has(e)) continue;
+      const a = place(e), b = place(r.produit);
+      const x1 = a.x + L / 2, y1 = a.y + H, x2 = b.x + L / 2, y2 = b.y;
+      const my = (y1 + y2) / 2;
+      const style = r.plan?.valide && r.statut === "plan" ? { stroke: "var(--valide)", "stroke-dasharray": "7 5", "stroke-width": 2 }
+        : r.plan?.incertain && r.statut === "plan" ? { stroke: "var(--incertain)", "stroke-dasharray": "2 4", "stroke-width": 2 }
+        : r.statut === "plan" ? { stroke: "var(--plan)", "stroke-dasharray": "7 5", "stroke-width": 1.6 }
+        : r.statut === "jeu" ? { stroke: "var(--jeu-seul)", "stroke-width": 1.8 }
+        : { stroke: r.autreBatiment ? "var(--incertain)" : "#9a9a9a", "stroke-width": 1.6 };
+      el("path", { d: `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2 - 3}`, class: "arc" + (gris ? " gris" : ""),
+        "data-de": e, "data-vers": r.produit, "marker-end": "url(#fleche)", ...style }, gArcs);
+    }
+  }
+
+  for (const n of noeuds) {
+    const { x, y } = place(n.id);
+    placements.set(n.id, { x, y, w: L, h: H });
+    const g = el("g", { class: "noeud" + (gris ? " gris" : ""), "data-id": n.id, "data-nom": n.nom, transform: `translate(${x},${y})` }, gNoeuds);
+    const plein = n.enJeu;
+    el("rect", { width: L, height: H, rx: 7,
+      fill: plein ? couleur(n.genre) : "#fff",
+      stroke: n.statut === "plan" ? couleur(n.genre) : n.statut === "jeu" ? "var(--jeu-seul)" : "rgba(0,0,0,.15)",
+      "stroke-width": n.statut === "commun" ? 1 : 2.2,
+      "stroke-dasharray": n.statut === "plan" ? "6 4" : "none" }, g);
+    const clair = plein && n.genre !== "consommation";
+    el("text", { x: L / 2, y: 18, "text-anchor": "middle", "font-size": 13, "font-weight": 600,
+      fill: clair ? "#fff" : "#222" }, g).textContent = court(n.nom, 22);
+    const bats = [...new Set(faitPar(n.id).filter(visibleRecette).flatMap(r =>
+      r.jeu.length ? r.jeu.map(j => nomBatiment(j.batiment)) : [r.plan.batiment ? nomBatiment(r.plan.batiment) + " (plan)" : "? (plan)"]))];
+    el("text", { x: L / 2, y: 35, "text-anchor": "middle", "font-size": 11,
+      fill: clair ? "rgba(255,255,255,.9)" : "#555" }, g).textContent = bats.length ? court(bats.join(", "), 26) : "aucune recette";
+    if (n.enJeu && !faitPar(n.id).some(r => r.jeu.length) && n.genre !== "service")
+      el("circle", { cx: L - 6, cy: 6, r: 5, fill: "var(--manque)" }, g)
+        .appendChild(el("title")).textContent = "Aucun bâtiment du jeu ne le produit";
+    if (produitsPlan.get(n.id)?.valide) el("text", { x: 8, y: 14, "font-size": 13, "font-weight": 700, fill: n.enJeu ? "#fff" : "var(--valide)" }, g).textContent = "✓";
+    el("title", {}, g).textContent = n.nom + " (" + n.id + ")";
+    g.addEventListener("click", ev => {
+      ev.stopPropagation();
+      if (!gris && ev.ctrlKey && ctrlClicProduit(n.id)) return;
+      choisir(n.id);
+    });
+  }
+}
+
+// ---- Sélection : la chaîne en amont et en aval.
+function chaine(id) {
+  const garde = new Set([id]);
+  const monte = i => faitPar(i).filter(visibleRecette).forEach(r => r.entrees.forEach(e => { if (!garde.has(e)) { garde.add(e); monte(e); } }));
+  const descend = i => sertA(i).filter(visibleRecette).forEach(r => { if (!garde.has(r.produit)) { garde.add(r.produit); descend(r.produit); } });
+  monte(id); descend(id);
+  return garde;
+}
+// Le nœud choisi et ses voisins directs par les flèches dessinées.
+function voisins(id) {
+  const garde = new Set([id]);
+  svg.querySelectorAll(".arc").forEach(a => {
+    if (a.dataset.de === id) garde.add(a.dataset.vers);
+    if (a.dataset.vers === id) garde.add(a.dataset.de);
+  });
+  return garde;
+}
+// Les liens d'un côté à l'autre : un produit et les bâtiments qui le font ou s'en construisent ; un bâtiment, ses
+// produits et ses matières de construction.
+function croises(sel) {
+  const res = new Set();
+  const ajouterBatiment = idJeu => { const c = cleDuJeu.get(idJeu); if (c) res.add("b:" + c); };
+  if (sel.startsWith("b:")) {
+    const b = batiments.get(sel.slice(2));
+    if (!b) return res;
+    b.produits.forEach(p => res.add(p));
+    if (b.id) D.plan.recettes.filter(r => r.batiment === b.id).forEach(r => res.add(r.produit));
+    b.materiaux.forEach(m => res.add(m.id));
+    if (b.materiauPlan) res.add(b.materiauPlan);
+    return res;
+  }
+  const id = sel.startsWith("p:") ? sel.slice(2) : sel;
+  res.add(id);
+  res.add("p:" + id);
+  for (const r of faitPar(id)) {
+    r.jeu.forEach(j => ajouterBatiment(j.batiment));
+    if (r.plan?.batiment) ajouterBatiment(r.plan.batiment);
+  }
+  for (const b of batiments.values())
+    if (b.materiaux.some(m => m.id === id) || b.materiauPlan === id) res.add("b:" + b.cle);
+  return res;
+}
+function surligner() {
+  const gCroises = svg.querySelector("#croises");
+  if (gCroises) gCroises.textContent = "";
+  const trouves = () => new Set([...svg.querySelectorAll(".noeud")]
+    .filter(g => (g.dataset.nom + " " + g.dataset.id).toLowerCase().includes(recherche)).map(g => g.dataset.id));
+  let garde = null;
+  if (selection) {
+    const produitSeul = !selection.startsWith("b:") && !selection.startsWith("p:");
+    garde = produitSeul ? chaine(selection) : voisins(selection);
+    // Les liens vers l'autre côté, en tirets bleus, seulement pour le nœud choisi.
+    const de = placements.get(selection);
+    for (const a of croises(selection)) {
+      const vers = placements.get(a);
+      if (!vers || a === selection) continue;
+      garde.add(a);
+      if (!de || !gCroises) continue;
+      const droite = vers.x > de.x;
+      const x1 = de.x + (droite ? de.w : 0), y1 = de.y + de.h / 2, x2 = vers.x + (droite ? 0 : vers.w), y2 = vers.y + vers.h / 2;
+      const mx = (x1 + x2) / 2;
+      el("path", { d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, fill: "none", stroke: "#3d6fc4",
+        "stroke-width": 1.6, "stroke-dasharray": "5 4", opacity: 0.75 }, gCroises);
+    }
+  } else if (recherche) garde = trouves();
+  svg.querySelectorAll(".noeud").forEach(g => {
+    g.classList.toggle("terne", !!garde && !garde.has(g.dataset.id));
+    g.classList.toggle("allume", !!garde && garde.has(g.dataset.id));
+  });
+  svg.querySelectorAll(".arc").forEach(a => {
+    const dedans = !!garde && garde.has(a.dataset.de) && garde.has(a.dataset.vers);
+    a.classList.toggle("terne", !!garde && !dedans);
+    a.classList.toggle("allume", dedans);
+  });
+}
+function choisir(id) {
+  if (vueCourante !== "produits") { vueCourante = "produits"; dessiner(); }
+  selection = id; surligner(); panneauProduit(id);
+}
+function choisirBatiment(cle) {
+  if (vueCourante !== "batiments") { vueCourante = "batiments"; dessiner(); }
+  selection = "b:" + cle; surligner(); panneauBatiment(cle);
+}
+const panneauVue = () => vueCourante === "produits" ? panneauEcarts() : panneauEcartsBatiments();
+svg.addEventListener("click", () => { if (!glisse) { selection = null; surligner(); panneauVue(); } });
+
+// ---- Panneau de droite.
+const panneau = document.getElementById("panneau");
+const h = (balise, texte, parent = panneau, classe) => {
+  const e = document.createElement(balise);
+  if (texte !== undefined) e.textContent = texte;
+  if (classe) e.className = classe;
+  parent.appendChild(e);
+  return e;
+};
+const lienProduit = (id, parent) => {
+  const s = h("span", nomProduit(id), parent, "lien");
+  s.addEventListener("click", () => choisir(id));
+  return s;
+};
+const lienBatiment = (idJeu, parent) => {
+  const s = h("span", nomBatiment(idJeu), parent, "lien");
+  s.addEventListener("click", () => choisirBatiment(cleDuJeu.get(idJeu) ?? idJeu));
+  return s;
+};
+const etiquette = (texte, classe, parent) => h("span", texte, parent, "etiquette " + (classe ?? ""));
+function texteRecette(r, parent) {
+  r.entrees.forEach((e, i) => { if (i) parent.append(" + "); lienProduit(e, parent); });
+  if (!r.entrees.length) parent.append("(extraction)");
+}
+
+function panneauProduit(id) {
+  const p = produits.get(id);
+  panneau.textContent = "";
+  h("h2", p.nom);
+  const ligne = h("div", `${p.id} · ${nomNiveau(p.niveau)} · ${p.genre}`, panneau, "note");
+  if (p.statut === "plan") etiquette("prévu, pas dans le jeu", "plan", ligne);
+  if (p.statut === "jeu") etiquette("pas dans le plan", "jeu-seul", ligne);
+  const jp = produitsJeu.get(id);
+  if (jp) h("div", `Prix de base ${jp.basePrice}` + (jp.need ? ` · besoin ${jp.need}` : "") +
+    (jp.usageDays ? ` · usage ${jp.usageDays} j` : "") + (jp.shelfLifeDays ? ` · se garde ${jp.shelfLifeDays} j` : ""), panneau, "note");
+
+  h("h3", "Fabriqué par");
+  const ul = h("ul");
+  const fp = faitPar(id);
+  if (!fp.length) h("li", "aucune recette, ni dans le jeu ni au plan", ul, "ko");
+  for (const r of fp) {
+    const li = h("li", undefined, ul);
+    if (r.jeu.length) for (const j of r.jeu) {
+      lienBatiment(j.batiment, li); li.append(` : ${j.parTravailleur} par ouvrier ← `);
+      j.entrees.length ? j.entrees.forEach((e, i) => { if (i) li.append(" + "); li.append(e.quantity + " "); lienProduit(e.productId, li); }) : li.append("(extraction)");
+      li.append(" ");
+    } else { li.append((r.plan.batiment ? nomBatiment(r.plan.batiment) : "bâtiment ?") + " ← "); texteRecette(r, li); }
+    if (r.statut === "plan") etiquette("à coder", "plan", li);
+    if (r.statut === "jeu") etiquette("pas dans le plan", "jeu-seul", li);
+    if (r.autreBatiment) etiquette("plan : " + nomBatiment(r.plan.batiment), "incertain", li);
+    if (r.plan?.incertain) etiquette("flèche incertaine", "incertain", li);
+  }
+  if (p.enJeu && !fp.some(r => r.jeu.length) && p.genre !== "service")
+    h("div", "Aucun bâtiment du jeu ne le produit.", panneau, "ko");
+
+  const construits = [...batiments.values()].filter(b => b.materiaux.some(m => m.id === id) || b.materiauPlan === id);
+  if (construits.length) {
+    h("h3", "Sert à construire");
+    const ulc = h("ul");
+    for (const b of construits) {
+      const li = h("li", undefined, ulc);
+      const s = h("span", b.nom, li, "lien");
+      s.addEventListener("click", () => choisirBatiment(b.cle));
+      const m = b.materiaux.find(m => m.id === id);
+      li.append(m ? ` : ${m.q}` : "");
+      if (!m) etiquette("plan seulement", "plan", li);
+      else if (b.materiauPlan && b.materiauPlan !== id) etiquette("absent du plan", "jeu-seul", li);
+    }
+  }
+
+  h("h3", "Sert à");
+  const ul2 = h("ul");
+  const sa = sertA(id);
+  if (!sa.length) h("li", "rien", ul2, "note");
+  for (const r of sa) {
+    const li = h("li", undefined, ul2);
+    lienProduit(r.produit, li);
+    li.append(" (" + (r.jeu.length ? r.jeu.map(j => nomBatiment(j.batiment)).join(", ") : (r.plan.batiment ? nomBatiment(r.plan.batiment) : "?")) + ")");
+    if (r.statut === "plan") etiquette("à coder", "plan", li);
+    if (r.statut === "jeu") etiquette("pas dans le plan", "jeu-seul", li);
+  }
+  const ret = h("p", undefined, panneau);
+  const a = h("span", "← Revenir aux écarts", ret, "lien");
+  a.addEventListener("click", () => { selection = null; surligner(); panneauEcarts(); });
+}
+
+function section(titre, items, rendu, vide = "aucun") {
+  const t = h("h3", titre + " ");
+  h("span", "(" + items.length + ")", t, "n");
+  const ul = h("ul");
+  if (!items.length) h("li", vide, ul, "note");
+  items.forEach(i => rendu(i, h("li", undefined, ul)));
+}
+
+function panneauEcarts() {
+  panneau.textContent = "";
+  h("h2", "Écarts entre le plan et le jeu");
+  h("div", "Clic sur un nom pour suivre sa chaîne sur la carte.", panneau, "note");
+  const tous = [...produits.values()];
+  const recs = [...recettes.values()];
+
+  section("Produits utilisés mais que rien ne produit dans le jeu",
+    tous.filter(p => p.enJeu && p.genre !== "service" && !faitPar(p.id).some(r => r.jeu.length)
+      && (sertA(p.id).some(r => r.jeu.length) )),
+    (p, li) => { lienProduit(p.id, li); etiquette("bloquant", "manque", li); }, "aucun : tout ce qui sert a un producteur");
+  section("Produits du plan à créer", tous.filter(p => p.statut === "plan"),
+    (p, li) => { lienProduit(p.id, li); li.append(" · " + nomNiveau(p.niveau)); });
+  section("Recettes du plan à coder", recs.filter(r => r.statut === "plan"),
+    (r, li) => { lienProduit(r.produit, li); li.append(" ← "); texteRecette(r, li);
+      li.append(" · " + (r.plan.batiment ? nomBatiment(r.plan.batiment) : "bâtiment ?"));
+      if (r.plan.incertain) etiquette("incertain", "incertain", li); });
+  section("Recettes au bâtiment différent", recs.filter(r => r.autreBatiment),
+    (r, li) => { lienProduit(r.produit, li); li.append(` : jeu ${r.jeu.map(j => nomBatiment(j.batiment)).join(", ")}, plan ${nomBatiment(r.plan.batiment)}`); });
+  section("Produits du jeu absents du plan", tous.filter(p => p.statut === "jeu"),
+    (p, li) => lienProduit(p.id, li));
+  section("Recettes du jeu absentes du plan", recs.filter(r => r.statut === "jeu"),
+    (r, li) => { lienProduit(r.produit, li); li.append(" ← "); texteRecette(r, li);
+      li.append(" · " + r.jeu.map(j => nomBatiment(j.batiment)).join(", ")); });
+
+  h("p", "Les bâtiments et leur construction : vue « Bâtiments et construction » en haut.", panneau, "note");
+}
+
+// ---- Bâtiments : listes du plan, catalogue du jeu, méthode de construction.
+const PRODUCTION = ["Production", "Extraction"];
+function materiauxDe(j) {
+  const c = j.construction ?? {}, liste = [];
+  if (c.productId) liste.push({ id: c.productId, q: c.quantity });
+  for (const o of c.otherMaterials ?? []) liste.push({ id: o.productId, q: o.quantity });
+  return liste;
+}
+const recettesDe = j => [...(j.recipes ?? []), ...(j.production ? [j.production] : [])];
+// clé → bâtiment (id du jeu, ou « plan:nom » pour un bâtiment seulement prévu).
+function construireBatiments() {
+const MATIERE_LISTE = new Map(D.plan.listesBatiments.map(l => [l.niveau, l.materiau || null]));
+batiments = new Map();
+for (const liste of D.plan.listesBatiments)
+  for (const b of liste.batiments) {
+    const cle = b.id || "plan:" + b.nom;
+    if (batiments.has(cle)) { batiments.get(cle).autresListes.push(liste.niveau); continue; }
+    const jeu = b.id ? batimentsJeu.get(b.id) ?? null : b.equivalent ? batimentsJeu.get(b.equivalent) ?? null : null;
+    batiments.set(cle, { cle, id: b.id || null, nom: b.nom, jeu, liste: liste.niveau, autresListes: [], entree: b, listeObj: liste,
+      categorie: jeu?.category ?? b.categorie ?? "Autres",
+      statut: b.id && jeu ? "commun" : b.equivalent && jeu ? "equivalent" : "plan" });
+  }
+cleDuJeu = new Map([...batiments.values()].filter(b => b.jeu).map(b => [b.jeu.id, b.cle]));
+for (const j of D.batiments)
+  if (!cleDuJeu.has(j.id)) {
+    batiments.set(j.id, { cle: j.id, id: j.id, nom: j.name, jeu: j, liste: null, autresListes: [], categorie: j.category, statut: "jeu" });
+    cleDuJeu.set(j.id, j.id);
+  }
+for (const b of batiments.values()) {
+  b.materiaux = b.jeu ? materiauxDe(b.jeu) : [];
+  b.jours = b.jeu?.construction?.days ?? null;
+  b.materiauPlan = b.liste !== null ? MATIERE_LISTE.get(b.liste) : null;
+  b.ecartMateriau = !!(b.jeu && b.materiauPlan && !b.materiaux.some(m => m.id === b.materiauPlan));
+  b.ecartNiveau = !!(b.jeu && b.liste !== null && b.liste !== "0" && String(b.jeu.level) !== b.liste.replace("*", ""));
+  b.sansConstruction = !!(b.jeu && !b.materiaux.length && !b.jours);
+  b.sansRecette = !!(b.jeu && PRODUCTION.includes(b.jeu.category) && !recettesDe(b.jeu).length);
+  b.produits = b.jeu ? [...new Set(recettesDe(b.jeu).map(r => r.productId))] : [];
+  // Posé au départ du bac à sable ou de l'exil : on ne peut pas le retirer du jeu.
+  b.departs = b.jeu ? [["bac", "bac à sable"], ["exil", "exil"]].filter(([k]) => D.departs?.[k]?.includes(b.jeu.id)).map(([, n]) => n) : [];
+}
+}
+const visibleBatiment = b => filtre === "tout" || (filtre === "jeu" ? !!b.jeu : b.liste !== null);
+const texteConstruction = b => !b.jeu ? "pas dans le jeu"
+  : b.sansConstruction ? "aucune construction"
+  : (b.materiaux.length ? b.materiaux.map(m => `${m.q} ${nomProduit(m.id)}`).join(" + ") : "sans matière") + (b.jours ? ` · ${b.jours} j` : "");
+const court = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
+
+// Côté bâtiments : une bande par niveau (ses listes l'une sous l'autre : 2 puis 2*), une colonne par type ; les
+// matières de construction en haut, dans la bande « mat », avec le nom des colonnes dessous.
+const LB = L + 20, HB = 60, ECART_R = 22, ECART_C = 14, ECART_COL = 50, PAR_CASE = 2, MARGE_SOUS = 80;
+const ORDRE_TYPES = ["Extraction", "Production", "Habitat", "Services", "Énergie", "Eau", "Logistique", "Culture", "Administration"];
+const rangType = c => ORDRE_TYPES.includes(c) ? ORDRE_TYPES.indexOf(c) : 99;
+const bandeDeListe = niveau => { const n = parseInt(niveau, 10); return Number.isFinite(n) ? n : "bas"; };
+
+function coteBatiments() {
+  const liste = [...batiments.values()].filter(visibleBatiment);
+  const matieres = [...new Set(liste.flatMap(b => [...b.materiaux.map(m => m.id), ...(b.materiauPlan ? [b.materiauPlan] : [])]))]
+    .sort((a, b) => (produits.get(a)?.genre === "construction") - (produits.get(b)?.genre === "construction")
+      || (ordrePlan.get(a) ?? 999) - (ordrePlan.get(b) ?? 999));
+  const groupes = [...D.plan.listesBatiments.map(l => ({ titre: "Liste " + l.niveau, cle: l.niveau, bande: bandeDeListe(l.niveau) })),
+    { titre: "Hors listes", cle: null, bande: "bas" }]
+    .filter(g => liste.some(b => b.liste === g.cle) || (g.cle !== null && filtre !== "jeu"));
+  const types = [...new Set(liste.map(b => b.categorie))].sort((a, b) => rangType(a) - rangType(b) || a.localeCompare(b));
+  const cellule = (g, c) => liste.filter(b => b.liste === g.cle && b.categorie === c)
+    .sort((a, b) => (a.jeu?.level ?? 9) - (b.jeu?.level ?? 9) || a.nom.localeCompare(b.nom));
+
+  // Une colonne prend la largeur de sa case la plus pleine, deux bâtiments au plus ; au-delà, la case s'allonge.
+  const colonnes = types.map(c => ({ c, n: Math.min(PAR_CASE, Math.max(1, ...groupes.map(g => cellule(g, c).length))) }));
+  let xc = MARGE_SOUS;
+  for (const col of colonnes) { col.x = xc; col.w = col.n * LB + (col.n - 1) * ECART_C; xc += col.w + ECART_COL; }
+  const largeurBat = xc - ECART_COL;
+
+  const cote = { bandes: new Map(), pos: new Map(), liste, matieres, colonnes };
+  const largeurMat = matieres.length * (L + ECART_X) - ECART_X;
+  const dxMat = MARGE_SOUS + Math.max(0, (largeurBat - MARGE_SOUS - largeurMat) / 2);
+  matieres.forEach((m, i) => cote.pos.set("p:" + m, { k: "mat", dx: dxMat + i * (L + ECART_X), dy: 0 }));
+  cote.bandes.set("mat", { hauteur: H + 56, sous: [] });
+  for (const g of groupes) {
+    if (!cote.bandes.has(g.bande)) cote.bandes.set(g.bande, { hauteur: 0, sous: [] });
+    const bande = cote.bandes.get(g.bande);
+    const dy0 = bande.sous.length ? bande.hauteur + 40 : 0;
+    let rangs = 1;
+    for (const col of colonnes) {
+      const membres = cellule(g, col.c);
+      membres.forEach((b, i) => cote.pos.set("b:" + b.cle,
+        { k: g.bande, dx: col.x + (i % col.n) * (LB + ECART_C), dy: dy0 + Math.floor(i / col.n) * (HB + ECART_R) }));
+      rangs = Math.max(rangs, Math.ceil(membres.length / col.n));
+    }
+    bande.sous.push({ titre: g.titre, dy: dy0 });
+    bande.hauteur = dy0 + rangs * HB + (rangs - 1) * ECART_R;
+  }
+  cote.largeur = Math.max(largeurBat, dxMat + largeurMat);
+  return cote;
+}
+
+function dessinerCoteBatiments(cote, x0, yDe, gris, { fond, gArcs, gNoeuds, bas }) {
+  const { liste, matieres, colonnes } = cote;
+  const place = id => { const p = cote.pos.get(id); return p && { x: x0 + p.dx, y: yDe.get(p.k).y + p.dy }; };
+  const classe = base => base + (gris ? " gris" : "");
+
+  // Le nom de chaque liste dans sa bande, et les colonnes des types.
+  for (const [k, b] of cote.bandes)
+    for (const s of b.sous)
+      el("text", { x: x0 + 2, y: yDe.get(k).y + s.dy + 20, "font-size": 14, "font-weight": 700,
+        fill: gris ? "#a3a8ae" : "#3d6fc4" }, fond).textContent = s.titre;
+  const yTete = yDe.get("mat").y + H + 18;
+  colonnes.forEach((col, i) => {
+    el("rect", { x: x0 + col.x - ECART_COL / 2 + 6, y: yTete, width: col.w + ECART_COL - 12, height: bas - yTete - 50, rx: 8,
+      fill: i % 2 ? "rgba(60,74,92,.07)" : "rgba(255,255,255,.45)", stroke: "rgba(60,74,92,.18)" }, fond);
+    el("text", { x: x0 + col.x + col.w / 2, y: yTete + 24, "text-anchor": "middle", "font-size": 16, "font-weight": 700,
+      fill: gris ? "#a3a8ae" : "#3c4a5c" }, fond).textContent = `${col.c} (${liste.filter(b => b.categorie === col.c).length})`;
+  });
+
+  const arc = (de, vers, style) => {
+    const a = place(de), b = place(vers);
+    if (!a || !b) return;
+    const x1 = a.x + L / 2, y1 = a.y + H, x2 = b.x + LB / 2, y2 = b.y, my = y1 + 60;
+    el("path", { d: `M${x1},${y1} C${x1},${my} ${x2},${y2 - 80} ${x2},${y2 - 3}`, class: classe("arc"),
+      "data-de": de, "data-vers": vers, "marker-end": "url(#fleche)", ...style }, gArcs);
+  };
+  for (const b of liste) {
+    const id = "b:" + b.cle;
+    for (const m of b.materiaux)
+      arc("p:" + m.id, id, !b.materiauPlan || m.id === b.materiauPlan
+        ? { stroke: "#9a9a9a", "stroke-width": 1.3 } : { stroke: "var(--jeu-seul)", "stroke-width": 1.6 });
+    if (b.materiauPlan && !b.materiaux.some(m => m.id === b.materiauPlan))
+      arc("p:" + b.materiauPlan, id, { stroke: "var(--plan)", "stroke-dasharray": "7 5", "stroke-width": 1.5 });
+  }
+
+  for (const m of matieres) {
+    const p = produits.get(m) ?? { nom: nomProduit(m), genre: "ressource", enJeu: produitsJeu.has(m) };
+    const { x, y } = place("p:" + m);
+    placements.set("p:" + m, { x, y, w: L, h: H });
+    const g = el("g", { class: classe("noeud"), "data-id": "p:" + m, "data-nom": p.nom, transform: `translate(${x},${y})` }, gNoeuds);
+    el("rect", { width: L, height: H, rx: 7, fill: p.enJeu ? couleur(p.genre) : "#fff",
+      stroke: p.enJeu ? "rgba(0,0,0,.15)" : couleur(p.genre), "stroke-width": p.enJeu ? 1 : 2.2,
+      "stroke-dasharray": p.enJeu ? "none" : "6 4" }, g);
+    el("text", { x: L / 2, y: 27, "text-anchor": "middle", "font-size": 13, "font-weight": 600,
+      fill: p.enJeu ? "#fff" : "#222" }, g).textContent = court(p.nom, 22);
+    el("title", {}, g).textContent = p.nom;
+    g.addEventListener("click", ev => {
+      ev.stopPropagation();
+      if (gris) return choisir(m);
+      selection = "p:" + m; surligner(); panneauProduit(m);
+    });
+  }
+  for (const b of liste) {
+    const { x, y } = place("b:" + b.cle);
+    placements.set("b:" + b.cle, { x, y, w: LB, h: HB });
+    const g = el("g", { class: classe("noeud"), "data-id": "b:" + b.cle, "data-nom": b.nom, transform: `translate(${x},${y})` }, gNoeuds);
+    const plein = b.statut === "commun" || b.statut === "jeu";
+    el("rect", { width: LB, height: HB, rx: 7, fill: plein ? "#3c4a5c" : "#fff",
+      stroke: b.statut === "plan" ? "#3c4a5c" : b.statut === "jeu" ? "var(--jeu-seul)" : b.statut === "equivalent" ? "var(--incertain)" : "rgba(0,0,0,.2)",
+      "stroke-width": b.statut === "commun" ? 1 : 2.2, "stroke-dasharray": b.statut === "plan" ? "6 4" : "none" }, g);
+    const c1 = plein ? "#fff" : "#222", c2 = plein ? "rgba(255,255,255,.85)" : "#555";
+    el("text", { x: LB / 2, y: 17, "text-anchor": "middle", "font-size": 13, "font-weight": 600, fill: c1 }, g)
+      .textContent = court(b.nom + (b.statut === "equivalent" ? " ≈ " + b.jeu.name : ""), 24);
+    el("text", { x: LB / 2, y: 34, "text-anchor": "middle", "font-size": 11, fill: c2 }, g).textContent = court(texteConstruction(b), 30);
+    el("text", { x: LB / 2, y: 50, "text-anchor": "middle", "font-size": 11, fill: c2, "font-style": "italic" }, g)
+      .textContent = court(b.produits.length ? "fait : " + b.produits.map(nomProduit).join(", ")
+        : b.jeu ? (b.jeu.category + (b.jeu.level !== undefined ? " · niv. " + b.jeu.level : "")) : "", 30);
+    // Pastilles B (bac à sable) et E (exil), à cheval sur le haut de la carte.
+    b.departs.forEach((d, i) => {
+      const p = el("g", { transform: `translate(${6 + i * 22},-9)` }, g);
+      el("rect", { width: 19, height: 17, rx: 4, fill: "var(--depart)", stroke: "#fff", "stroke-width": 1.5 }, p);
+      el("text", { x: 9.5, y: 13, "text-anchor": "middle", "font-size": 11.5, "font-weight": 700, fill: "#fff" }, p).textContent = d === "exil" ? "E" : "B";
+      el("title", {}, p).textContent = "Dans le départ : " + d + " (ne peut pas être supprimé du jeu)";
+    });
+    const rouge = b.sansRecette || b.sansConstruction, orange = b.ecartMateriau || b.ecartNiveau;
+    if (rouge || orange) el("circle", { cx: LB - 7, cy: 7, r: 5, fill: rouge ? "var(--manque)" : "var(--incertain)" }, g);
+    el("title", {}, g).textContent = b.nom;
+    g.addEventListener("click", ev => {
+      ev.stopPropagation();
+      if (gris) return choisirBatiment(b.cle);
+      selection = "b:" + b.cle; surligner(); panneauBatiment(b.cle);
+    });
+  }
+}
+
+function panneauBatiment(cle) {
+  const b = batiments.get(cle);
+  panneau.textContent = "";
+  h("h2", b.nom);
+  const ligne = h("div", (b.jeu ? `${b.jeu.id} · ${b.jeu.category} · niveau ${b.jeu.level} dans le jeu` : "pas dans le jeu"), panneau, "note");
+  if (b.statut === "plan") etiquette("prévu, pas dans le jeu", "plan", ligne);
+  if (b.statut === "equivalent") etiquette("proche : " + b.jeu.name, "incertain", ligne);
+  if (b.statut === "jeu") etiquette("hors des listes du plan", "jeu-seul", ligne);
+  if (b.liste !== null) h("div", "Plan : liste " + [b.liste, ...b.autresListes].join(", "), panneau, "note");
+  if (b.jeu?.description) h("div", b.jeu.description, panneau, "note");
+
+  h("h3", "Construction");
+  const ul = h("ul");
+  if (!b.jeu) h("li", "pas dans le jeu", ul, "note");
+  else if (b.sansConstruction) h("li", "aucune méthode de construction (ni matière ni durée)", ul, "ko");
+  else {
+    for (const m of b.materiaux) { const li = h("li", m.q + " ", ul); lienProduit(m.id, li); }
+    if (!b.materiaux.length) h("li", "sans matière", ul, "note");
+    if (b.jours) h("li", b.jours + " jours de chantier", ul);
+  }
+  const plan = h("div", "Le plan prévoit : ", panneau);
+  if (b.liste === null) plan.append("rien (hors des listes)");
+  else if (b.materiauPlan) lienProduit(b.materiauPlan, plan);
+  else plan.append("aucune matière transformée (liste 0)");
+  if (b.ecartMateriau) etiquette("construit autrement dans le jeu", "incertain", plan);
+  if (b.ecartNiveau) h("div", `Niveau ${b.jeu.level} dans le jeu, liste ${b.liste} au plan.`, panneau, "eq");
+
+  h("h3", "Production");
+  const ul2 = h("ul");
+  const rs = b.jeu ? recettesDe(b.jeu) : [];
+  if (!rs.length) h("li", b.sansRecette ? "aucune recette" : "rien", ul2, b.sansRecette ? "ko" : "note");
+  for (const r of rs) {
+    const li = h("li", r.quantityPerWorker + " ", ul2);
+    lienProduit(r.productId, li);
+    li.append(" par ouvrier");
+    if ((r.inputs ?? []).length) { li.append(" ← "); r.inputs.forEach((e, i) => { if (i) li.append(" + "); li.append(e.quantity + " "); lienProduit(e.productId, li); }); }
+  }
+  const auPlan = D.plan.recettes.filter(r => b.id && r.batiment === b.id && !rs.some(j => j.productId === r.produit));
+  if (auPlan.length) {
+    h("h3", "Recettes prévues au plan");
+    const ul3 = h("ul");
+    for (const r of auPlan) { const li = h("li", undefined, ul3); lienProduit(r.produit, li); li.append(" ← "); texteRecette({ entrees: r.entrees }, li); }
+  }
+  if (b.jeu) h("div", `${b.jeu.jobs ?? 0} emplois` + (b.jeu.housingPlaces ? ` · ${b.jeu.housingPlaces} places de logement` : ""), panneau, "note");
+  const ret = h("p", undefined, panneau);
+  const a = h("span", "← Revenir aux écarts", ret, "lien");
+  a.addEventListener("click", () => { selection = null; surligner(); panneauEcartsBatiments(); });
+}
+
+function panneauEcartsBatiments() {
+  panneau.textContent = "";
+  h("h2", "Bâtiments : écarts entre le plan et le jeu");
+  h("div", "Rond rouge : il manque une recette ou une construction. Rond orange : construit ou classé autrement que le plan.", panneau, "note");
+  const tous = [...batiments.values()];
+  const lien = (b, li) => { const s = h("span", b.nom, li, "lien"); s.addEventListener("click", () => choisirBatiment(b.cle)); };
+  section("Construits autrement que le prévoit le plan", tous.filter(b => b.ecartMateriau),
+    (b, li) => { lien(b, li); li.append(` : ${texteConstruction(b)} ; plan : ${nomProduit(b.materiauPlan)}`); });
+  section("Niveau différent", tous.filter(b => b.ecartNiveau),
+    (b, li) => { lien(b, li); li.append(` : niveau ${b.jeu.level} dans le jeu, liste ${b.liste} au plan`); });
+  section("Sans méthode de construction", tous.filter(b => b.sansConstruction), (b, li) => lien(b, li));
+  section("Production ou extraction sans recette", tous.filter(b => b.sansRecette), (b, li) => lien(b, li));
+  section("Prévus au plan, pas dans le jeu", tous.filter(b => b.statut === "plan" || b.statut === "equivalent"),
+    (b, li) => { lien(b, li); li.append(" · liste " + b.liste); if (b.statut === "equivalent") li.append(" — proche : " + b.jeu.name); });
+  section("Dans le jeu, hors des listes du plan", tous.filter(b => b.statut === "jeu"),
+    (b, li) => { lien(b, li); li.append(` · niveau ${b.jeu.level}, ${b.jeu.category}`); });
+  const ret = h("p", undefined, panneau);
+  const a = h("span", "Écarts des produits et recettes →", ret, "lien");
+  a.addEventListener("click", () => { vueCourante = "produits"; dessiner(); panneauEcarts(); });
+}
+
+// ---- Édition (1er décembre 2026) : seulement quand la page est servie par « chaines editer ».
+// Chaque modification change D.plan, l'enregistre (plan-chaines.json) puis refait la carte ; « Annuler » revient en arrière.
+let edition = false, recetteActive = null;
+const historique = [];
+const statutEl = document.getElementById("statut");
+function statut(texte, erreur = false) { statutEl.textContent = texte; statutEl.className = erreur ? "ko" : "ok"; }
+
+// Le plan écrit comme à la main : un élément par ligne.
+function ligne(v) {
+  if (Array.isArray(v)) return "[" + v.map(ligne).join(", ") + "]";
+  if (v && typeof v === "object") return "{ " + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ": " + ligne(x)).join(", ") + " }";
+  return JSON.stringify(v);
+}
+function formaterPlan(p) {
+  const bloc = items => "[\n" + items.map(i => "    " + ligne(i)).join(",\n") + "\n  ]";
+  const listes = "[\n" + p.listesBatiments.map(l =>
+    `    { "niveau": ${JSON.stringify(l.niveau)}, "materiau": ${JSON.stringify(l.materiau ?? "")}, "batiments": [\n`
+    + l.batiments.map(b => "      " + ligne(b)).join(",\n") + " ] }").join(",\n") + "\n  ]";
+  return `{\n  "description": ${JSON.stringify(p.description ?? "")},\n  "niveauxProduits": ${ligne(p.niveauxProduits ?? [0, 1, 2, 3])},\n`
+    + `  "produits": ${bloc(p.produits)},\n`
+    + `  "recettes": ${bloc(p.recettes)},\n  "listesBatiments": ${listes}\n}\n`;
+}
+
+async function enregistrer() {
+  try {
+    const r = await fetch("/plan", { method: "POST", body: formaterPlan(D.plan) });
+    const texte = await r.text();
+    statut(r.ok ? "Plan enregistré " + new Date().toLocaleTimeString("fr-FR") : texte, !r.ok);
+  } catch (e) { statut("Plan non enregistré : le serveur ne répond plus (chaines.bat est-il ouvert ?)", true); }
+}
+function modifier(changer) {
+  historique.push(JSON.stringify(D.plan));
+  changer();
+  rafraichir();
+  enregistrer();
+}
+function annuler() {
+  if (!historique.length) return;
+  D.plan = JSON.parse(historique.pop());
+  recetteActive = null;
+  rafraichir();
+  enregistrer();
+}
+// Refait le modèle et la carte, en gardant la vue, le choix et le panneau.
+function rafraichir() {
+  const garde = selection;
+  construire();
+  dessiner();
+  selection = garde;
+  if (selection && !svg.querySelector(`[data-id="${CSS.escape(selection)}"]`) && !produits.has(selection)) selection = null;
+  surligner();
+  if (!selection) return panneauVue();
+  if (selection.startsWith("b:")) batiments.has(selection.slice(2)) ? panneauBatiment(selection.slice(2)) : panneauVue();
+  else panneauProduit(selection.startsWith("p:") ? selection.slice(2) : selection);
+}
+async function rechargerDonnees() {
+  const r = await fetch("/donnees");
+  D = await r.json();
+  rafraichir();
+}
+
+// Petits éléments de formulaire.
+const bouton = (texte, action, parent = panneau, classe = "") => {
+  const b = h("button", texte, parent, classe);
+  b.type = "button";
+  b.addEventListener("click", action);
+  return b;
+};
+function choix(options, valeur, changer, parent) {
+  const s = h("select", undefined, parent);
+  for (const [v, t] of options) { const o = h("option", t, s); o.value = v; }
+  s.value = valeur ?? "";
+  s.addEventListener("change", () => changer(s.value));
+  return s;
+}
+function champ(etiquetteTexte, parent, contenu) {
+  const l = h("label", undefined, parent, "champ");
+  h("span", etiquetteTexte, l);
+  return contenu(l);
+}
+const GENRES = [["ressource", "ressource"], ["consommation", "consommation"], ["construction", "construction"], ["service", "service, énergie"]];
+const optionsNiveaux = () => niveauxProduits().map(n => [String(n), "Niveau " + n]);
+const optionsProduits = () => [...produits.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(p => [p.id, p.nom]);
+const optionsBatimentsJeu = () => [["", "bâtiment non indiqué"], ...[...D.batiments].sort((a, b) => a.name.localeCompare(b.name)).map(b => [b.id, b.name])];
+const basculer = (o, k) => { if (o[k]) delete o[k]; else o[k] = true; };
+const idDe = nom => nom.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// Ctrl+clic sur un produit de la carte : ajouté aux matières de la recette active, ou retiré.
+function ctrlClicProduit(id) {
+  if (!edition) return false;
+  if (!recetteActive) { statut("Choisissez d'abord une recette active (bouton « Active » d'une recette du plan).", true); return true; }
+  if (id === recetteActive.produit) { statut("Une recette ne peut pas consommer son propre produit.", true); return true; }
+  const r = recetteActive;
+  modifier(() => { r.entrees = r.entrees.includes(id) ? r.entrees.filter(e => e !== id) : [...r.entrees, id]; });
+  return true;
+}
+
+// Fiche d'un produit : sa place au plan, ses recettes au plan, le passage au jeu.
+function editionProduit(id) {
+  const p = produits.get(id);
+  const pp = produitsPlan.get(id);
+  const zone = h("div", undefined, panneau, "edition");
+  h("h3", "Modifier le plan", zone);
+  if (!pp) {
+    h("div", "Ce produit n'est pas au plan.", zone, "note");
+    bouton("Ajouter au plan", () => modifier(() => D.plan.produits.push({ id, nom: p.nom,
+      niveau: p.niveau === NIVEAU_SERVICES ? 0 : p.niveau, genre: p.genre })), zone);
+  } else {
+    champ("Nom", zone, l => { const i = h("input", undefined, l); i.value = pp.nom; i.addEventListener("change", () => modifier(() => { pp.nom = i.value.trim() || pp.nom; })); });
+    champ("Niveau", zone, l => choix(optionsNiveaux(), String(pp.niveau), v => modifier(() => { pp.niveau = Number(v); }), l));
+    champ("Genre", zone, l => choix(GENRES, pp.genre, v => modifier(() => { pp.genre = v; }), l));
+    const ligneBoutons = h("div", undefined, zone, "boutons");
+    bouton(pp.valide ? "✓ Validé — dévalider" : "Valider le produit", () => modifier(() => basculer(pp, "valide")), ligneBoutons, pp.valide ? "valide" : "");
+    bouton("Retirer du plan", () => {
+      if (confirm(`Retirer « ${pp.nom} » du plan, avec ses recettes au plan ?`))
+        modifier(() => { D.plan.produits = D.plan.produits.filter(x => x !== pp); D.plan.recettes = D.plan.recettes.filter(r => r.produit !== id); });
+    }, ligneBoutons, "danger");
+    if (pp.valide && !p.enJeu) bouton("Créer le produit dans le jeu…", () => formulaireProduit(id, zone), ligneBoutons, "jeu");
+  }
+
+  h("h3", "Recettes au plan", zone);
+  const rs = D.plan.recettes.filter(r => r.produit === id);
+  if (!rs.length) h("div", "aucune", zone, "note");
+  for (const r of rs) {
+    const boite = h("div", undefined, zone, "recette" + (r === recetteActive ? " active" : ""));
+    const tete = h("div", undefined, boite, "boutons");
+    bouton(r === recetteActive ? "◉ Active" : "○ Active", () => { recetteActive = r === recetteActive ? null : r; panneauProduit(id); }, tete);
+    choix(optionsBatimentsJeu(), r.batiment, v => modifier(() => { r.batiment = v; }), tete);
+    const mats = h("div", "Matières : ", boite);
+    if (!r.entrees.length) mats.append("aucune (extraction) ");
+    for (const e of r.entrees) {
+      const puce = h("span", nomProduit(e) + " ", mats, "puce");
+      bouton("×", () => modifier(() => { r.entrees = r.entrees.filter(x => x !== e); }), puce, "petit");
+    }
+    choix([["", "+ matière…"], ...optionsProduits().filter(([v]) => v !== id && !r.entrees.includes(v))], "",
+      v => { if (v) modifier(() => r.entrees.push(v)); }, mats);
+    const bas = h("div", undefined, boite, "boutons");
+    const incertaine = h("label", undefined, bas);
+    const c = h("input", undefined, incertaine); c.type = "checkbox"; c.checked = !!r.incertain;
+    incertaine.append(" incertaine");
+    c.addEventListener("change", () => modifier(() => basculer(r, "incertain")));
+    bouton(r.valide ? "✓ Validée — dévalider" : "Valider", () => modifier(() => { basculer(r, "valide"); if (r.valide) delete r.incertain; }), bas, r.valide ? "valide" : "");
+    bouton("Supprimer", () => modifier(() => { D.plan.recettes = D.plan.recettes.filter(x => x !== r); if (recetteActive === r) recetteActive = null; }), bas, "danger");
+    const dansJeu = recettes.get(cle(r.produit, r.entrees))?.jeu.length > 0;
+    if (dansJeu) h("div", "Déjà dans le jeu.", boite, "note");
+    else if (r.valide) bouton("Créer la recette dans le jeu…", () => formulaireRecette(r, boite), bas, "jeu");
+  }
+  const fin = h("div", undefined, zone, "boutons");
+  bouton("+ Nouvelle recette au plan", () => modifier(() => {
+    const r = { produit: id, batiment: "", entrees: [] };
+    D.plan.recettes.push(r);
+    recetteActive = r;
+  }), fin);
+  h("div", "Ctrl+clic sur un produit de la carte : l'ajoute aux matières de la recette active, ou l'en retire.", zone, "note");
+}
+
+// Recettes du jeu absentes du plan : les reprendre au plan.
+function reprendreAuPlan(r) {
+  modifier(() => D.plan.recettes.push({ produit: r.produit, batiment: r.jeu[0]?.batiment ?? "", entrees: [...r.entrees] }));
+}
+
+async function envoyerAuJeu(commande, zone) {
+  const sortie = h("div", "Envoi au jeu…", zone, "journal");
+  try {
+    const r = await fetch("/jeu", { method: "POST", body: JSON.stringify(commande) });
+    const res = await r.json();
+    sortie.textContent = "";
+    for (const l of res.journal ?? []) h("div", l, sortie);
+    for (const e of res.erreurs ?? []) h("div", "✗ " + e, sortie, "ko");
+    if (res.ok) {
+      h("div", "✓ C'est fait : le jeu est à jour.", sortie, "ok");
+      statut("Jeu mis à jour.");
+      await rechargerDonnees();
+    } else statut("Rien n'a changé dans le jeu.", true);
+  } catch (e) { sortie.textContent = "Le serveur ne répond pas."; }
+}
+
+function formulaireProduit(id, zone) {
+  const pp = produitsPlan.get(id);
+  const f = h("div", undefined, zone, "formulaire");
+  h("h3", "Créer « " + pp.nom + " » dans le jeu", f);
+  h("div", "Les valeurs proposées sont des propositions : à vous de les fixer.", f, "note");
+  const avecMatieres = D.plan.recettes.some(r => r.produit === id && r.entrees.length);
+  const familleParGenre = { consommation: "ConsumerGoods", construction: "Construction", service: "EnergyAndServices" };
+  const v = { prix: "1", famille: familleParGenre[pp.genre] ?? (avecMatieres ? "Processed" : "RawMaterial"), besoin: "", dureeVie: "", stockable: true };
+  champ("Identifiant", f, l => { const i = h("input", undefined, l); i.value = id; i.disabled = true; });
+  champ("Prix de base", f, l => { const i = h("input", undefined, l); i.value = v.prix; i.addEventListener("input", () => v.prix = i.value); });
+  champ("Famille", f, l => choix([["RawMaterial", "matière première"], ["Processed", "produit transformé"], ["Equipment", "équipement"],
+    ["ConsumerGoods", "bien de consommation"], ["Construction", "construction"], ["EnergyAndServices", "énergie et services"]], v.famille, x => v.famille = x, l));
+  champ("Besoin couvert", f, l => choix([["", "aucun"], ...D.besoins.filter(b => b.id !== "Housing" && b.id !== "Energy").map(b => [b.id, b.name])], "", x => v.besoin = x, l));
+  champ("Se garde (jours)", f, l => { const i = h("input", undefined, l); i.placeholder = "vide : ne se périme pas"; i.addEventListener("input", () => v.dureeVie = i.value); });
+  champ("Se stocke", f, l => { const c = h("input", undefined, l); c.type = "checkbox"; c.checked = true; c.addEventListener("change", () => v.stockable = c.checked); });
+  bouton("Créer dans le jeu", () => envoyerAuJeu({ sorte: "produit", id, nom: pp.nom, ...v }, f), f, "jeu");
+}
+
+function formulaireRecette(r, zone) {
+  const manquants = [r.produit, ...r.entrees].filter(x => !produitsJeu.has(x));
+  const f = h("div", undefined, zone, "formulaire");
+  if (!r.batiment || !batimentsJeu.has(r.batiment)) { h("div", "Choisissez d'abord un bâtiment du jeu.", f, "ko"); return; }
+  if (manquants.length) { h("div", "Créez d'abord dans le jeu : " + manquants.map(nomProduit).join(", ") + ".", f, "ko"); return; }
+  h("div", "Quantités : des propositions, à vous de les fixer.", f, "note");
+  const v = { parOuvrier: "1", matieres: r.entrees.map(e => ({ id: e, quantite: "1" })) };
+  champ("Produit par ouvrier et par jour", f, l => { const i = h("input", undefined, l); i.value = v.parOuvrier; i.addEventListener("input", () => v.parOuvrier = i.value); });
+  for (const m of v.matieres)
+    champ(nomProduit(m.id) + " par unité", f, l => { const i = h("input", undefined, l); i.value = m.quantite; i.addEventListener("input", () => m.quantite = i.value); });
+  bouton("Créer dans le jeu", () => envoyerAuJeu({ sorte: "recette", batiment: r.batiment, produit: r.produit, ...v }, f), f, "jeu");
+}
+
+// Le bâtiment du jeu lui-même (buildings.json) : le modifier ou le supprimer, par le serveur (comme « Créer dans le jeu »).
+const optionsProduitsJeu = () => [...D.produits].sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name]);
+function nombre(parent, valeur, changer, largeur = "70px") {
+  const i = h("input", undefined, parent);
+  i.value = valeur ?? ""; i.style.maxWidth = largeur; i.inputMode = "decimal";
+  i.addEventListener("input", () => changer(i.value));
+  return i;
+}
+// Une liste de matières modifiable : [{ id, quantite }].
+function listeMatieres(parent, matieres, redessiner, texteAjout = "+ matière…") {
+  for (const m of matieres) {
+    const l = h("div", undefined, parent, "boutons");
+    choix(optionsProduitsJeu(), m.id, v => m.id = v, l);
+    nombre(l, m.quantite, v => m.quantite = v);
+    bouton("×", () => { matieres.splice(matieres.indexOf(m), 1); redessiner(); }, l, "petit");
+  }
+  bouton(texteAjout, () => { matieres.push({ id: D.produits[0].id, quantite: "1" }); redessiner(); }, parent);
+}
+
+function sectionBatimentJeu(b, zone) {
+  const j = b.jeu;
+  h("h3", "Dans le jeu : " + j.name + " (" + j.id + ")", zone);
+  if (b.statut === "equivalent") h("div", "C'est le bâtiment du jeu proche de « " + b.nom + " » : c'est lui qui serait modifié.", zone, "note");
+  const l = h("div", undefined, zone, "boutons");
+  bouton("Modifier dans le jeu…", () => formulaireBatimentJeu(j, zone), l, "jeu");
+  if (b.departs.length) { h("div", "Pas de suppression : posé au départ (" + b.departs.join(", ") + ").", l, "note"); return; }
+  bouton("Supprimer du jeu…", () => {
+    if (confirm(`Supprimer « ${j.name} » de buildings.json ?\nRefusé s'il est utilisé ailleurs (partie de départ, Grand Œuvre, code…).`))
+      envoyerAuJeu({ sorte: "batiment-supprimer", id: j.id }, zone);
+  }, l, "danger");
+}
+
+function formulaireBatimentJeu(j, zone) {
+  zone.querySelector(".formulaire")?.remove();
+  const c = j.construction ?? {};
+  const v = {
+    id: j.id, nom: j.name, categorie: j.category, niveau: String(j.level ?? 0), liste: String(j.tier ?? 1),
+    emplois: String(j.jobs ?? 0), description: j.description ?? "",
+    construction: { produit: c.productId ?? "", quantite: String(c.quantity ?? 0), jours: String(c.days ?? 0),
+      autres: (c.otherMaterials ?? []).map(o => ({ id: o.productId, quantite: String(o.quantity) })) },
+    recettes: recettesDe(j).map(r => ({ produit: r.productId, parOuvrier: String(r.quantityPerWorker),
+      matieres: (r.inputs ?? []).map(i => ({ id: i.productId, quantite: String(i.quantity) })) })),
+  };
+  const f = h("div", undefined, zone, "formulaire");
+  const dessinerForm = () => {
+    f.textContent = "";
+    h("h3", "Modifier « " + j.name + " » dans le jeu", f);
+    h("div", "Le tableur est appliqué d'abord, le jeu doit démarrer avec la modification, puis le tableur est refait.", f, "note");
+    champ("Nom", f, l => { const i = h("input", undefined, l); i.value = v.nom; i.addEventListener("input", () => v.nom = i.value); });
+    const categories = [...new Set(D.batiments.map(x => x.category))].map(x => [x, x]);
+    champ("Type", f, l => choix(categories, v.categorie, x => v.categorie = x, l));
+    champ("Niveau", f, l => nombre(l, v.niveau, x => v.niveau = x));
+    champ("Liste (tier)", f, l => choix([["1", "1"], ["2", "2"], ["3", "3"]], v.liste, x => v.liste = x, l));
+    champ("Emplois productifs", f, l => nombre(l, v.emplois, x => v.emplois = x));
+    champ("Description", f, l => { const i = h("input", undefined, l); i.value = v.description; i.addEventListener("input", () => v.description = i.value); });
+
+    h("h3", "Construction", f);
+    champ("Matière principale", f, l => choix([["", "aucune"], ...optionsProduitsJeu()], v.construction.produit, x => v.construction.produit = x, l));
+    champ("Quantité", f, l => nombre(l, v.construction.quantite, x => v.construction.quantite = x));
+    champ("Durée (jours)", f, l => nombre(l, v.construction.jours, x => v.construction.jours = x));
+    const autres = h("div", "Autres matières :", f);
+    listeMatieres(autres, v.construction.autres, dessinerForm);
+
+    h("h3", "Recettes", f);
+    for (const r of v.recettes) {
+      const boite = h("div", undefined, f, "recette");
+      const tete = h("div", undefined, boite, "boutons");
+      choix(optionsProduitsJeu(), r.produit, x => r.produit = x, tete);
+      tete.append(" par ouvrier ");
+      nombre(tete, r.parOuvrier, x => r.parOuvrier = x);
+      bouton("Retirer la recette", () => { v.recettes.splice(v.recettes.indexOf(r), 1); dessinerForm(); }, tete, "danger");
+      const mats = h("div", "Matières par unité :", boite);
+      listeMatieres(mats, r.matieres, dessinerForm);
+    }
+    bouton("+ Recette", () => { v.recettes.push({ produit: D.produits[0].id, parOuvrier: "1", matieres: [] }); dessinerForm(); }, f);
+    const fin = h("div", undefined, f, "boutons");
+    bouton("Enregistrer dans le jeu", () => envoyerAuJeu({ sorte: "batiment-modifier", ...v }, f), fin, "jeu");
+    bouton("Fermer", () => f.remove(), fin);
+  };
+  dessinerForm();
+}
+
+// Fiche d'un bâtiment : sa liste, son type, son équivalent ; le retirer ou l'ajouter au plan.
+function editionBatiment(cleB) {
+  const b = batiments.get(cleB);
+  const zone = h("div", undefined, panneau, "edition");
+  h("h3", "Modifier le plan", zone);
+  const listes = D.plan.listesBatiments;
+  if (b.liste === null) {
+    champ("Ajouter à la liste", zone, l => choix([["", "choisir…"], ...listes.map(x => [x.niveau, "Liste " + x.niveau])], "",
+      v => { if (v) modifier(() => listes.find(x => x.niveau === v).batiments.push({ nom: b.nom, id: b.id })); }, l));
+    return;
+  }
+  const e = b.entree;
+  champ("Liste", zone, l => choix(listes.map(x => [x.niveau, "Liste " + x.niveau]), b.liste, v => modifier(() => {
+    b.listeObj.batiments = b.listeObj.batiments.filter(x => x !== e);
+    listes.find(x => x.niveau === v).batiments.push(e);
+  }), l));
+  champ("Nom au plan", zone, l => { const i = h("input", undefined, l); i.value = e.nom; i.addEventListener("change", () => modifier(() => { e.nom = i.value.trim() || e.nom; })); });
+  if (!e.id) {
+    champ("Équivalent dans le jeu", zone, l => choix([["", "aucun"], ...optionsBatimentsJeu().slice(1)], e.equivalent ?? "",
+      v => modifier(() => { if (v) e.equivalent = v; else delete e.equivalent; }), l));
+    champ("Type", zone, l => choix(["Extraction", "Production", "Habitat", "Services", "Énergie", "Eau", "Logistique", "Culture", "Administration"].map(t => [t, t]),
+      e.categorie ?? "", v => modifier(() => { e.categorie = v; }), l));
+  }
+  bouton("Retirer de la liste", () => modifier(() => { b.listeObj.batiments = b.listeObj.batiments.filter(x => x !== e); }), zone, "danger");
+}
+
+// Écarts des bâtiments : la matière de chaque liste, et une nouvelle liste.
+function editionListes() {
+  const zone = h("div", undefined, panneau, "edition");
+  h("h3", "Matière de construction de chaque liste", zone);
+  const matieres = [["", "aucune matière transformée"], ...optionsProduits()];
+  for (const l of D.plan.listesBatiments)
+    champ("Liste " + l.niveau, zone, x => choix(matieres, l.materiau ?? "", v => modifier(() => { l.materiau = v; }), x));
+  for (const l of D.plan.listesBatiments.filter(l => !l.batiments.length)) {
+    const r = h("div", `Liste ${l.niveau} : vide `, zone, "boutons");
+    bouton("Retirer la liste", () => modifier(() => { D.plan.listesBatiments = D.plan.listesBatiments.filter(x => x !== l); }), r, "danger");
+  }
+  const fin = h("div", undefined, zone, "boutons");
+  bouton("+ Nouvelle liste", () => {
+    const n = prompt("Niveau de la nouvelle liste (par exemple 3) :");
+    if (n && !D.plan.listesBatiments.some(l => l.niveau === n.trim()))
+      modifier(() => D.plan.listesBatiments.push({ niveau: n.trim(), materiau: "", batiments: [] }));
+  }, fin);
+}
+
+function nouveauProduit() {
+  const nom = prompt("Nom du nouveau produit :");
+  if (!nom?.trim()) return;
+  const id = idDe(nom);
+  if (produits.has(id)) { statut(`Il existe déjà un produit « ${id} ».`, true); return; }
+  modifier(() => D.plan.produits.push({ id, nom: nom.trim(), niveau: 0, genre: "ressource" }));
+  choisir(id);
+}
+function nouveauBatiment() {
+  const nom = prompt("Nom du nouveau bâtiment prévu :");
+  if (!nom?.trim()) return;
+  const liste = D.plan.listesBatiments.at(-1) ?? (D.plan.listesBatiments.push({ niveau: "1", materiau: "", batiments: [] }), D.plan.listesBatiments[0]);
+  const entree = { nom: nom.trim(), categorie: "Production" };
+  modifier(() => liste.batiments.push(entree));
+  choisirBatiment("plan:" + entree.nom);
+}
+
+// Ajouter un niveau : de produits dans la vue Produits, une liste de bâtiments dans la vue Bâtiments.
+function nouveauNiveau() {
+  if (vueCourante === "produits") {
+    const n = Math.max(...niveauxProduits()) + 1;
+    modifier(() => { D.plan.niveauxProduits = [...niveauxProduits(), n]; });
+    return;
+  }
+  const n = prompt("Nom du nouveau niveau de bâtiments (par exemple 3, ou 3*) :")?.trim();
+  if (!n) return;
+  if (D.plan.listesBatiments.some(l => l.niveau === n)) { statut(`La liste ${n} existe déjà.`, true); return; }
+  modifier(() => D.plan.listesBatiments.push({ niveau: n, materiau: "", batiments: [] }));
+}
+function editionNiveauxProduits() {
+  const zone = h("div", undefined, panneau, "edition");
+  h("h3", "Niveaux des produits", zone);
+  for (const n of niveauxProduits()) {
+    const nombreProduits = D.plan.produits.filter(p => p.niveau === n).length;
+    const r = h("div", `Niveau ${n} : ${nombreProduits} produit${nombreProduits > 1 ? "s" : ""} au plan `, zone, "boutons");
+    if (!nombreProduits) bouton("Retirer", () => modifier(() => { D.plan.niveauxProduits = niveauxProduits().filter(x => x !== n); }), r, "danger");
+  }
+  bouton("+ Niveau", nouveauNiveau, h("div", undefined, zone, "boutons"));
+}
+const panneauEcartsLecture = panneauEcarts;
+panneauEcarts = function () {
+  panneauEcartsLecture();
+  if (edition) editionNiveauxProduits();
+};
+
+// Les fiches gagnent leur partie d'édition ; les recettes du jeu absentes du plan, un bouton pour les reprendre.
+const panneauProduitLecture = panneauProduit;
+panneauProduit = function (id) {
+  if (!produits.has(id)) return panneauVue();
+  panneauProduitLecture(id);
+  if (!edition) return;
+  const ret = panneau.lastElementChild;
+  const reprendre = faitPar(id).filter(r => r.statut === "jeu");
+  if (reprendre.length) {
+    const z = h("div", undefined, panneau, "edition");
+    h("h3", "Recettes du jeu absentes du plan", z);
+    for (const r of reprendre) {
+      const li = h("div", undefined, z, "boutons");
+      li.append(r.jeu.map(j => nomBatiment(j.batiment)).join(", ") + " ← " + (r.entrees.map(nomProduit).join(" + ") || "extraction") + " ");
+      bouton("Reprendre au plan", () => reprendreAuPlan(r), li);
+    }
+  }
+  editionProduit(id);
+  panneau.appendChild(ret);
+};
+const panneauBatimentLecture = panneauBatiment;
+panneauBatiment = function (cleB) {
+  panneauBatimentLecture(cleB);
+  const bd = batiments.get(cleB);
+  if (bd?.departs.length) panneau.querySelector("h2").after(h("div", "🔒 Dans le départ : " + bd.departs.join(" et ") + ". Ne peut pas être supprimé du jeu.", panneau, "depart"));
+  if (!edition) return;
+  const ret = panneau.lastElementChild;
+  editionBatiment(cleB);
+  const b = batiments.get(cleB);
+  if (b.jeu) sectionBatimentJeu(b, h("div", undefined, panneau, "edition"));
+  panneau.appendChild(ret);
+};
+const panneauEcartsBatimentsLecture = panneauEcartsBatiments;
+panneauEcartsBatiments = function () {
+  panneauEcartsBatimentsLecture();
+  if (edition) editionListes();
+};
+
+function basculerEdition() {
+  edition = !edition;
+  document.body.classList.toggle("en-edition", edition);
+  document.getElementById("boutonEdition").textContent = edition ? "✎ Édition : oui" : "✎ Éditer";
+  rafraichir();
+}
+if (SERVEUR) {
+  document.getElementById("barreEdition").hidden = false;
+  document.getElementById("boutonEdition").addEventListener("click", basculerEdition);
+  document.getElementById("boutonAnnuler").addEventListener("click", annuler);
+  document.getElementById("boutonProduit").addEventListener("click", nouveauProduit);
+  document.getElementById("boutonBatiment").addEventListener("click", nouveauBatiment);
+  document.getElementById("boutonNiveau").addEventListener("click", nouveauNiveau);
+  document.addEventListener("keydown", e => { if (edition && e.ctrlKey && e.key === "z" && !/INPUT|SELECT/.test(e.target.tagName)) { e.preventDefault(); annuler(); } });
+}
+
+// ---- Déplacement et zoom.
+const vue = document.getElementById("vue");
+let glisse = false, depart = null;
+function appliquerVue() { svg.setAttribute("viewBox", `${vueBox.x} ${vueBox.y} ${vueBox.w} ${vueBox.h}`); }
+function echelle() { const r = svg.getBoundingClientRect(); return Math.max(vueBox.w / r.width, vueBox.h / r.height); }
+vue.addEventListener("pointerdown", e => { depart = { x: e.clientX, y: e.clientY, bx: vueBox.x, by: vueBox.y }; glisse = false; });
+window.addEventListener("pointermove", e => {
+  if (!depart) return;
+  const dx = e.clientX - depart.x, dy = e.clientY - depart.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) { glisse = true; vue.classList.add("tire"); }
+  if (!glisse) return;
+  const s = echelle();
+  vueBox.x = depart.bx - dx * s; vueBox.y = depart.by - dy * s; appliquerVue();
+});
+window.addEventListener("pointerup", () => { depart = null; vue.classList.remove("tire"); setTimeout(() => glisse = false, 0); });
+vue.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect(), s = echelle();
+  // Le point sous la souris reste en place (viewBox centré dans le cadre : preserveAspectRatio par défaut).
+  const cx = vueBox.x + (vueBox.w - r.width * s) / 2 + (e.clientX - r.left) * s;
+  const cy = vueBox.y + (vueBox.h - r.height * s) / 2 + (e.clientY - r.top) * s;
+  const f = e.deltaY > 0 ? 1.15 : 1 / 1.15;
+  vueBox.x = cx - (cx - vueBox.x) * f; vueBox.y = cy - (cy - vueBox.y) * f;
+  vueBox.w *= f; vueBox.h *= f; appliquerVue();
+}, { passive: false });
+
+document.getElementById("filtre").addEventListener("change", e => { filtre = e.target.value; dessiner(); panneauVue(); });
+document.getElementById("vueChoix").addEventListener("change", e => { vueCourante = e.target.value; dessiner(); panneauVue(); });
+document.getElementById("autreVue").addEventListener("change", e => { autreVue = e.target.checked; dessiner(); panneauVue(); });
+document.getElementById("cherche").addEventListener("input", e => { recherche = e.target.value.trim().toLowerCase(); selection = null; surligner(); });
+
+construire();
+dessiner();
+panneauEcarts();
+</script>
+</body>
+</html>

@@ -403,6 +403,9 @@ public sealed record BalanceSettings
     /// <summary>Points de pensée par jour de chaque université.</summary>
     public double UniversityThought { get; init; } = 2;
 
+    /// <summary>Points de pensée par jour de chaque faculté, une université moins efficace (1er décembre 2026, proposition).</summary>
+    public double FacultyThought { get; init; } = 1;
+
     /// <summary>Points de pensée de toute la recherche (2 ans et demi avec l'Athanor et 2 universités, la société comblée).</summary>
     public double ResearchThought { get; init; } = 7200;
 

@@ -20,6 +20,9 @@ public sealed partial class Simulation
     /// <summary>Type de l'université : elle compte pour sortir de l'exil et produit de la pensée.</summary>
     public const string UniversityTypeId = "universite";
 
+    /// <summary>La faculté : une université moins efficace, bâtie dès l'acte I (1er décembre 2026).</summary>
+    public const string FacultyTypeId = "faculte";
+
     private static readonly HashSet<string> LandTakingTypes = ["camp-forestier", "ferme", "entreprise-agricole"];
 
     private bool _actsLoaded;
@@ -113,7 +116,7 @@ public sealed partial class Simulation
                 World.Acts.CoveredMonths >= settings.ExileMonths),
             ($"{settings.ExilePrefectures} préfectures et {settings.ExileCommunes} communes",
                 World.Structures.Values.Count(s => s.IsPrefecture) >= settings.ExilePrefectures && World.Communes.Count() >= settings.ExileCommunes),
-            ($"{settings.ExileUniversities} universités", Count(UniversityTypeId) >= settings.ExileUniversities),
+            ($"{settings.ExileUniversities} facultés ou universités", Count(FacultyTypeId) + Count(UniversityTypeId) >= settings.ExileUniversities),
         };
         if (World.PromiseState is not null)
             conditions.Add(("Le pacte intact", !World.PromiseState.Torn));
@@ -265,12 +268,12 @@ public sealed partial class Simulation
     /// <summary>Les points de pensée de toute la recherche.</summary>
     public static double ResearchTotal => Balance.Current.ResearchThought;
 
-    /// <summary>Les points de pensée d'un jour, avant le plafond : l'Athanor et les universités, selon les besoins et l'adhésion.</summary>
+    /// <summary>Les points de pensée d'un jour, avant le plafond : l'Athanor, les universités et les facultés, selon les besoins et l'adhésion.</summary>
     public (double Base, double Needs, double Adhesion, double Cap) ThoughtRate()
     {
         var settings = Balance.Current;
         var athanor = Count(AthanorTypeId) > 0 ? settings.AthanorThought : 0;
-        var baseRate = athanor + settings.UniversityThought * Count(UniversityTypeId);
+        var baseRate = athanor + settings.UniversityThought * Count(UniversityTypeId) + settings.FacultyThought * Count(FacultyTypeId);
         var people = World.Classes.Where(c => c.Population > 0).ToList();
         var total = people.Sum(c => (double)c.Population);
         var needs = total > 0 ? people.Sum(c => c.NeedsSatisfaction * c.Population) / total : 1;

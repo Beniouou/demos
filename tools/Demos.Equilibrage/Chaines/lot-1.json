@@ -1,0 +1,63 @@
+{
+  "description": "Lot 1 des chaînes de haut niveau (1er décembre 2026), passé au jeu par « dotnet run --project tools/Demos.Equilibrage -- chaines lot tools/Demos.Equilibrage/Chaines/lot-1.json ». Quantités, emplois et besoins : propositions.",
+  "commandes": [
+    { "sorte": "produit", "id": "fil-de-cuivre", "nom": "Fil de cuivre", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "verre", "nom": "Verre", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "soufre", "nom": "Soufre", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "ceramique", "nom": "Céramique", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "lingot-d-or", "nom": "Lingot d'or", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "mecanisme", "nom": "Mécanisme", "prix": 1, "famille": "Equipment" },
+    { "sorte": "produit", "id": "chaudiere-a-vapeur", "nom": "Chaudière à vapeur", "prix": 1, "famille": "Equipment" },
+    { "sorte": "produit", "id": "vetement-de-luxe", "nom": "Vêtement de luxe", "prix": 1, "famille": "ConsumerGoods", "besoin": "Clothing" },
+    { "sorte": "produit", "id": "bibelots", "nom": "Bibelots", "prix": 1, "famille": "ConsumerGoods", "besoin": "Comfort" },
+    { "sorte": "produit", "id": "vaisselle", "nom": "Vaisselle", "prix": 1, "famille": "ConsumerGoods", "besoin": "Furniture" },
+    { "sorte": "produit", "id": "meuble-de-luxe", "nom": "Meuble de luxe", "prix": 1, "famille": "ConsumerGoods", "besoin": "Furniture" },
+    { "sorte": "produit", "id": "materiaux-de-prestige", "nom": "Matériaux de prestige", "prix": 1, "famille": "Construction" },
+    { "sorte": "produit", "id": "acier", "nom": "Acier", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "moteur", "nom": "Moteur", "prix": 1, "famille": "Equipment" },
+    { "sorte": "produit", "id": "transistor", "nom": "Transistor", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "machine-outils", "nom": "Machine-outils", "prix": 1, "famille": "Equipment" },
+    { "sorte": "produit", "id": "radio", "nom": "Radio", "prix": 1, "famille": "ConsumerGoods", "besoin": "Leisure" },
+    { "sorte": "produit", "id": "materiaux-de-construction-avances", "nom": "Matériaux de construction avancés", "prix": 1, "famille": "Construction" },
+    { "sorte": "produit", "id": "fuel", "nom": "Fuel", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "huile-lourde", "nom": "Huile lourde", "prix": 1, "famille": "Processed" },
+    { "sorte": "produit", "id": "baies", "nom": "Baies", "prix": 1, "famille": "ConsumerGoods", "besoin": "Food", "dureeVie": 5 },
+
+    { "sorte": "recette", "batiment": "forge", "produit": "plaque-de-fer", "parOuvrier": 1, "matieres": [{ "id": "lingot-fer", "quantite": 1 }] },
+    { "sorte": "recette", "batiment": "forge", "produit": "fil-de-cuivre", "parOuvrier": 2, "matieres": [{ "id": "lingot-cuivre", "quantite": 1 }] },
+    { "sorte": "recette", "batiment": "forge", "produit": "verre", "parOuvrier": 1, "matieres": [{ "id": "sable", "quantite": 2 }] },
+    { "sorte": "recette", "batiment": "forge", "produit": "soufre", "parOuvrier": 0.5, "matieres": [{ "id": "charbon", "quantite": 2 }] },
+    { "sorte": "recette", "batiment": "forge", "produit": "ceramique", "parOuvrier": 1, "matieres": [{ "id": "argile", "quantite": 1 }] },
+    { "sorte": "recette", "batiment": "forge", "produit": "lingot-d-or", "parOuvrier": 1, "matieres": [{ "id": "or", "quantite": 1 }] },
+
+    { "sorte": "recette", "batiment": "atelier", "produit": "mecanisme", "parOuvrier": 0.5, "matieres": [{ "id": "plaque-de-fer", "quantite": 1 }] },
+    { "sorte": "recette", "batiment": "atelier", "produit": "chaudiere-a-vapeur", "parOuvrier": 0.2, "matieres": [{ "id": "plaque-de-fer", "quantite": 3 }, { "id": "lingot-fer", "quantite": 2 }] },
+    { "sorte": "recette", "batiment": "atelier", "produit": "vetement-de-luxe", "parOuvrier": 0.5, "matieres": [{ "id": "tissus", "quantite": 2 }, { "id": "or", "quantite": 0.1 }] },
+    { "sorte": "recette", "batiment": "atelier", "produit": "vaisselle", "parOuvrier": 1, "matieres": [{ "id": "ceramique", "quantite": 1 }] },
+    { "sorte": "recette", "batiment": "atelier", "produit": "meuble-de-luxe", "parOuvrier": 0.2, "matieres": [{ "id": "or", "quantite": 0.2 }, { "id": "marbre", "quantite": 1 }, { "id": "planche", "quantite": 2 }] },
+    { "sorte": "recette", "batiment": "atelier", "produit": "materiaux-de-prestige", "parOuvrier": 1, "matieres": [{ "id": "marbre", "quantite": 1 }, { "id": "verre", "quantite": 0.5 }, { "id": "planche", "quantite": 1 }, { "id": "lingot-d-or", "quantite": 0.05 }] },
+    { "sorte": "batiment-modifier", "id": "atelier", "remplacerRecettes": [
+      { "produit": "charrette", "anciennes": ["planche", "outils"], "parOuvrier": 0.5, "matieres": [{ "id": "planche", "quantite": 2 }, { "id": "bois", "quantite": 1 }] } ] },
+
+    { "sorte": "batiment-modifier", "id": "haut-fourneau", "emplois": 100 },
+    { "sorte": "recette", "batiment": "haut-fourneau", "produit": "acier", "parOuvrier": 1, "matieres": [{ "id": "minerai-fer", "quantite": 2 }, { "id": "charbon", "quantite": 1 }] },
+
+    { "sorte": "batiment-modifier", "id": "usine", "emplois": 100 },
+    { "sorte": "recette", "batiment": "usine", "produit": "moteur", "parOuvrier": 0.2, "matieres": [{ "id": "mecanisme", "quantite": 2 }, { "id": "fil-de-cuivre", "quantite": 4 }, { "id": "chaudiere-a-vapeur", "quantite": 1 }] },
+    { "sorte": "recette", "batiment": "usine", "produit": "transistor", "parOuvrier": 1, "matieres": [{ "id": "fil-de-cuivre", "quantite": 1 }, { "id": "verre", "quantite": 1 }] },
+    { "sorte": "recette", "batiment": "usine", "produit": "radio", "parOuvrier": 0.2, "matieres": [{ "id": "transistor", "quantite": 2 }, { "id": "fil-de-cuivre", "quantite": 1 }, { "id": "mecanisme", "quantite": 1 }] },
+    { "sorte": "recette", "batiment": "usine", "produit": "machine-outils", "parOuvrier": 0.1, "matieres": [{ "id": "moteur", "quantite": 1 }, { "id": "transistor", "quantite": 2 }, { "id": "acier", "quantite": 3 }] },
+    { "sorte": "recette", "batiment": "usine", "produit": "materiaux-de-construction-avances", "parOuvrier": 1, "matieres": [{ "id": "ciment", "quantite": 1 }, { "id": "verre", "quantite": 1 }, { "id": "acier", "quantite": 1 }, { "id": "machine-outils", "quantite": 0.1 }] },
+
+    { "sorte": "batiment-creer", "id": "zone-de-cueillette", "nom": "Zone de cueillette", "categorie": "Extraction", "niveau": 0, "liste": 1, "emplois": 50,
+      "description": "Cueillette de baies", "recette": { "produit": "baies", "parOuvrier": 2 } },
+    { "sorte": "batiment-modifier", "id": "zone-de-cueillette", "construction": { "produit": "", "quantite": 0, "jours": 15 } },
+
+    { "sorte": "batiment-modifier", "id": "chateau-d-eau", "construction": { "produit": "materiaux-de-construction" } },
+    { "sorte": "batiment-modifier", "id": "gare", "construction": { "produit": "materiaux-de-construction-technique" } },
+    { "sorte": "batiment-modifier", "id": "silo", "construction": { "produit": "materiaux-de-construction-technique" } },
+    { "sorte": "batiment-modifier", "id": "theatre", "construction": { "produit": "materiaux-de-construction-technique" } },
+    { "sorte": "batiment-modifier", "id": "prefecture", "construction": { "produit": "materiaux-de-prestige" } },
+    { "sorte": "batiment-modifier", "id": "athanor", "construction": { "produit": "materiaux-de-prestige" } }
+  ]
+}

@@ -18,12 +18,20 @@ public class PrefectureTests
         foreach (var id in new[] { "commune-2", "commune-3" })
             simulation.World.AddStructure(new Structure(id, id, StructureKind.PoliticalEntity, PrototypeScenario.StateId));
         simulation.GiveFoundingMaterials("commune-1");
+        GivePrefectureMaterials(simulation, "commune-1");
         simulation.World.Legitimacy.Add(Liberal, 100);
         return simulation;
     }
 
+    /// <summary>La préfecture se bâtit en matériaux de prestige (1er décembre 2026) : le test les donne au chef-lieu.</summary>
+    internal static void GivePrefectureMaterials(Simulation simulation, string communeId)
+    {
+        foreach (var material in simulation.World.BuildingTypes[Simulation.PrefectureTypeId].ConstructionMaterials(1))
+            simulation.World.ConstructionReserveOf(communeId).Add(material.ProductId, material.Quantity);
+    }
+
     private static double ReserveOf(Simulation simulation) =>
-        simulation.World.ConstructionReserveOf("commune-1").QuantityOf("materiaux-de-construction");
+        simulation.World.ConstructionReserveOf("commune-1").QuantityOf("materiaux-de-prestige");
 
     private static Structure? Found(Simulation simulation, params string[] members) =>
         simulation.TryFoundPrefecture("Préfecture du nord", PrototypeScenario.StateId, members, "commune-1", PaymentMode.StockFirst, Liberal);
@@ -131,10 +139,12 @@ public class PrefectureTests
         var simulation = Prototype();
         simulation.World.AddStructure(new Structure("commune-4", "commune-4", StructureKind.PoliticalEntity, PrototypeScenario.StateId));
         simulation.GiveFoundingMaterials("commune-3");
+        GivePrefectureMaterials(simulation, "commune-3");
         var north = Found(simulation, "commune-1", "commune-2")!;
         var south = simulation.TryFoundPrefecture("Sud", PrototypeScenario.StateId, ["commune-3", "commune-4"], "commune-3",
             PaymentMode.StockFirst, Liberal)!;
 
+        GivePrefectureMaterials(simulation, "commune-1");
         var big = simulation.TryFoundPrefecture("Grande", PrototypeScenario.StateId, [north.Id, south.Id], "commune-1",
             PaymentMode.StockFirst, Liberal);
 

@@ -37,12 +37,28 @@ switch (command)
             : SimulationReport.DefaultSecondCommuneDistance;
         SimulationReport.Write(content, years, secondCommuneDistance, paths.Report);
         return 0;
+    case "chaines":
+        // La carte des chaînes, jeu et plan (30 novembre 2026) ; « chaines editer » : l'éditeur servi en local (1er décembre 2026).
+        // « chaines lot fichier.json » : une suite de demandes au jeu, comme celles de la carte, en une fois.
+        if (args.Length > 2 && args[1].Equals("lot", StringComparison.OrdinalIgnoreCase))
+        {
+            var lot = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(args[2]))!;
+            var result = ChainServer.AddToGame(paths, lot as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject { ["commandes"] = lot.DeepClone() },
+                withWorkbook: !args.Any(a => a.Equals("sans-tableur", StringComparison.OrdinalIgnoreCase)));
+            foreach (var line in result["journal"]!.AsArray()) Console.WriteLine(line);
+            foreach (var line in result["erreurs"]!.AsArray()) Console.WriteLine("ERREUR : " + line);
+            return result["ok"]!.GetValue<bool>() ? 0 : 1;
+        }
+        if (args.Skip(1).Any(a => a.Equals("editer", StringComparison.OrdinalIgnoreCase)))
+            return ChainServer.Run(paths, openBrowser: !args.Any(a => a.Equals("sans-navigateur", StringComparison.OrdinalIgnoreCase)));
+        Console.WriteLine($"Carte des chaînes écrite : {ChainMap.Write(paths)}");
+        return 0;
     case "exil":
         // Le départ d'exil, sans rien faire, mois par mois (décidé le 27 novembre 2026).
         ExileReport.Write(content, args.Skip(1).Select(a => int.TryParse(a, out var y) ? y : 0).FirstOrDefault(y => y > 0, 1));
         return 0;
     default:
-        Console.WriteLine("Commandes : generer, appliquer, simuler [années] [commune[=km]], exil [années].");
+        Console.WriteLine("Commandes : generer, appliquer, simuler [années] [commune[=km]], exil [années], chaines [editer].");
         return 1;
 }
 
@@ -175,7 +191,7 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
         "VitessePrive", "BaisseSalaireScop", "BaisseSalaireScopMax", "LoiRemboursement", "LoiNonVises", "LoiVerrou", "LoiRegalien", "LoiMinimum", "DetteLegitimite", "LegitimiteParMembre", "LoiCoutParMembre", "UsureLegitimite", "BudgetDotationParHabitant", "BudgetChantiers", "BudgetRoutes", "BudgetInvestissements", "BudgetVoteBase", "BudgetVoteParMille", "CoutPopulationReference", "CoutEmploisReference", "VenteLegitimite", "RachatDifficulteLegitimite", "RachatLegitimite", "ExpropriationLegitimite",
         "ExtensionPopulation", "ExtensionBatiments", "ExtensionAutonomes", "ExtensionContenues", "ExtensionPartComptee", "ExtensionDistance", "BureaucratieEchelon",
         "PrefectureEmplois", "PrefectureLegitimite", "RattachementLegitimite", "PrefectureMinimum",
-        "ExilCouverture", "ExilMois", "ExilPrefectures", "ExilCommunes", "ExilUniversites", "PenseeAthanor", "PenseeUniversite", "RecherchePensee",
+        "ExilCouverture", "ExilMois", "ExilPrefectures", "ExilCommunes", "ExilUniversites", "PenseeAthanor", "PenseeUniversite", "PenseeFaculte", "RecherchePensee",
         "RechercheJoursMin", "OeuvreRejet", "OeuvreRenoncement", "OeuvreRenoncementBlessure", "EpilogueJaugeHaute", "EpilogueJaugeBasse", "EpilogueAdhesion",
     ];
 
@@ -236,6 +252,10 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
     private static void Choice(IXLCell cell, string value, string list, bool allowBlank = false)
     {
         Input(cell, value == "" ? Blank.Value : value);
+        // Excel refuse une liste écrite de plus de 255 caractères (l'atelier fait plus de vingt produits) : on laisse la
+        // case libre, l'application du tableur vérifie la valeur.
+        if (!list.StartsWith('=') && list.Length + 2 > 255)
+            return;
         var validation = cell.CreateDataValidation();
         validation.List(list.StartsWith('=') ? list[1..] : $"\"{list}\"", true);
         validation.IgnoreBlanks = allowBlank;
@@ -464,9 +484,10 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
             ("ExilMois", "Sortir de l'exil : mois de suite", balance.ExileMonths, "Mois de suite où les trois besoins sont couverts."),
             ("ExilPrefectures", "Sortir de l'exil : préfectures", balance.ExilePrefectures, "Au moins."),
             ("ExilCommunes", "Sortir de l'exil : communes", balance.ExileCommunes, "Au moins."),
-            ("ExilUniversites", "Sortir de l'exil : universités", balance.ExileUniversities, "Au moins."),
+            ("ExilUniversites", "Sortir de l'exil : facultés ou universités", balance.ExileUniversities, "Au moins ; une université compte comme une faculté."),
             ("PenseeAthanor", "Recherche : pensée par jour de l'Athanor", balance.AthanorThought, "× la satisfaction des besoins × l'adhésion, sous le plafond."),
             ("PenseeUniversite", "Recherche : pensée par jour d'une université", balance.UniversityThought, "S'ajoute à celle de l'Athanor."),
+            ("PenseeFaculte", "Recherche : pensée par jour d'une faculté", balance.FacultyThought, "S'ajoute à celle de l'Athanor."),
             ("RecherchePensee", "Recherche : points de pensée de toute la recherche", balance.ResearchThought, "Une question à chaque quart."),
             ("RechercheJoursMin", "Recherche : durée la plus courte (jours)", balance.ResearchMinDays, "Le plafond de vitesse : points ÷ jours par jour au plus."),
             ("OeuvreRejet", "Grand Œuvre : adhésion perdue par les classes qui le rejettent", balance.GreatWorkRejectionLoss, "Au choix ; revient comme la méfiance."),

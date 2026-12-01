@@ -12,10 +12,17 @@ using Demos.Infrastructure;
 public sealed record NeedDraft(string Id, string Name, string? Description, IReadOnlyDictionary<Rank, double> PerRank);
 
 /// <summary>Un nouveau produit (ressource, bien ou service).</summary>
-public sealed record ProductDraft(string Id, string Name, string? NeedId, double BasePrice, bool Stockable, double? ShelfLifeDays);
+public sealed record ProductDraft(string Id, string Name, string? NeedId, double BasePrice, bool Stockable, double? ShelfLifeDays, string? Family = null);
 
 /// <summary>Une nouvelle recette d'un type de bâtiment : le produit, la production par travailleur et les matières.</summary>
 public sealed record RecipeDraft(string TypeId, string ProductId, double QuantityPerWorker, IReadOnlyList<(string ProductId, double Quantity)> Materials);
+
+/// <summary>La construction d'un type de bâtiment : matière principale (aucune possible), autres matières, durée.</summary>
+public sealed record ConstructionDraft(string? ProductId, double Quantity, IReadOnlyList<(string ProductId, double Quantity)> Others, int Days);
+
+/// <summary>Un type de bâtiment du jeu modifié : ce que la carte des chaînes peut changer ; les recettes remplacent les anciennes.</summary>
+public sealed record BuildingEditDraft(string Id, string Name, string Category, int Level, int Tier, int Jobs, string Description,
+    ConstructionDraft Construction, IReadOnlyList<RecipeDraft> Recipes);
 
 /// <summary>Un bâtiment de la partie de départ, dans la première commune.</summary>
 public sealed record StartingDraft(Ownership Ownership, string? OwnerClassId, int? Jobs, string? ProductId);
@@ -190,6 +197,8 @@ public sealed class ContentCreator
         CheckPositive(errors, draft.BasePrice, "Prix de catalogue", strict: true);
         if (draft.ShelfLifeDays is { } life && (life < 1 || Math.Abs(life - Math.Round(life)) > 1e-9))
             errors.Add("Durée de vie : un nombre entier de jours, au moins 1 (ou rien pour un produit qui ne se périme pas).");
+        if (draft.Family is { } family && !Enum.TryParse<ProductFamily>(family, out _))
+            errors.Add($"Famille inconnue « {family} ».");
         if (errors.Count > 0)
             return errors;
 
@@ -201,6 +210,8 @@ public sealed class ContentCreator
             product["shelfLifeDays"] = Number(days);
         if (!draft.Stockable)
             product["stockable"] = false;
+        if (draft.Family is { } productFamily)
+            product["family"] = productFamily;
         _json[ProductsFile].AsArray().Add(product);
 
         Changes.Add($"Produit créé : {draft.Name.Trim()} ({draft.Id})");
@@ -447,6 +458,224 @@ public sealed class ContentCreator
         Changes.Add($"Ajouté à la partie de départ, dans la première commune : {draft.Name.Trim()}");
     }
 
+    // Modifier et supprimer un bâtiment (1er décembre 2026, pour la carte des chaînes) ------------------------------
+
+    // Les salaires et l'encadrement d'un bâtiment qui n'avait pas d'emplois et en reçoit : ceux de l'atelier (proposition).
+    private static readonly (Rank Rank, double Wage, double Ratio)[] DefaultStaff =
+        [(Rank.Workers, 2, 0), (Rank.Intermediate, 4, 0.1), (Rank.Executives, 8, 0.01)];
+
+    /// <summary>Un type de bâtiment tel qu'il est dans les fichiers, sous la forme que <see cref="UpdateBuilding"/> reçoit.</summary>
+    public BuildingEditDraft? CurrentBuilding(string id)
+    {
+        if (BuildingTypes.All(t => t.Id != id))
+            return null;
+        var json = BuildingJson(id);
+        var c = json["construction"] as JsonObject ?? new JsonObject();
+        var recipes = (json["recipes"] as JsonArray ?? (json["production"] is { } single ? new JsonArray(single.DeepClone()) : []))
+            .Select(r => new RecipeDraft(id, r!["productId"]!.GetValue<string>(), r["quantityPerWorker"]!.ToJsonString().ToDouble(),
+                (r["inputs"] as JsonArray ?? []).Select(i => (i!["productId"]!.GetValue<string>(), i["quantity"]!.ToJsonString().ToDouble())).ToList()))
+            .ToList();
+        return new BuildingEditDraft(id, json["name"]!.GetValue<string>(), json["category"]!.GetValue<string>(),
+            json["level"]?.ToJsonString().ToInt() ?? 0, json["tier"]?.ToJsonString().ToInt() ?? 1, json["jobs"]?.ToJsonString().ToInt() ?? 0,
+            json["description"]?.GetValue<string>() ?? "",
+            new ConstructionDraft(c["productId"]?.GetValue<string>(), c["quantity"]?.ToJsonString().ToDouble() ?? 0,
+                (c["otherMaterials"] as JsonArray ?? []).Select(o => (o!["productId"]!.GetValue<string>(), o["quantity"]!.ToJsonString().ToDouble())).ToList(),
+                c["days"]?.ToJsonString().ToInt() ?? 0),
+            recipes);
+    }
+
+    /// <summary>
+    /// Change un type de bâtiment du jeu : nom, catégorie, niveau, liste, emplois, description, construction et
+    /// recettes (remplacées toutes ensemble). Rien ne change en cas d'erreur.
+    /// </summary>
+    public List<string> UpdateBuilding(BuildingEditDraft draft)
+    {
+        var type = BuildingTypes.FirstOrDefault(t => t.Id == draft.Id);
+        if (type is null)
+            return [$"Type de bâtiment inconnu « {draft.Id} »."];
+
+        var errors = new List<string>();
+        if (string.IsNullOrWhiteSpace(draft.Name))
+            errors.Add("Le nom est vide.");
+        if (string.IsNullOrWhiteSpace(draft.Category))
+            errors.Add("La catégorie est vide.");
+        if (draft.Level < 0)
+            errors.Add("Le niveau ne peut pas être négatif.");
+        if (draft.Tier is < 1 or > 3)
+            errors.Add("La liste doit être 1, 2 ou 3.");
+        CheckPositive(errors, draft.Jobs, "Emplois productifs");
+
+        var construction = draft.Construction;
+        if (construction.ProductId is { } main && Products.All(p => p.Id != main))
+            errors.Add($"Matière de construction inconnue « {main} ».");
+        CheckPositive(errors, construction.Quantity, "Quantité de la matière de construction");
+        if (construction.Days < 0)
+            errors.Add("La durée du chantier ne peut pas être négative.");
+        foreach (var (materialId, quantity) in construction.Others)
+        {
+            if (Products.All(p => p.Id != materialId))
+                errors.Add($"Matière de construction inconnue « {materialId} ».");
+            CheckPositive(errors, quantity, $"Quantité de {materialId}", strict: true);
+        }
+
+        var materials = construction.Others.Select(o => o.ProductId).Prepend(construction.ProductId).OfType<string>().ToList();
+        if (materials.Distinct().Count() != materials.Count)
+            errors.Add("La même matière de construction est donnée deux fois.");
+
+        foreach (var recipe in draft.Recipes)
+            errors.AddRange(CheckRecipe(recipe with { TypeId = draft.Id }, null, draft.Jobs));
+        var signatures = draft.Recipes.Select(r => Signature(r.ProductId, r.Materials.Select(m => m.ProductId))).ToList();
+        if (signatures.Distinct().Count() != signatures.Count)
+            errors.Add("Deux recettes font le même produit avec les mêmes matières.");
+        if (errors.Count > 0)
+            return errors;
+
+        var json = BuildingJson(draft.Id);
+        var before = json.ToJsonString();
+        var changed = new List<string>();
+        void Set(string key, JsonNode? value, string label, string[] after)
+        {
+            var old = json[key]?.ToJsonString();
+            if (value is null)
+            {
+                if (json.Remove(key))
+                    changed.Add(label);
+                return;
+            }
+
+            if (old == value.ToJsonString())
+                return;
+            if (json.ContainsKey(key))
+                json[key] = value;
+            else
+                InsertAfter(json, key, value, after);
+            changed.Add(label);
+        }
+
+        Set("name", draft.Name.Trim(), "nom", ["id"]);
+        Set("category", draft.Category.Trim(), "catégorie", ["name"]);
+        Set("level", draft.Level, "niveau", ["category"]);
+        Set("description", draft.Description.Trim(), "description", ["level"]);
+        Set("jobs", draft.Jobs > 0 ? draft.Jobs : null, "emplois", ["description"]);
+        if (draft.Jobs > 0 && json["wages"] is null)
+        {
+            var ratios = new JsonObject();
+            var wages = new JsonObject();
+            foreach (var (rank, wage, ratio) in DefaultStaff)
+            {
+                wages[rank.ToString()] = Number(wage);
+                if (ratio > 0)
+                    ratios[rank.ToString()] = Number(ratio);
+            }
+
+            InsertAfter(json, "staffRatios", ratios, ["jobs"]);
+            InsertAfter(json, "wages", wages, ["staffRatios"]);
+            changed.Add("salaires de l'atelier par défaut (proposition)");
+        }
+
+        // Les recettes remplacent l'ancienne production unique.
+        var recipes = new JsonArray(draft.Recipes.Select(r => (JsonNode)RecipeJson(r)).ToArray());
+        var oldRecipes = json["recipes"]?.ToJsonString() ?? (json["production"] is { } single ? new JsonArray(single.DeepClone()).ToJsonString() : null);
+        if (oldRecipes != (recipes.Count > 0 ? recipes.ToJsonString() : null))
+        {
+            json.Remove("production");
+            json.Remove("recipes");
+            if (recipes.Count > 0)
+                InsertAfter(json, "recipes", recipes, ["mainRank", "wages", "staffRatios", "jobs"]);
+            changed.Add("recettes");
+        }
+
+        var cost = new JsonObject();
+        if (construction.ProductId is { } productId)
+            cost["productId"] = productId;
+        cost["quantity"] = Number(construction.Quantity);
+        if (construction.Others.Count > 0)
+        {
+            var others = new JsonArray();
+            foreach (var (materialId, quantity) in construction.Others)
+                others.Add(new JsonObject { ["productId"] = materialId, ["quantity"] = Number(quantity) });
+            cost["otherMaterials"] = others;
+        }
+
+        cost["days"] = construction.Days;
+        Set("construction", cost, "construction", ["tier"]);
+        Set("tier", draft.Tier, "liste", ["posts"]);
+
+        if (json.ToJsonString() != before)
+            Changes.Add($"Bâtiment modifié : {draft.Name.Trim()} ({draft.Id}) — {string.Join(", ", changed)}");
+        Reload();
+        return errors;
+    }
+
+    /// <summary>
+    /// Les endroits qui nomment un type de bâtiment : les autres fichiers de données (partie de départ, d'exil, Grand
+    /// Œuvre, cartes…) et, si on les donne, les dossiers de code (« "athanor" » dans le moteur).
+    /// </summary>
+    public List<string> UsesOf(string id, IEnumerable<string>? codeFolders = null)
+    {
+        var uses = new List<string>();
+        var files = Directory.GetFiles(_dataDirectory, "*.json", SearchOption.AllDirectories)
+            .Where(f => !Path.GetFileName(f).Equals(BuildingsFile, StringComparison.OrdinalIgnoreCase));
+        foreach (var file in files)
+        {
+            var name = Path.GetRelativePath(_dataDirectory, file);
+            var text = _json.TryGetValue(name, out var node) ? node.ToJsonString() : File.ReadAllText(file);
+            if (!text.Contains(id, StringComparison.Ordinal))
+                continue;
+            var count = Strings(JsonNode.Parse(text)).Count(s => s.Split('|').Contains(id));
+            if (count > 0)
+                uses.Add($"{name} ({count} fois)");
+        }
+
+        foreach (var folder in codeFolders ?? [])
+        {
+            if (!Directory.Exists(folder))
+                continue;
+            foreach (var file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+                    continue;
+                var count = CountOf(File.ReadAllText(file), $"\"{id}\"");
+                if (count > 0)
+                    uses.Add($"code {Path.GetFileName(file)} ({count} fois)");
+            }
+        }
+
+        return uses;
+    }
+
+    private static int CountOf(string text, string part)
+    {
+        var count = 0;
+        for (var i = text.IndexOf(part, StringComparison.Ordinal); i >= 0; i = text.IndexOf(part, i + part.Length, StringComparison.Ordinal))
+            count++;
+        return count;
+    }
+
+    private static IEnumerable<string> Strings(JsonNode? node) => node switch
+    {
+        JsonObject o => o.SelectMany(p => Strings(p.Value)),
+        JsonArray a => a.SelectMany(Strings),
+        JsonValue v when v.TryGetValue<string>(out var s) => [s],
+        _ => [],
+    };
+
+    /// <summary>Retire un type de bâtiment du catalogue, seulement si rien d'autre ne le nomme.</summary>
+    public List<string> RemoveBuilding(string id, IEnumerable<string>? codeFolders = null)
+    {
+        var type = BuildingTypes.FirstOrDefault(t => t.Id == id);
+        if (type is null)
+            return [$"Type de bâtiment inconnu « {id} »."];
+        var uses = UsesOf(id, codeFolders);
+        if (uses.Count > 0)
+            return [$"« {type.Name} » est utilisé ailleurs, il n'est pas supprimé : {string.Join(", ", uses)}."];
+
+        _json[BuildingsFile].AsArray().Remove(BuildingJson(id));
+        Changes.Add($"Type de bâtiment supprimé : {type.Name} ({id})");
+        Reload();
+        return [];
+    }
+
     // Prix ----------------------------------------------------------------------------------------------------------
 
     /// <summary>
@@ -519,4 +748,12 @@ public sealed class ContentCreator
 
         return [];
     }
+}
+
+/// <summary>Un nombre JSON relu, quel que soit son type en mémoire (entier long ou décimal).</summary>
+internal static class JsonNumbers
+{
+    public static double ToDouble(this string json) => double.Parse(json, System.Globalization.CultureInfo.InvariantCulture);
+
+    public static int ToInt(this string json) => (int)Math.Round(json.ToDouble());
 }
