@@ -93,7 +93,7 @@ public class LawEconomyEffectsTests
     {
         var simulation = With("liberte-entreprendre", "liberte-licencier");
 
-        Assert.Equal(2, Building(simulation, "distillerie").Rules.LayoffFactor, precision: 9);
+        Assert.Equal(2, Building(simulation, "tissage").Rules.LayoffFactor, precision: 9);
         Assert.Equal(1, Building(simulation, "ferme").Rules.LayoffFactor);
     }
 
@@ -103,7 +103,7 @@ public class LawEconomyEffectsTests
         var simulation = With("liberte-entreprendre", "economie-cooperative");
 
         Assert.Equal(0, Building(simulation, "ferme").Rules.CompanyTaxFactor);
-        Assert.Equal(1, Building(simulation, "distillerie").Rules.CompanyTaxFactor);
+        Assert.Equal(1, Building(simulation, "tissage").Rules.CompanyTaxFactor);
     }
 
     [Fact]

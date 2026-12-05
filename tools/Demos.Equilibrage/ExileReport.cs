@@ -46,6 +46,10 @@ public static class ExileReport
             Console.WriteLine($"           faim faute d'argent {Shortfall(r => r.MoneyShortfall):P0}, faute de pain {Shortfall(r => r.SupplyShortage):P0} ; "
                 + $"outils boulangerie {world.ToolEffectOf(world.Structures["boulangerie"]):P0}, ferme {world.ToolEffectOf(world.Structures["ferme"]):P0}, emplois boulangerie {world.Classes.Sum(c => c.MembersWorkingIn("boulangerie")):N0} ; "
                 + $"richesse des habitants {world.Classes.Sum(c => c.Wealth):N0}, caisse de la commune {world.CommuneFundOf(commune).Balance:N0}");
+            // Les postes ouverts et la part des salaires payés sur 30 jours, bâtiment par bâtiment (pour comprendre les licenciements).
+            Console.WriteLine("           postes (ouverts/capacité, salaires payés) : " + string.Join(" · ", world.Structures.Values
+                .Where(s => s.Kind == Demos.Domain.Politics.StructureKind.Building && s.JobCapacity > 0)
+                .Select(s => $"{s.Id} {s.Jobs}/{s.JobCapacity} {world.Wages.PaidShare(s.Id) ?? 1:P0}")));
         }
     }
 }

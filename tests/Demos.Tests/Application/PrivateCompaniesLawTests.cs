@@ -26,11 +26,11 @@ public class PrivateCompaniesLawTests
         var free = With("liberte-entreprendre");
         var simulation = With();
 
-        Assert.Equal(Ownership.Private, free.World.Structures["distillerie"].Ownership);
-        Assert.Equal(Ownership.Public, simulation.World.Structures["distillerie"].Ownership);
-        Assert.Null(simulation.World.Structures["distillerie"].OwnerClassId);
+        Assert.Equal(Ownership.Private, free.World.Structures["tissage"].Ownership);
+        Assert.Equal(Ownership.Public, simulation.World.Structures["tissage"].Ownership);
+        Assert.Null(simulation.World.Structures["tissage"].OwnerClassId);
         // Expropriée : la caisse de l'entreprise va à la commune, pas aux cadres.
-        Assert.Equal(0, simulation.World.CompanyFundOf("distillerie").Balance);
+        Assert.Equal(0, simulation.World.CompanyFundOf("tissage").Balance);
         Assert.True(simulation.World.CommuneFundBalanceOf("commune-1") > free.World.CommuneFundBalanceOf("commune-1"));
         Assert.Equal(free.World.ClassesById["cadres"].Wealth, simulation.World.ClassesById["cadres"].Wealth, precision: 6);
         // Les SCOP ne sont pas des entreprises privées.
@@ -48,11 +48,11 @@ public class PrivateCompaniesLawTests
         var draftId = simulation.DraftRepeal(simulation.World.Laws.Single().Id)!;
         Assert.Equal(LawVoteOutcome.Voted, simulation.TryVote(draftId));
         AdvanceDays(simulation, 30);
-        Assert.Equal(Ownership.Private, simulation.World.Structures["distillerie"].Ownership);
+        Assert.Equal(Ownership.Private, simulation.World.Structures["tissage"].Ownership);
         simulation.AdvanceDay();
 
-        Assert.Equal(Ownership.Public, simulation.World.Structures["distillerie"].Ownership);
-        Assert.Contains(taken!, b => b.Id == "distillerie");
+        Assert.Equal(Ownership.Public, simulation.World.Structures["tissage"].Ownership);
+        Assert.Contains(taken!, b => b.Id == "tissage");
     }
 
     [Fact]

@@ -13,6 +13,7 @@ namespace Demos.Application;
 /// <param name="Carts">Les charrettes de la première commune au départ.</param>
 /// <param name="ToolShare">La part du stock d'outils visé que reçoit chaque bâtiment (1 : au complet).</param>
 /// <param name="PossessionShare">La part de la possession visée (vêtements, meubles) que reçoit chaque groupe (1 : au complet).</param>
+/// <param name="StartingCommuneFund">L'argent de la caisse de la première commune au départ (décidé le 30 novembre 2026 : trois mois de salaires au départ d'exil).</param>
 public sealed record ScenarioDefinition(
     double StartingTreasury,
     string? HeatingFuel,
@@ -23,7 +24,8 @@ public sealed record ScenarioDefinition(
     IReadOnlyList<ScenarioProvision>? Provisions = null,
     int Carts = 0,
     double ToolShare = 1,
-    double PossessionShare = 1);
+    double PossessionShare = 1,
+    double StartingCommuneFund = 0);
 
 /// <summary>Des vivres de départ : un produit, en jours de nourriture de tout le peuple, mis en vente par l'État de la commune.</summary>
 public sealed record ScenarioProvision(string Product, double Days);

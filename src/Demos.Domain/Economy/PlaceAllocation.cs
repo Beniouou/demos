@@ -30,7 +30,8 @@ public static class PlaceAllocation
         Func<Structure, double>? valuePerPlaceOf = null,
         Func<Structure, Treasury>? companyFundOf = null,
         Func<SocialClass, double>? placesPerMemberOf = null,
-        Func<SocialClass, bool>? priorityOf = null)
+        Func<SocialClass, bool>? priorityOf = null,
+        Func<Structure, Treasury>? publicFundOf = null)
     {
         admits ??= _ => true;
         placesPerMemberOf ??= _ => 1;
@@ -78,7 +79,7 @@ public static class PlaceAllocation
                     var paid = fee * paidShare;
                     socialClass.Wealth -= paid;
                     foreach (var provider in providers)
-                        PayOwner(provider, paid * placesOf(provider) * dailyFeeOf(provider) / totalFees, classes, treasury, companyFundOf);
+                        PayOwner(provider, paid * placesOf(provider) * dailyFeeOf(provider) / totalFees, classes, treasury, companyFundOf, publicFundOf);
                 }
             }
         }
@@ -87,13 +88,15 @@ public static class PlaceAllocation
     }
 
     private static void PayOwner(
-        Structure provider, double amount, IReadOnlyList<SocialClass> classes, Treasury treasury, Func<Structure, Treasury>? companyFundOf)
+        Structure provider, double amount, IReadOnlyList<SocialClass> classes, Treasury treasury, Func<Structure, Treasury>? companyFundOf,
+        Func<Structure, Treasury>? publicFundOf = null)
     {
         if (amount <= 0)
             return;
 
+        // Un bâtiment public paie sa caisse publique : celle de sa commune pour un logement (décidé le 29 novembre 2026), sinon le trésor.
         if (provider.Ownership == Ownership.Public)
-            treasury.Deposit(amount);
+            (publicFundOf?.Invoke(provider) ?? treasury).Deposit(amount);
         else if (companyFundOf is not null)
             companyFundOf(provider).Deposit(amount);
         else if (classes.FirstOrDefault(c => c.Id == provider.OwnerClassId) is { } owner)

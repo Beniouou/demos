@@ -936,7 +936,9 @@ public sealed partial class Simulation(World world, GameClock clock)
             World.ClassesById, World.ToolStockOf);
         // Les charrettes s'usent ; l'État de chaque commune achète ce qui manque au nombre voulu.
         Carts.RunDaily(World.Communes, World.Products, World.WantedCartsOf, World.CartStockOf, World.MarketOf, World.Treasury, World.CommuneFundOf);
-        Housing.RunDaily(World.Structures, World.Classes, World.Treasury, World.CompanyFundOf, World.EnergyEffectOf, laws.HasHousingPriority);
+        // Les loyers des logements publics vont à la caisse de leur commune (décidé le 29 novembre 2026).
+        Housing.RunDaily(World.Structures, World.Classes, World.Treasury, World.CompanyFundOf, World.EnergyEffectOf, laws.HasHousingPriority,
+            building => World.CommuneOf(building) is { } commune ? World.CommuneFundOf(commune) : World.Treasury);
         Education.RunDaily(World.Structures, World.Classes, World.Treasury, World.CompanyFundOf, World.EnergyEffectOf);
 
         foreach (var communeId in communeIds)
@@ -983,6 +985,9 @@ public sealed partial class Simulation(World world, GameClock clock)
         Companies.PayDividends(World.Structures, World.ClassesById, World.CompanyFundOf, World.PriceOf, b => fundsAtDayStart.GetValueOrDefault(b.Id));
         Taxation.CollectDaily(World.Classes, World.StateTaxRate, World.CommuneTaxRateOf, World.Treasury, World.CommuneFundOf, laws.TaxFactorOf,
             World.StateCollectionIn, World.CommuneCollectionIn);
+        // L'allocation chômage (décidé le 29 novembre 2026) : une commune paie sur sa caisse, l'État et une préfecture sur le trésor.
+        UnemploymentBenefit.PayDaily(World.Classes, laws.UnemploymentBenefitOf,
+            payerId => World.Structures.TryGetValue(payerId, out var payer) && payer.IsCommune ? World.CommuneFundOf(payerId) : World.Treasury);
         World.Legitimacy.Ledger.BeginDay(Clock.Today);
         LawEffects.ApplyDaily(World.Classes, laws, World.Legitimacy);
         Storage.ApplyDaily(communeIds, World.Structures, World.Products, World.MarketOf);

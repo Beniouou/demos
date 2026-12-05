@@ -81,9 +81,9 @@ public class MoveBuildingTests
         var housing = world.Structures.Values.First(s => s.TypeId == "logements");
         Assert.Contains("extraction", simulation.MoveProblem(housing.Id));
 
-        // La mine du départ préréglé est une SCOP : ses coopérateurs la gèrent.
-        Assert.Equal(Demos.Domain.Politics.Ownership.Cooperative, world.Structures["mine"].Ownership);
-        Assert.Contains("publics", simulation.MoveProblem("mine"));
+        // La carrière du départ préréglé est une SCOP : ses coopérateurs la gèrent (la mine de charbon est à l'État depuis le 30 novembre 2026).
+        Assert.Equal(Demos.Domain.Politics.Ownership.Cooperative, world.Structures["carriere"].Ownership);
+        Assert.Contains("publics", simulation.MoveProblem("carriere"));
 
         // Un déménagement à la fois.
         Assert.True(simulation.MoveBuilding("camp-forestier", NearbySite(simulation, "camp-forestier")).Started);

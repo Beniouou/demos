@@ -72,6 +72,7 @@
   "roadGridCell": 0.8,
   "pollutedThreshold": 0.3,
   "foundingGrantDays": 60,
+  "budgetGrantPerResident": 55,
   "baseCampLegitimacyCost": 20,
   "foundingMaterials": 1000,
   "layoffUnsoldDays": 30,

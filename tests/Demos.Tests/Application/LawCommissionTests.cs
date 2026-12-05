@@ -24,7 +24,7 @@ public class LawCommissionTests
     {
         var world = WithoutLaws().World;
 
-        Assert.Equal(14, world.LawCatalogue.Templates.Count);
+        Assert.Equal(15, world.LawCatalogue.Templates.Count);
         foreach (var template in world.LawCatalogue.Templates)
         {
             Assert.Null(world.LawCatalogue.ProblemWith(template.ToLaw("essai")));
@@ -55,7 +55,7 @@ public class LawCommissionTests
         var chosen = PrototypeScenario.Create(GameData.Content(),
             new StartingLaws(StartingLawsMode.Chosen, [new ScenarioLaw("impot-progressif"), new ScenarioLaw("plafond-loyers")]));
 
-        Assert.Equal(["liberte-entreprendre", "economie-cooperative", "salaire-minimum-ouvrier", "quotas-extraction", "loi-extension"],
+        Assert.Equal(["liberte-entreprendre", "economie-cooperative", "salaire-minimum-ouvrier", "allocation-chomage-commune", "quotas-extraction", "loi-extension"],
             preset.World.Laws.Select(l => l.TemplateId));
         Assert.Empty(none.World.Laws);
         Assert.Equal(["impot-progressif", "plafond-loyers"], chosen.World.Laws.Select(l => l.TemplateId));

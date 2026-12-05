@@ -20,6 +20,7 @@ public static class Bricks
     public const string SupplierChoice = "choix-fournisseurs";
     public const string Extension = "extension";
     public const string Clearing = "defrichement";
+    public const string UnemploymentBenefit = "allocation-chomage";
 }
 
 /// <summary>
@@ -170,6 +171,37 @@ public sealed class LawBook(
             subject => subject.Kind == SubjectKind.Rank && subject.Values.Contains(socialClass.Rank.ToString())) >= 0.5;
 
     /// <summary>Impôt d'une classe, par rapport au taux de base : 1 + le modificateur des lois de sa commune pour son rang.</summary>
+    /// <summary>
+    /// L'allocation chômage d'un groupe (décidé le 29 novembre 2026) : le montant par chômeur et par jour, et l'entité dont la
+    /// loi fixe ce montant (le niveau le plus bas qui légifère, sauf brique verrouillée plus haut), qui la paie. (0, null) sans loi.
+    /// </summary>
+    public (double Amount, string? PayerId) UnemploymentBenefitOf(SocialClass socialClass)
+    {
+        var place = socialClass.CommuneId ?? Structures.Values.FirstOrDefault(s => s.IsNational)?.Id;
+        if (place is null || Catalogue.BrickOf(Bricks.UnemploymentBenefit) is not { } brick)
+            return (0, null);
+
+        bool ForClass(LawSubject subject) => subject.Kind switch
+        {
+            SubjectKind.Everyone => true,
+            SubjectKind.Rank => subject.Values.Contains(socialClass.Rank.ToString()),
+            _ => false,
+        };
+        string? payer = null;
+        foreach (var level in ChainOf(place))
+        {
+            var settings = Laws.Where(law => law.StructureId == level).SelectMany(law => law.Bricks)
+                .Where(s => s.Brick == brick.Id && ForClass(s.Subject)).ToList();
+            if (settings.Count == 0)
+                continue;
+            payer = level;
+            if (settings.Any(s => s.Locked))
+                break;
+        }
+
+        return payer is null ? (0, null) : (Math.Max(0, LegislatedValue(Bricks.UnemploymentBenefit, place, ForClass) ?? 0), payer);
+    }
+
     public double TaxFactorOf(SocialClass socialClass)
     {
         var place = socialClass.CommuneId ?? Structures.Values.FirstOrDefault(s => s.IsNational)?.Id;

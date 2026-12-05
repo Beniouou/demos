@@ -26,6 +26,8 @@ public class SupplySettingsSimulationTests
 
         Assert.Null(simulation.SetSupplySettings(camp.Id, new SupplySettings(ReserveDays: 99)));
         Assert.Equal(SupplySettings.MaxReserveDays, simulation.World.SupplySettingsOf(camp.Id).ReserveDays);
+        // Du bois de l'État en stock, que le chauffage et les ateliers ne prennent pas tout le premier jour.
+        simulation.World.MarketOf(PrototypeScenario.FirstCommuneId).Offer("bois", 2_000, state);
         simulation.AdvanceDay();
         var market = simulation.World.MarketOf(PrototypeScenario.FirstCommuneId);
         Assert.True(market.HeldOf("bois", state) > 0);

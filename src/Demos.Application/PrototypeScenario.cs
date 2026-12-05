@@ -74,6 +74,9 @@ public static class PrototypeScenario
         // Trésor de départ gonflé à la main, en attendant de régler les recettes de l'État : il permet de payer la
         // dotation d'une première nouvelle commune.
         world.Treasury.Deposit(scenario.StartingTreasury);
+        // La caisse de la première commune au départ (décidé le 30 novembre 2026).
+        if (scenario.StartingCommuneFund > 0 && scenario.Communes.FirstOrDefault() is { } first)
+            world.CommuneFundOf(first.Id).Deposit(scenario.StartingCommuneFund);
 
         // Chaque bâtiment commence avec sa réserve de chauffage pleine (120 jours de chauffage normal) : la partie
         // commence le 1er janvier, en plein hiver.

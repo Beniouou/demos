@@ -1,15 +1,16 @@
 {
   "startingTreasury": 5000,
+  "startingCommuneFund": 60000,
   "heatingFuel": "bois",
   "communes": [
     { "id": "commune-1", "name": "Camp des exilés" }
   ],
   "buildings": [
-    { "id": "camp-de-base-1", "type": "camp-de-base", "commune": "commune-1" },
+    { "id": "camp-de-base-1", "type": "camp-de-base", "commune": "commune-1", "jobs": 50 },
     { "id": "puits", "type": "puits", "commune": "commune-1" },
-    { "id": "ferme", "type": "ferme", "commune": "commune-1", "product": "ble", "jobs": 300 },
-    { "id": "moulin", "type": "atelier", "commune": "commune-1", "product": "farine", "jobs": 40 },
-    { "id": "boulangerie", "type": "atelier", "commune": "commune-1", "product": "pain", "jobs": 40 },
+    { "id": "ferme", "type": "ferme", "commune": "commune-1", "product": "ble", "jobs": 120 },
+    { "id": "moulin", "type": "atelier", "commune": "commune-1", "product": "farine", "jobs": 48 },
+    { "id": "boulangerie", "type": "atelier", "commune": "commune-1", "product": "pain", "jobs": 48 },
     { "id": "camp-forestier", "type": "camp-forestier", "commune": "commune-1", "jobs": 100 },
     { "id": "grenier", "type": "grenier", "commune": "commune-1" },
     { "id": "abris", "type": "logement-fortune", "commune": "commune-1", "housingPlaces": 700 }

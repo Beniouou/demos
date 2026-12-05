@@ -20,12 +20,14 @@ public static class Housing
         Treasury treasury,
         Func<Structure, Treasury>? companyFundOf = null,
         Func<Structure, double>? energyShareOf = null,
-        Func<SocialClass, bool>? hasPriority = null)
+        Func<SocialClass, bool>? hasPriority = null,
+        Func<Structure, Treasury>? publicFundOf = null)
     {
         // Un logement mal chauffé ou sans eau n'offre qu'une partie de ses places.
         var housed = PlaceAllocation.Allocate(
             structures, classes, treasury, s => s.HousingPlaces * (energyShareOf?.Invoke(s) ?? 1), s => s.RentDue,
-            companyFundOf: companyFundOf, placesPerMemberOf: c => PlacesPerPerson(c.Rank), priorityOf: hasPriority);
+            companyFundOf: companyFundOf, placesPerMemberOf: c => PlacesPerPerson(c.Rank), priorityOf: hasPriority,
+            publicFundOf: publicFundOf);
 
         foreach (var (socialClass, served) in housed)
         {
