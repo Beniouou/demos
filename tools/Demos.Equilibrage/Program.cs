@@ -181,9 +181,9 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
     [
         "Marge", "Encadrement", "Direction", "MultOuvriers", "MultPI", "MultCadres", "Chauffage", "Eau", "Hiver", "Printemps",
         "Ete", "Automne", "SansEnergie", "ReserveCombustible", "ReserveEntreprise", "ReserveDepart", "EpargneReserve", "ImpotEtat", "ImpotCommune", "Transport",
-        "TransportDistance", "TransportMin", "TransportMax", "PollutionLoin", "PollutionDistance", "ExtractionDistance", "RessortCommune", "CommuneEcart", "RessortPrefecture", "RouteSeuilSentier", "RouteSeuilChemin", "RouteSeuilRoute", "RouteCoutSentier", "RouteCoutChemin",
-        "RouteCoutRoute", "RouteEntretienSentier", "RouteEntretienChemin", "RouteEntretienRoute", "RouteMontee", "RouteBaisseChemin", "RouteBaisseRoute",
-        "TransportVitesseSentier", "TransportVitesseChemin", "TransportVitesseRoute", "CapaciteEnvoiNiveau1", "CapaciteEnvoiNiveau2",
+        "TransportDistance", "TransportMin", "TransportMax", "PollutionLoin", "PollutionDistance", "ExtractionDistance", "RessortCommune", "CommuneEcart", "RessortPrefecture", "RouteSeuilSentier", "RouteMateriauParKm", "RouteJours",
+        "RouteEntretienRoute", "RouteMontee", "RouteBaisseRoute",
+        "TransportVitesseSentier", "TransportVitesseRoute", "CapaciteEnvoiNiveau1", "CapaciteEnvoiNiveau2",
         "CapaciteCharrette", "TailleMinimum", "TailleMateriauxMinimum", "DeplacementMateriaux", "DeplacementJours", "JoursStockBatiment", "ZoneRayon", "ZoneDensiteFertile", "ZoneDensiteForet",
         "ZoneDensiteGisement", "OutilsParEmploi", "OutilsPenalite", "PossessionRattrapage", "PossessionHabillerOuvriers", "PossessionHabillerPI",
         "PossessionHabillerCadres", "PossessionMeublerOuvriers", "PossessionMeublerPI", "PossessionMeublerCadres",
@@ -422,24 +422,20 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
             ("RessortPrefecture", "Ressort d'une préfecture : rayon autour du chef-lieu (km)", balance.PrefectureJurisdictionRadius,
                 "S'ajoute aux ressorts des communes de la préfecture."),
             ("RouteSeuilSentier", "Routes : trafic d'un mois pour un sentier", balance.RoadTrailTraffic,
-                "Produits échangés en un mois entre deux communes (dans les deux sens). Le trafic crée les routes, un niveau par mois au plus."),
-            ("RouteSeuilChemin", "Routes : trafic d'un mois pour un chemin", balance.RoadPathTraffic, ""),
-            ("RouteSeuilRoute", "Routes : trafic d'un mois pour une route", balance.RoadRoadTraffic, ""),
-            ("RouteCoutSentier", "Routes : construction d'un sentier (par km)", balance.RoadTrailCost,
-                "Payée par la plus petite structure qui contient les deux lieux (commune, préfecture, sinon l'État)."),
-            ("RouteCoutChemin", "Routes : d'un sentier à un chemin (par km)", balance.RoadPathCost, ""),
-            ("RouteCoutRoute", "Routes : d'un chemin à une route (par km)", balance.RoadRoadCost, ""),
-            ("RouteEntretienSentier", "Routes : entretien d'un sentier (par km et par an)", balance.RoadTrailUpkeep,
-                "Impayé, la liaison descend d'un niveau."),
-            ("RouteEntretienChemin", "Routes : entretien d'un chemin (par km et par an)", balance.RoadPathUpkeep, ""),
-            ("RouteEntretienRoute", "Routes : entretien d'une route (par km et par an)", balance.RoadRoadUpkeep, ""),
+                "Produits échangés en un mois entre deux lieux (dans les deux sens). Le trafic crée les sentiers, gratuits et sans entretien ; le joueur en fait des routes."),
+            (Layout.RoadMaterialKey, "Routes : matériau d'un chantier de route", balance.RoadMaterial,
+                "Pris comme pour un bâtiment dans la commune qui fait le chantier ; les achats sont payés par la structure qui paie la route."),
+            ("RouteMateriauParKm", "Routes : matériau d'un chantier de route (par km)", balance.RoadMaterialPerKm,
+                "Par km de longueur comptée avec la montée."),
+            ("RouteJours", "Routes : durée d'un chantier de route (jours)", balance.RoadDays,
+                "Plus le trajet des matériaux venus d'une autre commune ; la liaison reste un sentier pendant le chantier."),
+            ("RouteEntretienRoute", "Routes : entretien d'une route (par km et par an)", balance.RoadRoadUpkeep,
+                "Payé par la plus petite structure qui contient les deux lieux (commune, préfecture, sinon l'État) ; impayé, la route redevient un sentier."),
             ("RouteMontee", "Routes : km comptés par mètre de montée", balance.RoadClimbLength,
-                "Construction et entretien suivent la longueur plus la montée × ce chiffre."),
-            ("RouteBaisseChemin", "Routes : perte de transport retirée sur un chemin", balance.RoadPathLossCut, ""),
+                "Chantier et entretien suivent la longueur plus la montée × ce chiffre."),
             ("RouteBaisseRoute", "Routes : perte de transport retirée sur une route", balance.RoadRoadLossCut, ""),
             ("TransportVitesseSentier", "Transport : km par jour sans liaison ou sur un sentier", balance.TransportSpeedTrail,
                 "Durée d'un trajet entre communes : distance ÷ vitesse, arrondie au jour supérieur, au moins 1 jour."),
-            ("TransportVitesseChemin", "Transport : km par jour sur un chemin", balance.TransportSpeedPath, ""),
             ("TransportVitesseRoute", "Transport : km par jour sur une route", balance.TransportSpeedRoad, ""),
             ("CapaciteEnvoiNiveau1", "Transport : capacité d'envoi par jour (grenier, entrepôt, silo)", balance.ShippingCapacityLevel1,
                 "Unités envoyées par jour vers les autres communes, par bâtiment logistique de niveau 1."),
@@ -565,6 +561,8 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
             sheet.Cell(row, 1).Value = label;
             if (key == "FacteurMoyen")
                 sheet.Cell(row, 2).FormulaA1 = $"AVERAGE({C("Hiver")},{C("Printemps")},{C("Ete")},{C("Automne")})";
+            else if (key == Layout.RoadMaterialKey)
+                Choice(sheet.Cell(row, 2), (string)value, _productList);
             else if (AppliedConstants.Contains(key))
                 Input(sheet.Cell(row, 2), Convert.ToDouble(value));
             else

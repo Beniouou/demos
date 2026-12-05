@@ -6,13 +6,15 @@ using Demos.Domain.Politics;
 
 namespace Demos.Domain.Map;
 
-/// <summary>Le niveau d'une liaison : rien, un sentier, un chemin, une route.</summary>
+/// <summary>
+/// Le niveau d'une liaison (décidé le 5 décembre 2026) : rien, un sentier (créé par le trafic), une route (construite par
+/// le joueur). L'autoroute et la voie ferrée viendront plus tard, au niveau 3.
+/// </summary>
 public enum RoadLevel
 {
     None = 0,
     Trail = 1,
-    Path = 2,
-    Road = 3,
+    Road = 2,
 }
 
 /// <summary>
@@ -44,7 +46,7 @@ public sealed class RoadNetwork
             _links[RoadLink.Key(link.A, link.B)] = link;
     }
 
-    /// <summary>La part de la perte de transport qui reste entre deux lieux : 1 sans chemin ni route.</summary>
+    /// <summary>La part de la perte de transport qui reste entre deux lieux : 1 sans route.</summary>
     public double LossFactor(string a, string b) => Roads.LossFactor(LevelBetween(a, b), Balance.Current);
 }
 
@@ -79,70 +81,66 @@ public sealed class RoadTraffic
 public sealed record RoadChange(RoadLink Link, RoadLevel Before, double Cost, string Reason);
 
 /// <summary>
-/// Les routes (règle décidée le 10 novembre 2026) :
-/// - le trafic les crée : quand deux lieux échangent assez en un mois, un sentier apparaît, puis il devient un chemin,
-///   puis une route (un niveau par mois au plus) ;
+/// Un chantier de route lancé par le joueur sur un sentier (décidé le 5 décembre 2026) : la liaison reste un sentier tant
+/// qu'il reste des jours de chantier, puis devient une route. Le payeur est la structure qui paiera son entretien.
+/// </summary>
+public sealed record RoadWork(string A, string B, int DaysLeft, string PayerId);
+
+/// <summary>
+/// Les routes (règle décidée le 10 novembre 2026, revue le 5 décembre 2026) :
+/// - le trafic crée les sentiers : quand deux lieux échangent assez en un mois, un sentier apparaît ; il ne coûte rien et
+///   n'a pas d'entretien ;
+/// - le joueur fait d'un sentier une route : un chantier de matériaux par km de longueur (comptée avec la montée), d'une
+///   durée réglée ; l'autoroute et la voie ferrée viendront plus tard ;
 /// - le tracé suit le chemin le moins cher sur la carte d'altitude (<see cref="RoadPlanner"/>) ;
-/// - un chemin retire une part de la perte de transport, une route une plus grande part ;
-/// - la construction coûte selon la longueur et la montée, et l'entretien chaque année ; c'est la plus petite structure
-///   qui contient les deux lieux qui paie (la commune, la préfecture, sinon l'État). Sans l'argent, rien n'est construit ;
-///   un entretien impayé fait descendre la liaison d'un niveau (validé le 11 novembre 2026).
-/// Les chiffres sont des réglages (<see cref="BalanceSettings"/>), validés le 11 novembre 2026.
+/// - une route retire une part de la perte de transport et va plus vite qu'un sentier ;
+/// - l'entretien d'une route se paie chaque année ; c'est la plus petite structure qui contient les deux lieux qui paie
+///   (la commune, la préfecture, sinon l'État). Impayé, la route redevient un sentier.
+/// Les chiffres sont des réglages (<see cref="BalanceSettings"/>).
 /// </summary>
 public static class Roads
 {
     /// <summary>
     /// Durée d'un trajet entre deux communes, en jours (décidé le 20 novembre 2026) : la distance divisée par la vitesse
-    /// de la liaison (sans liaison ou sentier, chemin, route), arrondie au jour supérieur, au moins 1 jour.
+    /// de la liaison (sans liaison ou sentier, route), arrondie au jour supérieur, au moins 1 jour.
     /// </summary>
     public static int TravelDays(RoadLevel level, double km, BalanceSettings settings)
     {
-        var speed = level switch
-        {
-            RoadLevel.Path => settings.TransportSpeedPath,
-            RoadLevel.Road => settings.TransportSpeedRoad,
-            _ => settings.TransportSpeedTrail,
-        };
+        var speed = level == RoadLevel.Road ? settings.TransportSpeedRoad : settings.TransportSpeedTrail;
         return speed <= 0 ? 1 : Math.Max(1, (int)Math.Ceiling(km / speed - 1e-9));
     }
 
-    public static double LossFactor(RoadLevel level, BalanceSettings settings) => level switch
-    {
-        RoadLevel.Path => 1 - settings.RoadPathLossCut,
-        RoadLevel.Road => 1 - settings.RoadRoadLossCut,
-        _ => 1,
-    };
+    public static double LossFactor(RoadLevel level, BalanceSettings settings) =>
+        level == RoadLevel.Road ? 1 - settings.RoadRoadLossCut : 1;
 
-    /// <summary>Le niveau que mérite un trafic d'un mois (sans compter la montée d'un niveau par mois).</summary>
+    /// <summary>Le niveau que crée un trafic d'un mois : un sentier au plus (la route, c'est le joueur qui la construit).</summary>
     public static RoadLevel LevelFor(double monthlyTraffic, BalanceSettings settings) =>
-        monthlyTraffic >= settings.RoadRoadTraffic ? RoadLevel.Road
-        : monthlyTraffic >= settings.RoadPathTraffic ? RoadLevel.Path
-        : monthlyTraffic >= settings.RoadTrailTraffic ? RoadLevel.Trail
-        : RoadLevel.None;
+        monthlyTraffic >= settings.RoadTrailTraffic ? RoadLevel.Trail : RoadLevel.None;
 
-    /// <summary>La longueur comptée pour le coût et l'entretien : la longueur plus la montée.</summary>
+    /// <summary>La longueur comptée pour le chantier et l'entretien : la longueur plus la montée.</summary>
     public static double CostLength(double length, double climb, BalanceSettings settings) =>
         length + climb * settings.RoadClimbLength;
 
-    /// <summary>Le coût pour monter une liaison à ce niveau (depuis le niveau juste en dessous).</summary>
-    public static double BuildCost(RoadLevel level, double length, double climb, BalanceSettings settings) =>
-        CostLength(length, climb, settings) * level switch
-        {
-            RoadLevel.Trail => settings.RoadTrailCost,
-            RoadLevel.Path => settings.RoadPathCost,
-            RoadLevel.Road => settings.RoadRoadCost,
-            _ => 0,
-        };
+    /// <summary>Les matériaux du chantier qui fait de ce sentier une route.</summary>
+    public static MaterialCost RoadMaterials(RoadLink link, BalanceSettings settings) =>
+        new(settings.RoadMaterial, CostLength(link.Length, link.Climb, settings) * settings.RoadMaterialPerKm);
 
-    /// <summary>L'entretien d'une liaison pour une année.</summary>
+    /// <summary>La durée du chantier d'une route, en jours (sans le trajet des matériaux venus d'ailleurs).</summary>
+    public static int RoadDays(BalanceSettings settings) => Math.Max(1, (int)Math.Round(settings.RoadDays));
+
+    /// <summary>L'entretien d'une liaison pour une année : seule une route en a un.</summary>
     public static double Upkeep(RoadLink link, BalanceSettings settings) =>
-        CostLength(link.Length, link.Climb, settings) * link.Level switch
-        {
-            RoadLevel.Trail => settings.RoadTrailUpkeep,
-            RoadLevel.Path => settings.RoadPathUpkeep,
-            RoadLevel.Road => settings.RoadRoadUpkeep,
-            _ => 0,
-        };
+        link.Level == RoadLevel.Road ? CostLength(link.Length, link.Climb, settings) * settings.RoadRoadUpkeep : 0;
+
+    /// <summary>
+    /// Pourquoi le joueur ne peut pas faire de cette liaison une route, ou null s'il le peut : il faut un sentier, sans
+    /// chantier en cours.
+    /// </summary>
+    public static string? UpgradeProblem(RoadLink? link, IEnumerable<RoadWork> works) =>
+        link is null ? "il n'y a pas de sentier entre ces deux lieux"
+        : link.Level == RoadLevel.Road ? "c'est déjà une route"
+        : works.Any(w => RoadLink.Key(w.A, w.B) == RoadLink.Key(link.A, link.B)) ? "une route y est déjà en chantier"
+        : null;
 
     /// <summary>
     /// La plus petite structure qui contient les deux lieux : le premier de <paramref name="a"/> et de ses parents qui est
@@ -162,9 +160,8 @@ public static class Roads
     }
 
     /// <summary>
-    /// Le bilan d'un mois : chaque paire de lieux dont le trafic du mois mérite un niveau de plus monte d'un niveau, si
-    /// le tracé est possible et si la structure qui paie a l'argent. Les paires au plus fort trafic passent d'abord (leur
-    /// tracé sert ensuite aux autres).
+    /// Le bilan d'un mois : chaque paire de lieux sans liaison dont le trafic du mois suffit reçoit un sentier, gratuit,
+    /// si le tracé est possible. Les paires au plus fort trafic passent d'abord (leur tracé sert ensuite aux autres).
     /// </summary>
     public static IReadOnlyList<RoadChange> RunMonthly(
         RoadNetwork network,
@@ -172,44 +169,30 @@ public static class Roads
         Func<string, Point2D?> positionOf,
         RoadPlanner planner,
         Func<string, string, string?> payerOf,
-        Func<string, Treasury> fundOf,
         BalanceSettings settings)
     {
         var changes = new List<RoadChange>();
         foreach (var ((a, b), traffic) in monthlyTraffic.OrderByDescending(t => t.Value).ThenBy(t => t.Key.Item1).ThenBy(t => t.Key.Item2))
         {
-            var current = network.Between(a, b);
-            var before = current?.Level ?? RoadLevel.None;
-            if (LevelFor(traffic, settings) <= before || before == RoadLevel.Road)
+            if (network.Between(a, b) is not null || LevelFor(traffic, settings) == RoadLevel.None)
                 continue;
-            if (payerOf(a, b) is not { } payerId)
+            if (payerOf(a, b) is not { } payerId
+                || positionOf(a) is not { } from || positionOf(b) is not { } to
+                || planner.Plan(from, to, network.Links.Select(l => l.Route)) is not { } plan)
                 continue;
 
-            var link = current;
-            if (link is null)
-            {
-                if (positionOf(a) is not { } from || positionOf(b) is not { } to
-                    || planner.Plan(from, to, network.Links.Select(l => l.Route)) is not { } plan)
-                    continue;
-                link = new RoadLink(RoadLink.Key(a, b).Item1, RoadLink.Key(a, b).Item2, RoadLevel.None, plan.Route, plan.Length, plan.Climb, payerId);
-            }
-
-            var next = before + 1;
-            var cost = BuildCost(next, link.Length, link.Climb, settings);
-            if (!fundOf(payerId).TrySpend(cost))
-                continue;
-            var built = link with { Level = next, PayerId = payerId };
-            network.Set(built);
-            changes.Add(new RoadChange(built, before, cost, "trafic"));
+            var trail = new RoadLink(RoadLink.Key(a, b).Item1, RoadLink.Key(a, b).Item2, RoadLevel.Trail, plan.Route, plan.Length, plan.Climb, payerId);
+            network.Set(trail);
+            changes.Add(new RoadChange(trail, RoadLevel.None, 0, "trafic"));
         }
         return changes;
     }
 
-    /// <summary>L'entretien d'une année : chaque liaison le paie, sinon elle descend d'un niveau.</summary>
+    /// <summary>L'entretien d'une année : chaque route le paie, sinon elle redevient un sentier. Un sentier n'en a pas.</summary>
     public static IReadOnlyList<RoadChange> RunYearly(RoadNetwork network, Func<string, Treasury> fundOf, BalanceSettings settings)
     {
         var changes = new List<RoadChange>();
-        foreach (var link in network.Links.OrderBy(l => l.A).ThenBy(l => l.B).ToList())
+        foreach (var link in network.Links.Where(l => l.Level == RoadLevel.Road).OrderBy(l => l.A).ThenBy(l => l.B).ToList())
         {
             var upkeep = Upkeep(link, settings);
             if (fundOf(link.PayerId).TrySpend(upkeep))

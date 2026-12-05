@@ -64,19 +64,12 @@ public static class BalanceApplier
         ("CommuneEcart", ["communeMinDistance"], b => b.CommuneMinDistance),
         ("RessortPrefecture", ["prefectureJurisdictionRadius"], b => b.PrefectureJurisdictionRadius),
         ("RouteSeuilSentier", ["roadTrailTraffic"], b => b.RoadTrailTraffic),
-        ("RouteSeuilChemin", ["roadPathTraffic"], b => b.RoadPathTraffic),
-        ("RouteSeuilRoute", ["roadRoadTraffic"], b => b.RoadRoadTraffic),
-        ("RouteCoutSentier", ["roadTrailCost"], b => b.RoadTrailCost),
-        ("RouteCoutChemin", ["roadPathCost"], b => b.RoadPathCost),
-        ("RouteCoutRoute", ["roadRoadCost"], b => b.RoadRoadCost),
-        ("RouteEntretienSentier", ["roadTrailUpkeep"], b => b.RoadTrailUpkeep),
-        ("RouteEntretienChemin", ["roadPathUpkeep"], b => b.RoadPathUpkeep),
+        ("RouteMateriauParKm", ["roadMaterialPerKm"], b => b.RoadMaterialPerKm),
+        ("RouteJours", ["roadDays"], b => b.RoadDays),
         ("RouteEntretienRoute", ["roadRoadUpkeep"], b => b.RoadRoadUpkeep),
         ("RouteMontee", ["roadClimbLength"], b => b.RoadClimbLength),
-        ("RouteBaisseChemin", ["roadPathLossCut"], b => b.RoadPathLossCut),
         ("RouteBaisseRoute", ["roadRoadLossCut"], b => b.RoadRoadLossCut),
         ("TransportVitesseSentier", ["transportSpeedTrail"], b => b.TransportSpeedTrail),
-        ("TransportVitesseChemin", ["transportSpeedPath"], b => b.TransportSpeedPath),
         ("TransportVitesseRoute", ["transportSpeedRoad"], b => b.TransportSpeedRoad),
         ("CapaciteEnvoiNiveau1", ["shippingCapacityLevel1"], b => b.ShippingCapacityLevel1),
         ("CapaciteEnvoiNiveau2", ["shippingCapacityLevel2"], b => b.ShippingCapacityLevel2),
@@ -502,7 +495,7 @@ public static class BalanceApplier
                 }
 
                 var integer = key is "ReserveCombustible" or "ReserveEntreprise" or "ReserveDepart" or "Dotation" or "TailleMinimum"
-                    or "ExilMois" or "ExilPrefectures" or "ExilCommunes" or "ExilUniversites" or "RechercheJoursMin";
+                    or "RouteJours" or "ExilMois" or "ExilPrefectures" or "ExilCommunes" or "ExilUniversites" or "RechercheJoursMin";
                 var value = Number(row.Cell("B"), integer);
 
                 // Une part (vitesse de licenciement, baisse des salaires) ne dépasse pas 100 %.
@@ -516,6 +509,22 @@ public static class BalanceApplier
                 }
 
                 Set(ObjectAt(balanceJson, path[..^1]), path[^1], value, current(_balance), $"constante « {Text(row.Cell("A"))} »");
+            }
+
+            // Le matériau d'un chantier de route : un produit du jeu, choisi dans le menu.
+            if (!rows.TryGetValue(Layout.RoadMaterialKey, out var materialRow))
+            {
+                Errors.Add($"Constantes : la clé « {Layout.RoadMaterialKey} » manque : régénérez le tableur.");
+                return;
+            }
+
+            var material = Text(materialRow.Cell("B"));
+            if (!_products.ContainsKey(material))
+                Errors.Add($"{Where(materialRow.Cell("B"))} : produit inconnu « {material} ».");
+            else if (material != _balance.RoadMaterial)
+            {
+                balanceJson["roadMaterial"] = material;
+                Changes.Add($"constante « {Text(materialRow.Cell("A"))} » : {_balance.RoadMaterial} → {material}");
             }
         }
 

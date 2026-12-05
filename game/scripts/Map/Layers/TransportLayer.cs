@@ -8,7 +8,7 @@ namespace Demos.Game.Map.Layers;
 
 /// <summary>
 /// Le transport.
-/// - Dans toutes les vues : les sentiers, chemins et routes, que le trafic crée (règle des routes, lue dans
+/// - Dans toutes les vues : les sentiers, que le trafic crée, et les routes, que le joueur construit (règle des routes, lue dans
 ///   <c>GameView.Roads</c>), sur leur tracé organique (adouci ici pour l'œil).
 /// - Filtre Production et transport : les voies navigables, et les échanges entre communes (lus dans
 ///   <c>GameView.TradeFlows</c>), d'autant plus épais qu'ils sont forts. Écritures : la quantité d'un mois et la perte
@@ -51,11 +51,11 @@ public sealed class TransportLayer : MapLayer
                 c.Pen.DrawDashedLine(c.ToScreen(from), c.ToScreen(to), color, width, dash: 8.0f * c.SymbolScale);
             }
 
-        // 3. Les sentiers, puis les chemins, puis les routes par-dessus (dans toutes les vues)
+        // 3. Les sentiers, puis les routes par-dessus (dans toutes les vues)
         if (c.GameView is null)
             return;
         var roads = c.GameView.Roads();
-        foreach (var level in new[] { RoadLevel.Trail, RoadLevel.Path, RoadLevel.Road })
+        foreach (var level in new[] { RoadLevel.Trail, RoadLevel.Road })
             foreach (var link in roads.Where(r => r.Level == level))
                 DrawRoad(c, link);
         // Les tracés adoucis des liaisons qui ont changé ne servent plus.
@@ -74,9 +74,6 @@ public sealed class TransportLayer : MapLayer
             case RoadLevel.Trail:
                 for (var i = 1; i < points.Length; i++)
                     c.Pen.DrawDashedLine(points[i - 1], points[i], MapPalette.RoadTrail, Math.Max(1f, 1.2f * s), dash: 4f * s);
-                break;
-            case RoadLevel.Path:
-                c.Pen.DrawPolyline(points, MapPalette.RoadPath, Math.Clamp(2f * s, 1.5f, 5f), antialiased: true);
                 break;
             default:
                 var width = Math.Clamp(3.5f * s, 2.5f, 9f);

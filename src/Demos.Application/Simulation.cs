@@ -188,10 +188,13 @@ public sealed partial class Simulation(World world, GameClock clock)
             money, missing);
     }
 
-    /// <summary>Paie un chantier selon son plan : prend les matériaux, achète le reste avec le trésor, envoie ce qui vient d'ailleurs.</summary>
-    private void PayConstruction(ConstructionPlan plan, string communeId)
+    /// <summary>
+    /// Paie un chantier selon son plan : prend les matériaux, achète le reste (avec le poste Chantiers du budget, ou la
+    /// caisse donnée), envoie ce qui vient d'ailleurs.
+    /// </summary>
+    private void PayConstruction(ConstructionPlan plan, string communeId, Treasury? fund = null)
     {
-        World.EnvelopeOf(BudgetItem.Construction).TrySpend(plan.Money);
+        (fund ?? World.EnvelopeOf(BudgetItem.Construction)).TrySpend(plan.Money);
         foreach (var part in plan.Parts)
             PayMaterial(part, communeId);
     }
@@ -1005,6 +1008,9 @@ public sealed partial class Simulation(World world, GameClock clock)
                 Tools.Equip(placed, World.ToolStockOf(placed));
             BuildingCompleted?.Invoke(building);
         }
+        // Les chantiers de route finis en fin de journée : la route sert dès le lendemain.
+        foreach (var road in World.AdvanceRoadWorks())
+            RoadCompleted?.Invoke(road);
         // Les déménagements finis en fin de journée : leurs bâtiments produisent dès le lendemain.
         AdvanceMoves();
         // Les trois actes : traces de l'histoire, pensée de l'Athanor, épreuves, chantier du Grand Œuvre.
@@ -1120,7 +1126,7 @@ public sealed partial class Simulation(World world, GameClock clock)
     // Promotions par l'éducation, puis bilan fiscal et statistique (à écrire).
     private void RunYearlyCalculations()
     {
-        // L'entretien des routes ; une route mal entretenue descend d'un niveau.
+        // L'entretien des routes ; une route mal entretenue redevient un sentier.
         // Le 1er janvier est aussi un 1er du mois : les changements du mois restent, l'entretien s'y ajoute.
         RoadChanges = [.. RoadChanges, .. Roads.RunYearly(World.Roads, World.FundOf, Balance.Current)];
 
@@ -1140,9 +1146,9 @@ public sealed partial class Simulation(World world, GameClock clock)
         RunPromiseMonthly();
         RunActsMonthly();
 
-        // Le trafic du mois fini (entre communes, et entre un bâtiment posé et sa commune) crée ou améliore les routes,
-        // si la structure qui les paie en a les moyens.
-        RoadChanges = Roads.RunMonthly(World.Roads, World.RoadTraffic.EndMonth(), PlaceOf, World.RoadPlanner, World.RoadPayerOf, World.FundOf, Balance.Current);
+        // Le trafic du mois fini (entre communes, et entre un bâtiment posé et sa commune) ouvre des sentiers, gratuits ;
+        // les routes, c'est le joueur qui les construit (UpgradeRoad).
+        RoadChanges = Roads.RunMonthly(World.Roads, World.RoadTraffic.EndMonth(), PlaceOf, World.RoadPlanner, World.RoadPayerOf, Balance.Current);
 
         foreach (var building in Layoffs.RunMonthly(World.Structures, World.MarketOf, World.Wages, World.CompanyFundOf))
             World.UpdateStructure(building);

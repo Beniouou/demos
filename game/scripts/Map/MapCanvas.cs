@@ -59,6 +59,15 @@ public partial class MapCanvas : Control
     /// </summary>
     public event Action<string>? StructureClicked;
 
+    /// <summary>
+    /// Un clic (sans glisser) sur un sentier ou une route, hors d'une commune : les deux lieux qu'elle relie, pour proposer
+    /// d'en faire une route (5 décembre 2026).
+    /// </summary>
+    public event Action<string, string>? RoadClicked;
+
+    // Distance, en pixels à l'écran, d'un tracé de liaison où un clic la choisit.
+    private const float RoadClickDistance = 6f;
+
     // Au-delà de ce déplacement (en pixels) entre l'appui et le relâchement, c'est un glisser, pas un clic.
     private const float ClickTolerance = 5f;
 
@@ -254,11 +263,19 @@ public partial class MapCanvas : Control
                 else
                 {
                     _isDragging = false;
-                    // Un clic gauche sans glisser pose le bâtiment en mode placement, sinon choisit la commune ou la
-                    // préfecture sous la souris.
+                    // Un clic gauche sans glisser pose le bâtiment en mode placement, sinon choisit la commune sous la
+                    // souris, puis la liaison, puis la préfecture.
                     if (mb.ButtonIndex == MouseButton.Left && mb.Position.DistanceTo(_dragStartMouse) <= ClickTolerance
-                        && !TryPlaceAt(mb.Position) && StructureAt(mb.Position) is { } structureId)
-                        StructureClicked?.Invoke(structureId);
+                        && !TryPlaceAt(mb.Position))
+                    {
+                        var structureId = StructureAt(mb.Position);
+                        if (structureId is not null && _data.Communes().Any(c => c.Id == structureId))
+                            StructureClicked?.Invoke(structureId);
+                        else if (RoadAt(mb.Position) is { } road)
+                            RoadClicked?.Invoke(road.A, road.B);
+                        else if (structureId is not null)
+                            StructureClicked?.Invoke(structureId);
+                    }
                 }
                 AcceptEvent();
                 return;
@@ -278,6 +295,28 @@ public partial class MapCanvas : Control
             if (IsPlacing)
                 QueueRedraw();
         }
+    }
+
+    /// <summary>La liaison (sentier ou route) dont le tracé passe le plus près d'un point de l'écran, à quelques pixels près.</summary>
+    private Demos.Domain.Map.RoadLink? RoadAt(Vector2 screenPos)
+    {
+        Demos.Domain.Map.RoadLink? best = null;
+        var bestDistance = RoadClickDistance;
+        foreach (var link in _data.View?.Roads() ?? [])
+        {
+            for (var i = 1; i < link.Route.Count; i++)
+            {
+                var from = _camera.ToScreen(new Vector2((float)link.Route[i - 1].X, (float)link.Route[i - 1].Y));
+                var to = _camera.ToScreen(new Vector2((float)link.Route[i].X, (float)link.Route[i].Y));
+                var distance = Geometry2D.GetClosestPointToSegment(screenPos, from, to).DistanceTo(screenPos);
+                if (distance > bestDistance)
+                    continue;
+                bestDistance = distance;
+                best = link;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>

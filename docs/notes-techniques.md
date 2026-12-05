@@ -7,7 +7,7 @@ le code d'un thème ; le CLAUDE.md ne garde que les consignes et un résumé.
 ## Historique des références de simulation
 
 Le tableur (`equilibrage demos.xlsx`) et le rapport (`rapport simulation.html`) sont **à côté** du dossier `demos/`,
-hors du dépôt. Référence : trésor **118 169** la 3e année (97 680 la 1re, 116 052 la 2e, **5 319** habitants ; avec une deuxième commune **109 637**, 5 303 habitants), depuis l'équilibrage du 29-30 novembre 2026 : emplois du départ (carrière 60, camp de bûcheron 150, ferme 600, mine de charbon d'État 250, boulangerie 230, scierie 80, meubles 60, distillerie d'État), loyer d'État 0,1 versé à la commune, allocation chômage communale 0,2 au départ, dotation 55 par habitant. Avant : 123 263 (5 081 habitants ; 74 125 avec une deuxième commune) depuis le stock propre des bâtiments et le grenier à 180 000 (28 novembre 2026). Relevé du 28 novembre 2026 avant ce changement : trésor 984 la 3e année (88 904 la 1re, 48 576 la 2e ; identique avant
+hors du dépôt. Référence : trésor **118 891** la 3e année (98 130 la 1re, 116 698 la 2e, **5 319** habitants ; avec une deuxième commune **117 862**, 5 308 habitants), depuis les routes du 5 décembre 2026 (sentiers gratuits ouverts par le trafic, routes construites par le joueur : plus de coût en argent pour les liaisons nées du trafic). Avant : 118 169 (97 680 la 1re, 116 052 la 2e ; avec une deuxième commune 109 637, 5 303 habitants), depuis l'équilibrage du 29-30 novembre 2026 : emplois du départ (carrière 60, camp de bûcheron 150, ferme 600, mine de charbon d'État 250, boulangerie 230, scierie 80, meubles 60, distillerie d'État), loyer d'État 0,1 versé à la commune, allocation chômage communale 0,2 au départ, dotation 55 par habitant. Avant : 123 263 (5 081 habitants ; 74 125 avec une deuxième commune) depuis le stock propre des bâtiments et le grenier à 180 000 (28 novembre 2026). Relevé du 28 novembre 2026 avant ce changement : trésor 984 la 3e année (88 904 la 1re, 48 576 la 2e ; identique avant
 et après le début de partie scénarisé, la baisse vient d'avant, sans doute du budget de l'État). Ancienne référence : trésor 254 865 la 3e année (`simuler`, 3 ans, départ préréglé, depuis la crise, l'école et le seuil de pollution à 0,3 du 23 novembre 2026 ; 255 091 depuis les moteurs de l'axe Propriété ; 252 286 depuis les
 objets durables et la chaîne du fer réduite du 20 novembre 2026 ; 252 563 avec la chaîne à 10, 3 et 3 emplois ; 255 632 avec les seuls biens durables ; 251 118 depuis l'ordre
 de la journée par étapes de la chaîne ; avant : 251 177 depuis les routes des bâtiments, 252 207 depuis
@@ -287,10 +287,20 @@ désactivés : TVA sur la valeur ajoutée, épargne progressive des entreprises.
   (`ZoneMaskGrid.ExtractMarchingSquaresLoops`) : la grille est entourée d'un cadre vide, pour qu'une zone qui touche le
   bord de la carte se referme le long du bord (corrigé le 24 novembre 2026 : le contour restait ouvert et la zone
   s'inversait ; test dans `--test-sliders`). La pente au bord de la carte se mesure dans la carte (`ComputeSlope`, 24 novembre 2026 : hors de la carte l'altitude valait 0 m, d'où des falaises le long du bord). Plusieurs cartes (24 novembre 2026, `MapEditorForm.Maps.cs`) : « Ouvrir » (liste des cartes), « Enregistrer » (dans la carte ouverte ; une carte neuve demande un nom), « Enregistrer sous… », « ★ Par défaut » ; chaque enregistrement refait le relief de la carte (`ReliefExport.Run(dossier)`).
-- Routes (décidé et codé le 10 novembre 2026, `src/Demos.Domain/Map/Roads.cs`) : le trafic entre communes crée sentier, chemin,
-  route (un niveau par mois) ; tracé le moins cher sur la carte d'altitude, sans passer par la mer ni les lacs (`ReliefGrid.SetLakes`, `IsLake`, posés par `PrototypeScenario` ; 24 novembre 2026) (`game/data/cartes/<nom>/relief-*.png`, lue par
-  `JsonContentSource.LoadRelief`) ; un chemin retire 25 % de la perte de transport, une route 50 % ; construction et
-  entretien payés par la plus petite structure qui contient les deux communes (préfecture : l'État paie pour l'instant).
+- Routes (décidé et codé le 10 novembre 2026, revu le 5 décembre 2026, `src/Demos.Domain/Map/Roads.cs`) : trois niveaux,
+  sentier, route, puis plus tard autoroute et voie ferrée. Le trafic d'un mois ouvre un sentier (gratuit, sans entretien, seuil
+  `roadTrailTraffic`) ; le joueur en fait une route (`Simulation.UpgradeRoad`, `Simulation.Roads.cs` ; vue `GameView.RoadUpgradeOf`,
+  `GameView.Roads.cs`) : chantier de `roadMaterial` (pierre) × `roadMaterialPerKm` (50) par km montée comprise, pris comme pour
+  un bâtiment dans la commune qui paie (sinon celle du premier lieu), achats payés par `World.FundOf(payeur)`, durée
+  `roadDays` (30) plus le trajet des matériaux ; `World.RoadWorks`, événement `Simulation.RoadCompleted`. Seule une liaison
+  entre deux communes devient une route (vers un bâtiment, ni perte ni durée de trajet). Interface : Communes → Transport
+  (`TransportPage.RefreshRoads`, bouton « Faire une route », `PlayerDesk.Roads.cs`), clic sur un tracé de la carte
+  (`MapCanvas.RoadClicked` → `MainMenu.ShowRoad`), message `EventText.RoadCompleted` ; essais `-- --carte origine --jours 62
+  --transport`. Le type de
+  bâtiment « Route » a quitté le catalogue ; tracé le moins cher sur la carte d'altitude, sans passer par la mer ni les lacs (`ReliefGrid.SetLakes`, `IsLake`, posés par `PrototypeScenario` ; 24 novembre 2026) (`game/data/cartes/<nom>/relief-*.png`, lue par
+  `JsonContentSource.LoadRelief`) ; une route retire 50 % de la perte de transport ; son
+  entretien est payé par la plus petite structure qui contient les deux communes (préfecture : l'État paie pour l'instant),
+  impayé elle redevient un sentier.
   Chiffres : réglages `road…` de `BalanceSettings` (validés le 11 novembre 2026). Routes des bâtiments (décidé le
   12 novembre 2026) : ce que produit un bâtiment posé sur la carte fait du trafic avec sa commune
   (`Simulation.AddBuildingTraffic`), mêmes seuils, payé par la commune, **sans perte de transport** ; `GameView.TradeFlows`

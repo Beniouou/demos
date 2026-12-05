@@ -173,6 +173,26 @@ public sealed class WorkbookTests : IDisposable
     }
 
     [Fact]
+    public void Le_materiau_et_la_duree_d_un_chantier_de_route_se_reglent_dans_la_feuille_Constantes()
+    {
+        WorkbookGenerator.Generate(Saved(), Workbook);
+        using (var workbook = new XLWorkbook(Workbook))
+        {
+            var sheet = workbook.Worksheet("Constantes");
+            IXLRow Row(string key) => sheet.RowsUsed().First(r => r.Cell("D").GetString() == key);
+            Assert.Equal("pierre", Row(Layout.RoadMaterialKey).Cell("B").GetString());
+            Row(Layout.RoadMaterialKey).Cell("B").Value = "bois";
+            Row("RouteJours").Cell("B").Value = 45;
+            workbook.Save();
+        }
+
+        Assert.Equal(0, BalanceApplier.Apply(Workbook, _folder, Saved()));
+        var balance = Saved().LoadBalance();
+        Assert.Equal("bois", balance.RoadMaterial);
+        Assert.Equal(45, balance.RoadDays);
+    }
+
+    [Fact]
     public void Une_recette_de_plus_de_cinq_matieres_est_refusee()
     {
         var creator = new ContentCreator(_folder);

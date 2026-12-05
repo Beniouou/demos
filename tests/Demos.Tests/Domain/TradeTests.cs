@@ -275,10 +275,9 @@ public class TradeTests
     {
         var settings = new BalanceSettings();
 
-        // 20, 40 et 80 km par jour ; arrondi au jour supérieur, au moins 1 jour.
+        // 20 et 80 km par jour ; arrondi au jour supérieur, au moins 1 jour.
         Assert.Equal(3, Demos.Domain.Map.Roads.TravelDays(Demos.Domain.Map.RoadLevel.None, 50, settings));
         Assert.Equal(3, Demos.Domain.Map.Roads.TravelDays(Demos.Domain.Map.RoadLevel.Trail, 50, settings));
-        Assert.Equal(2, Demos.Domain.Map.Roads.TravelDays(Demos.Domain.Map.RoadLevel.Path, 50, settings));
         Assert.Equal(1, Demos.Domain.Map.Roads.TravelDays(Demos.Domain.Map.RoadLevel.Road, 50, settings));
         Assert.Equal(2, Demos.Domain.Map.Roads.TravelDays(Demos.Domain.Map.RoadLevel.Road, 100, settings));
         Assert.Equal(1, Demos.Domain.Map.Roads.TravelDays(Demos.Domain.Map.RoadLevel.None, 5, settings));

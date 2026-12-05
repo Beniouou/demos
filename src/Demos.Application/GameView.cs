@@ -35,7 +35,7 @@ public sealed partial class GameView(Simulation simulation)
     /// <summary>Les positions des bâtiments posés sur la carte (bâtiments d'extraction), chantiers compris.</summary>
     public IReadOnlyDictionary<string, Point2D> BuildingPositions() => new Dictionary<string, Point2D>(World.BuildingPositions);
 
-    /// <summary>Les sentiers, chemins et routes : les deux communes, le niveau, le tracé (en unités de carte), la longueur (km) et la structure qui paie.</summary>
+    /// <summary>Les sentiers et routes : les deux lieux, le niveau, le tracé (en unités de carte), la longueur (km) et la structure qui paie.</summary>
     public IReadOnlyList<RoadLink> Roads() => World.Roads.Links.ToList();
 
     /// <summary>La durée d'un trajet entre deux communes, en jours (décidé le 20 novembre 2026).</summary>

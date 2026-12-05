@@ -109,6 +109,7 @@ public partial class Main : Node
         _hud.TopBar.SpeedChosen += speed => _speedIndex = speed;
         // Un clic sur une commune de la carte ouvre le menu Communes sur elle ; sur une préfecture, sa fiche dans Structure.
         _hud.Map.StructureClicked += _hud.Menu.ShowClicked;
+        _hud.Map.RoadClicked += _hud.Menu.ShowRoad;
         // La carte suit la commune du menu Communes (flèches, clic, bâtiment d'une autre commune).
         _hud.Menu.Focus.Changed += _hud.Map.CenterOnCommune;
 
@@ -132,6 +133,7 @@ public partial class Main : Node
         _yearStartResidents = _view.TotalResidents;
         _simulation.BuildingCompleted += building => _events.Add(EventText.BuildingCompleted(_view, building));
         _simulation.BuildingMoved += building => _events.Add(EventText.BuildingMoved(_view, building));
+        _simulation.RoadCompleted += road => _events.Add(EventText.RoadCompleted(_view, road));
         // La Promesse : une trahison dans la barre du bas ; le pacte déchiré met en pause et ouvre ses trois choix.
         _simulation.PromiseBetrayed += (engagement, cause) =>
             _events.Add($"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.");
@@ -172,6 +174,14 @@ public partial class Main : Node
         var shown = System.Array.IndexOf(args, "--batiment");
         if (shown >= 0 && shown + 1 < args.Length)
             _hud.Menu.ShowBuilding(args[shown + 1]);
+        // « --jours <n> » : la partie avance de n jours dès le départ (essais, captures : les sentiers s'ouvrent au 1er du mois).
+        var days = System.Array.IndexOf(args, "--jours");
+        if (days >= 0 && days + 1 < args.Length && int.TryParse(args[days + 1], out var count))
+            for (var day = 0; day < count; day++)
+                _simulation.AdvanceDay();
+        // « --transport » : Communes → Transport de la première commune, avec ses sentiers (essais, captures).
+        if (System.Array.IndexOf(args, "--transport") >= 0 && _view.Roads().FirstOrDefault() is { } road)
+            _hud.Menu.ShowRoad(road.A, road.B);
         TryActsTestArgs(args);
     }
 

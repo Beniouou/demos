@@ -7,7 +7,7 @@ using Demos.Domain.Map;
 namespace Demos.Game;
 
 /// <summary>
-/// Les mots des routes : le nom d'un niveau, une liaison, et les messages du bilan (sentier ouvert, chemin, route,
+/// Les mots des routes : le nom d'un niveau, une liaison, et les messages du bilan (sentier ouvert, route,
 /// entretien payé ou impayé), pour la barre du bas et la page Communes → Transport.
 /// </summary>
 public static class RoadText
@@ -15,17 +15,16 @@ public static class RoadText
     public static string LevelName(RoadLevel level) => level switch
     {
         RoadLevel.Trail => "sentier",
-        RoadLevel.Path => "chemin",
         RoadLevel.Road => "route",
         _ => "rien",
     };
 
-    /// <summary>« le sentier », « le chemin », « la route ».</summary>
+    /// <summary>« le sentier », « la route ».</summary>
     private static string WithArticle(RoadLevel level) => level == RoadLevel.Road ? "la route" : $"le {LevelName(level)}";
 
     public static string Link(GameView view, RoadLink link) => $"{view.NameOf(link.A)} – {view.NameOf(link.B)}";
 
-    /// <summary>La part de la perte de transport que retire la liaison (un chemin 25 %, une route 50 %).</summary>
+    /// <summary>La part de la perte de transport que retire la liaison (une route 50 %).</summary>
     public static double LossCut(RoadLevel level) => 1 - Roads.LossFactor(level, Balance.Current);
 
     /// <summary>Une ligne par changement : construction, entretien impayé ; l'entretien payé, en une ligne pour toutes les liaisons.</summary>
@@ -39,7 +38,7 @@ public static class RoadText
             lines.Add(change.Reason switch
             {
                 "trafic" when change.Before == RoadLevel.None =>
-                    $"Sentier ouvert entre {view.NameOf(link.A)} et {view.NameOf(link.B)} ({link.Length:0.#} km, payé par {payer} : {change.Cost:N0}).",
+                    $"Sentier ouvert entre {view.NameOf(link.A)} et {view.NameOf(link.B)} ({link.Length:0.#} km).",
                 "trafic" =>
                     $"{Capitalize(WithArticle(change.Before))} {Link(view, link)} devient {(link.Level == RoadLevel.Road ? "une" : "un")} {LevelName(link.Level)} (payé par {payer} : {change.Cost:N0}).",
                 _ when link.Level == RoadLevel.None =>

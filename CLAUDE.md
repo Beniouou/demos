@@ -10,8 +10,13 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 - **L'utilisateur décide des règles du jeu.** Proposer, expliquer les conséquences, attendre sa validation avant
   de coder une règle nouvelle. Tout chiffre qu'on invente est marqué **« proposition »**.
 - La référence des règles est le **document « Projet Démos — Règles du jeu et glossaire »** (Claude Docs, projet
-  `47b18403-d084-4409-895c-42a8ad76b73a`, onglet `f081bc6e-8367`). Le tenir à jour après chaque décision : sections
-  « (décidé) », questions « À trancher », et « Réglé ». Lire seulement la partie utile (recherche), pas tout.
+  `47b18403-d084-4409-895c-42a8ad76b73a`), découpé en onglets le 5 décembre 2026. Lire **seulement l'onglet du thème**
+  (par recherche), jamais tout le document. Corps de chaque onglet : Socle (boucle de jeu, modificateurs, glossaire,
+  architecture) `046a682f-2ba9` ; Scénario `263f73f3-1281` ; Société et politique `c9e73ed3-0ad0` ; Économie
+  `4e91d5ae-f566` ; Recherche et carte `02e8cb45-60e1` ; Questions à trancher et réglées `717cb928-0cba` ; Journal des
+  décisions `fa44ba42-42e2`. **Ne jamais écrire dans l'onglet « Archive »** (`f081bc6e-8367`, version d'avant le
+  découpage). Après chaque décision : l'écrire dans l'onglet de son thème (« (décidé le … ») et sa question dans
+  Questions (« À trancher » ou « Réglé »), puis ajouter une ligne en haut du tableau du Journal des décisions.
 - **Commit et push uniquement quand l'utilisateur écrit « Commit et push ».** Branche `main`.
 - **Plusieurs agents travaillent en même temps** dans ce dossier (par exemple un agent pour l'interface dans
   `game/scripts`, `game/scenes`). Ne jamais faire `git add -A` : ajouter seulement ses propres fichiers, et ne pas
@@ -51,9 +56,9 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 
 
 Le tableur (`equilibrage demos.xlsx`) et le rapport (`rapport simulation.html`) sont **à côté** du dossier `demos/`,
-hors du dépôt. **Référence actuelle** (`simuler`, 3 ans, bac à sable, équilibrage du 5 décembre 2026) : trésor
-**118 169** la 3e année (97 680 la 1re, 116 052 la 2e), **5 319** habitants ; avec une deuxième commune **109 637**
-(5 303 habitants). Après un changement d'économie, comparer à ces chiffres et mettre la référence à jour ici ; l'ancienne
+hors du dépôt. **Référence actuelle** (`simuler`, 3 ans, bac à sable, routes du 5 décembre 2026) : trésor
+**118 891** la 3e année (98 130 la 1re, 116 698 la 2e), **5 319** habitants ; avec une deuxième commune **117 862**
+(5 308 habitants). Après un changement d'économie, comparer à ces chiffres et mettre la référence à jour ici ; l'ancienne
 va dans `docs/notes-techniques.md` (« Historique des références de simulation »).
 
 ## Code et données : règles à respecter
@@ -104,8 +109,9 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
 - **Lois et politique** (codé) : lois à briques, commission des lois, légitimité par pôle (vote à crédit, usure),
   communes et préfectures, expansion par la loi. Les impôts ne se changent que par une loi.
 - **Carte** (codé) : carte vectorielle 360 × 225 km, éditeur (`tools/Demos.Carte`), plusieurs cartes, terres d'exil
-  avec verdict, routes nées du trafic, bâtiments d'extraction posés et déplaçables. Pas codé : tirage de la terre
-  d'exil dans le jeu, transport fluvial, chargements dessinés sur la carte.
+  avec verdict, sentiers nés du trafic et routes construites par le joueur (5 décembre 2026), bâtiments d'extraction
+  posés et déplaçables. Pas codé : tirage de la terre d'exil dans le jeu, transport fluvial, chargements dessinés sur
+  la carte, autoroutes et voies ferrées.
 - **Interface** (codé) : écran Nouvelle partie, menus Carte, Lois, Structure, Population, Communes, Recherche,
   Économie, La Promesse, Grand Œuvre, Aide. À venir : Organisme, recrutement des personnages ; icônes du menu
   La Promesse et de la faculté.

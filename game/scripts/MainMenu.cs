@@ -273,6 +273,21 @@ public partial class MainMenu : HBoxContainer
     }
 
     /// <summary>
+    /// Un clic sur un sentier ou une route de la carte (5 décembre 2026) : le menu Communes s'ouvre sur l'onglet Transport de
+    /// la commune qui fait le chantier, avec le bouton « Faire une route ».
+    /// </summary>
+    public void ShowRoad(string a, string b)
+    {
+        if (_view.RoadUpgradeOf(a, b)?.CommuneId is not { } communeId)
+            return;
+        ShowCommune(communeId);
+        var communes = System.Array.FindIndex(_menus, m => m.Title == CommunesMenu);
+        var transport = communes < 0 ? -1 : System.Array.FindIndex(_menus[communes].Pages, p => p.Title == "Transport");
+        if (transport >= 0)
+            _tabs.CurrentTab = transport;
+    }
+
+    /// <summary>
     /// Un clic sur la carte : une commune ouvre le menu Communes sur elle ; une préfecture, sa fiche dans le menu
     /// Structure.
     /// </summary>

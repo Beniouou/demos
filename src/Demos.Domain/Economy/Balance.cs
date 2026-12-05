@@ -189,49 +189,33 @@ public sealed record BalanceSettings
     /// </summary>
     public double PrefectureJurisdictionRadius { get; init; } = 40;
 
-    // ---- Routes (règle décidée le 10 novembre 2026 ; chiffres validés le 11 novembre 2026, en km depuis le 12) ---------
+    // ---- Routes (règle décidée le 10 novembre 2026, revue le 5 décembre 2026 : sentier par le trafic, route par le joueur) --
 
     /// <summary>Routes : trafic d'un mois entre deux lieux (produits échangés, dans les deux sens) pour ouvrir un sentier.</summary>
     public double RoadTrailTraffic { get; init; } = 1000;
 
-    /// <summary>Routes : trafic d'un mois pour faire d'un sentier un chemin.</summary>
-    public double RoadPathTraffic { get; init; } = 4000;
+    /// <summary>
+    /// Routes : matériau d'un chantier de route (proposition du 5 décembre 2026 : la pierre). Un sentier, lui, ne coûte rien.
+    /// </summary>
+    public string RoadMaterial { get; init; } = "pierre";
 
-    /// <summary>Routes : trafic d'un mois pour faire d'un chemin une route.</summary>
-    public double RoadRoadTraffic { get; init; } = 9000;
+    /// <summary>Routes : matériau d'un chantier de route, par km de longueur comptée avec la montée (proposition : 50).</summary>
+    public double RoadMaterialPerKm { get; init; } = 50;
 
-    /// <summary>Routes : coût de construction d'un sentier, par km de longueur (comptée avec la montée).</summary>
-    public double RoadTrailCost { get; init; } = 20;
+    /// <summary>Routes : durée d'un chantier de route, en jours (proposition : 30).</summary>
+    public double RoadDays { get; init; } = 30;
 
-    /// <summary>Routes : coût pour faire d'un sentier un chemin, par km.</summary>
-    public double RoadPathCost { get; init; } = 100;
-
-    /// <summary>Routes : coût pour faire d'un chemin une route, par km.</summary>
-    public double RoadRoadCost { get; init; } = 300;
-
-    /// <summary>Routes : entretien d'un sentier, par km et par an.</summary>
-    public double RoadTrailUpkeep { get; init; } = 2;
-
-    /// <summary>Routes : entretien d'un chemin, par km et par an.</summary>
-    public double RoadPathUpkeep { get; init; } = 10;
-
-    /// <summary>Routes : entretien d'une route, par km et par an.</summary>
+    /// <summary>Routes : entretien d'une route, par km et par an (impayé, elle redevient un sentier).</summary>
     public double RoadRoadUpkeep { get; init; } = 30;
 
-    /// <summary>Routes : km de longueur comptés en plus pour chaque mètre de montée (coût et entretien) : 0,005, soit 5 m.</summary>
+    /// <summary>Routes : km de longueur comptés en plus pour chaque mètre de montée (chantier et entretien) : 0,005, soit 5 m.</summary>
     public double RoadClimbLength { get; init; } = 0.005;
-
-    /// <summary>Routes : part de la perte de transport retirée sur un chemin.</summary>
-    public double RoadPathLossCut { get; init; } = 0.25;
 
     /// <summary>Routes : part de la perte de transport retirée sur une route.</summary>
     public double RoadRoadLossCut { get; init; } = 0.5;
 
     /// <summary>Transport entre communes : km parcourus par jour sans liaison ou sur un sentier (décidé le 20 novembre 2026 : 20).</summary>
     public double TransportSpeedTrail { get; init; } = 20;
-
-    /// <summary>Transport entre communes : km parcourus par jour sur un chemin (40).</summary>
-    public double TransportSpeedPath { get; init; } = 40;
 
     /// <summary>Transport entre communes : km parcourus par jour sur une route (80).</summary>
     public double TransportSpeedRoad { get; init; } = 80;

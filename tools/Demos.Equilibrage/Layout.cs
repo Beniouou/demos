@@ -28,6 +28,9 @@ public static class Layout
 
     public const string ProductUsageHeader = "Durée d'usage (jours)";
 
+    /// <summary>Feuille Constantes : le seul réglage en mots, le matériau d'un chantier de route (menu des produits).</summary>
+    public const string RoadMaterialKey = "RouteMateriau";
+
     // Feuille Partie de départ : la matière m et sa quantité, à partir de la colonne J ; la production et les matières
     // par jour ; puis l'énergie, les emplois, les comptes, la clé et la classe propriétaire.
     public static int StartMaterial(int m) => 10 + 2 * m;

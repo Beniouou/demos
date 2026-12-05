@@ -92,7 +92,6 @@ internal static class SimulationReport
         string Level(Demos.Domain.Map.RoadLevel level, bool article = false) => level switch
         {
             Demos.Domain.Map.RoadLevel.Trail => article ? "le sentier" : "sentier",
-            Demos.Domain.Map.RoadLevel.Path => article ? "le chemin" : "chemin",
             Demos.Domain.Map.RoadLevel.Road => article ? "la route" : "route",
             _ => "plus rien",
         };
@@ -100,7 +99,7 @@ internal static class SimulationReport
         var between = $"{Name(link.A)} – {Name(link.B)} ({link.Length.ToString("0.#", French)} km, montée {Count(link.Climb)} m, payé par {Name(link.PayerId)})";
         return change.Reason switch
         {
-            "trafic" => $"{Level(link.Level)} entre {between} : {Money(change.Cost)}",
+            "trafic" => $"nouveau {Level(link.Level)} (gratuit) entre {between}",
             "entretien" => $"entretien de {Level(link.Level, article: true)} {between} : {Money(change.Cost)}",
             _ => $"entretien impayé : {Level(change.Before, article: true)} {between} devient {Level(link.Level)}",
         };

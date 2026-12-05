@@ -280,8 +280,37 @@ public sealed class World
         _roadPlanner = null;
     }
 
-    /// <summary>Les sentiers, chemins et routes de la partie.</summary>
+    /// <summary>Les sentiers et routes de la partie.</summary>
     public RoadNetwork Roads { get; } = new();
+
+    private readonly List<RoadWork> _roadWorks = [];
+
+    /// <summary>Les chantiers de route en cours : la liaison reste un sentier jusqu'à leur fin.</summary>
+    public IReadOnlyList<RoadWork> RoadWorks => _roadWorks;
+
+    public void AddRoadWork(RoadWork work) => _roadWorks.Add(work);
+
+    /// <summary>
+    /// Avance chaque chantier de route d'un jour ; ceux qui finissent font de leur sentier une route, payée ensuite par
+    /// leur payeur. Renvoie les routes terminées.
+    /// </summary>
+    public IReadOnlyList<RoadLink> AdvanceRoadWorks()
+    {
+        var finished = new List<RoadLink>();
+        for (var i = 0; i < _roadWorks.Count; i++)
+        {
+            var work = _roadWorks[i] with { DaysLeft = _roadWorks[i].DaysLeft - 1 };
+            _roadWorks[i] = work;
+            if (work.DaysLeft > 0 || Roads.Between(work.A, work.B) is not { } link)
+                continue;
+            var road = link with { Level = RoadLevel.Road, PayerId = work.PayerId };
+            Roads.Set(road);
+            finished.Add(road);
+        }
+
+        _roadWorks.RemoveAll(w => w.DaysLeft <= 0);
+        return finished;
+    }
 
     /// <summary>Le trafic entre communes : ce qu'elles s'échangent, compté sur le mois.</summary>
     public RoadTraffic RoadTraffic { get; } = new();

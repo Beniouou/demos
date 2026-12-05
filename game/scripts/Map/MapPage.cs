@@ -122,7 +122,7 @@ public partial class MapPage : ScrollContainer, IMenuPage
         if (_map.HasFilter(MapFilters.Politics))
             lines.Add($"Politique : {view?.Prefectures().Count ?? 0} préfecture(s), {view?.Communes().Sum(c => c.Residents) ?? 0:N0} habitants.");
         if (_map.HasFilter(MapFilters.ProductionTransport))
-            lines.Add($"Production et transport : {view?.BuildingPositions().Count ?? 0} bâtiment(s) posé(s) sur la carte, {view?.Roads().Count ?? 0} liaison(s) (sentiers, chemins, routes), {vMap?.AllRivers.Count ?? 0} voies navigables ; perte de transport de 5 % à 60 % selon la distance, moins un quart sur un chemin et la moitié sur une route.");
+            lines.Add($"Production et transport : {view?.BuildingPositions().Count ?? 0} bâtiment(s) posé(s) sur la carte, {view?.Roads().Count ?? 0} liaison(s) (sentiers, routes), {vMap?.AllRivers.Count ?? 0} voies navigables ; perte de transport de 5 % à 60 % selon la distance, moins la moitié sur une route.");
         _stats.Text = string.Join("\n", lines);
     }
 
@@ -143,7 +143,7 @@ public partial class MapPage : ScrollContainer, IMenuPage
         Item(MapPalette.TerrainLegend, "Terrain coloré selon l'altitude, avec les ombres du relief");
         Item(MapPalette.CommuneMark, "Commune et son nom");
         Item(Layers.ProductionLayer.ZoneColor(null), "Bâtiment d'extraction, de la couleur de sa zone (nom au survol)");
-        Item(MapPalette.RoadSurface, "Sentier, chemin, route : le trafic entre communes les crée");
+        Item(MapPalette.RoadSurface, "Sentier : le trafic entre communes le crée ; route : le joueur la construit");
         _legend.AddChild(new Label
         {
             Text = "Un toit figure un îlot de maisons (environ 100 m), un arbre un bosquet.",
@@ -192,7 +192,7 @@ public partial class MapPage : ScrollContainer, IMenuPage
             Item(MapPalette.ExtractionLink, "Lien d'un bâtiment d'extraction à sa commune (noms de près)");
             Item(MapPalette.TradeRiverHighlight, "Voie navigable");
             Item(MapPalette.TradeFlow, "Échange entre communes : ce qui circule en un mois, et la perte en route");
-            Item(MapPalette.RoadPath, "Un chemin retire un quart de la perte, une route la moitié");
+            Item(MapPalette.RoadSurface, "Une route retire la moitié de la perte ; le trafic ouvre des sentiers, le joueur les fait routes");
         }
     }
 

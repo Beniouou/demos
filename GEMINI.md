@@ -191,16 +191,21 @@ Le document de règles de référence est dans Claude Docs, et tu n'y as pas acc
 - Maisons et arbres sont presque à l'échelle (un toit figure un îlot de 100 m, un arbre un bosquet). Tailles dans
   `MapPalette` ; une barre d'échelle en km est en bas à gauche de la carte.
 
-**Routes (décidé et codé le 10 novembre 2026)** — règle dans `src/Demos.Domain/Map/Roads.cs`
-- Le trafic les crée : quand deux communes échangent assez en un mois, un sentier apparaît, puis un chemin, puis une
-  route (un niveau par mois au plus). Seuils validés (11 novembre 2026) : 1 000, 4 000 et 9 000 produits par mois.
+**Routes (décidé et codé le 10 novembre 2026, revu le 5 décembre 2026)** — règle dans `src/Demos.Domain/Map/Roads.cs`
+- Trois niveaux : sentier, route, puis plus tard autoroute et voie ferrée (il n'y a plus de chemin).
+- Le trafic crée les sentiers : quand deux lieux échangent au moins 1 000 produits en un mois, un sentier apparaît,
+  gratuit et sans entretien. Le trafic ne va pas plus loin.
+- Le joueur fait d'un sentier une route : un chantier de pierre (50 par km, montée comprise) de 30 jours
+  (`Simulation.UpgradeRoad`, vue `GameView.RoadUpgradeOf` et `GameView.RoadWorks()`). Pendant le chantier, la liaison reste
+  un sentier. Seule une liaison entre deux communes devient une route. Dans le jeu : bouton « Faire une route » dans
+  Communes → Transport, ou clic sur le tracé de la carte (`MapCanvas.RoadClicked`).
 - Le tracé suit le chemin le moins cher sur la carte d'altitude (`game/data/cartes/<nom>/relief-altitude.png`) : un pas coûte sa
   longueur × (1 + 0,1 × pente), une pente de plus de 12 % et la mer sont interdites, une voie existante coûte
   moitié prix (le réseau se ramifie).
-- Effet : un chemin retire 25 % de la perte de transport, une route 50 %.
-- Coût : construction et entretien selon la longueur et la montée, payés par la plus petite structure qui contient les
-  deux communes (commune, préfecture, sinon l'État). Une préfecture n'a pas encore de caisse : l'État paie pour elle.
-- Tous les chiffres, validés le 11 novembre 2026, sont des réglages `road…` (`BalanceSettings`, `equilibrage.json`,
+- Effet : une route retire 50 % de la perte de transport et va plus vite qu'un sentier.
+- Coût : le chantier et l'entretien d'une route (impayé, elle redevient un sentier) selon la longueur et la montée, payés
+  par la plus petite structure qui contient les deux lieux (commune, préfecture, sinon l'État). Une préfecture n'a pas encore de caisse : l'État paie pour elle.
+- Tous les chiffres sont des réglages `road…` (`BalanceSettings`, `equilibrage.json`,
   feuille Constantes). La carte lit
   les routes dans `GameView.Roads()` et les échanges dans `GameView.TradeFlows()` (calque `TransportLayer`).
 

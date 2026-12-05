@@ -27,6 +27,10 @@ public static class EventText
         return $"Déménagement terminé : {view.NameOf(building.Id)}{commune}, en service demain.";
     }
 
+    /// <summary>« Route terminée : Première commune – Mine (Charbon), en service demain. » (5 décembre 2026)</summary>
+    public static string RoadCompleted(GameView view, Demos.Domain.Map.RoadLink road) =>
+        $"Route terminée : {RoadText.Link(view, road)}, en service demain.";
+
     /// <summary>Les entreprises privées que les lois interdisent, reprises par l'État sans indemnité.</summary>
     public static string NationalizedByLaw(GameView view, IReadOnlyList<Structure> buildings) =>
         $"Les lois interdisent ces entreprises privées : l'État les reprend sans indemnité ({string.Join(", ", buildings.Select(b => view.NameOf(b.Id)))}).";

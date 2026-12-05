@@ -42,72 +42,86 @@ public class RoadsTests
     [Theory]
     [InlineData(0, RoadLevel.None)]
     [InlineData(1000, RoadLevel.Trail)]
-    [InlineData(4000, RoadLevel.Path)]
-    [InlineData(9000, RoadLevel.Road)]
+    [InlineData(9000, RoadLevel.Trail)]
     public void Le_trafic_d_un_mois_decide_du_niveau(double traffic, RoadLevel level) =>
         Assert.Equal(level, Roads.LevelFor(traffic, Settings));
 
     [Fact]
-    public void Un_chemin_retire_un_quart_de_la_perte_et_une_route_la_moitie()
+    public void Un_sentier_ne_retire_rien_de_la_perte_et_une_route_la_moitie()
     {
         Assert.Equal(1, Roads.LossFactor(RoadLevel.Trail, Settings));
-        Assert.Equal(0.75, Roads.LossFactor(RoadLevel.Path, Settings));
         Assert.Equal(0.5, Roads.LossFactor(RoadLevel.Road, Settings));
     }
 
     [Fact]
-    public void Un_fort_trafic_ouvre_un_sentier_puis_monte_d_un_niveau_par_mois_et_la_structure_paie()
+    public void Le_trafic_ouvre_un_sentier_gratuit_et_ne_va_pas_plus_loin()
     {
         var network = new RoadNetwork();
-        var funds = new Dictionary<string, Treasury> { ["pref"] = new() };
-        funds["pref"].Deposit(100_000);
         var planner = new RoadPlanner(null, Settings);
-        var traffic = new Dictionary<(string, string), double> { [RoadLink.Key("a", "b")] = 20_000 };
+        var traffic = new Dictionary<(string, string), double> { [RoadLink.Key("a", "b")] = 1_000_000 };
 
-        var first = Roads.RunMonthly(network, traffic, PositionOf, planner, (x, y) => Roads.PayerOf(x, y, Structures), id => funds[id], Settings);
+        var first = Roads.RunMonthly(network, traffic, PositionOf, planner, (x, y) => Roads.PayerOf(x, y, Structures), Settings);
 
         var trail = Assert.Single(first);
         Assert.Equal(RoadLevel.Trail, trail.Link.Level);
         Assert.Equal("pref", trail.Link.PayerId);
         Assert.Equal(10, trail.Link.Length, 6); // 100 unités = 10 km
-        Assert.Equal(Roads.BuildCost(RoadLevel.Trail, 10, 0, Settings), trail.Cost, 6);
-        Assert.Equal(100_000 - trail.Cost, funds["pref"].Balance, 6);
+        Assert.Equal(0, trail.Cost);
 
-        Roads.RunMonthly(network, traffic, PositionOf, planner, (x, y) => Roads.PayerOf(x, y, Structures), id => funds[id], Settings);
-        Assert.Equal(RoadLevel.Path, network.LevelBetween("b", "a"));
-        Roads.RunMonthly(network, traffic, PositionOf, planner, (x, y) => Roads.PayerOf(x, y, Structures), id => funds[id], Settings);
-        Assert.Equal(RoadLevel.Road, network.LevelBetween("a", "b"));
+        // Même un trafic énorme ne fait pas de route : c'est le joueur qui la construit.
+        Assert.Empty(Roads.RunMonthly(network, traffic, PositionOf, planner, (x, y) => Roads.PayerOf(x, y, Structures), Settings));
+        Assert.Equal(RoadLevel.Trail, network.LevelBetween("b", "a"));
     }
 
     [Fact]
-    public void Sans_l_argent_rien_n_est_construit()
+    public void Un_trafic_trop_faible_n_ouvre_rien()
     {
         var network = new RoadNetwork();
-        var poor = new Treasury();
-        var traffic = new Dictionary<(string, string), double> { [RoadLink.Key("a", "c")] = 5000 };
+        var traffic = new Dictionary<(string, string), double> { [RoadLink.Key("a", "c")] = Settings.RoadTrailTraffic - 1 };
 
         var changes = Roads.RunMonthly(network, traffic, PositionOf, new RoadPlanner(null, Settings),
-            (x, y) => Roads.PayerOf(x, y, Structures), _ => poor, Settings);
+            (x, y) => Roads.PayerOf(x, y, Structures), Settings);
 
         Assert.Empty(changes);
         Assert.Equal(RoadLevel.None, network.LevelBetween("a", "c"));
     }
 
     [Fact]
-    public void L_entretien_se_paie_chaque_annee_et_une_liaison_impayee_descend_d_un_niveau()
+    public void Le_chantier_d_une_route_demande_du_materiau_par_km_monte_comprise()
+    {
+        var link = new RoadLink("a", "b", RoadLevel.Trail, [new(0, 0), new(100, 0)], 10, 200, "pref");
+
+        var materials = Roads.RoadMaterials(link, Settings);
+
+        // 10 km + 200 m × 0,005 = 11 km ; 50 pierres par km.
+        Assert.Equal("pierre", materials.ProductId);
+        Assert.Equal(550, materials.Quantity, 6);
+        Assert.Equal(30, Roads.RoadDays(Settings));
+        Assert.Null(Roads.UpgradeProblem(link, []));
+        Assert.NotNull(Roads.UpgradeProblem(link with { Level = RoadLevel.Road }, []));
+        Assert.NotNull(Roads.UpgradeProblem(link, [new RoadWork("b", "a", 5, "pref")]));
+        Assert.NotNull(Roads.UpgradeProblem(null, []));
+    }
+
+    [Fact]
+    public void L_entretien_d_une_route_se_paie_chaque_annee_et_impaye_elle_redevient_un_sentier()
     {
         var network = new RoadNetwork();
         network.Set(new RoadLink("a", "b", RoadLevel.Road, [new(0, 0), new(100, 0)], 10, 20, "pref"));
+        network.Set(new RoadLink("a", "c", RoadLevel.Trail, [new(0, 0), new(0, 300)], 30, 0, "etat"));
         var fund = new Treasury();
         var upkeep = Roads.Upkeep(network.Between("a", "b")!, Settings);
         fund.Deposit(upkeep);
 
-        Roads.RunYearly(network, _ => fund, Settings);
+        // Un sentier n'a pas d'entretien.
+        Assert.Equal(0, Roads.Upkeep(network.Between("a", "c")!, Settings));
+        Assert.Single(Roads.RunYearly(network, _ => fund, Settings));
         Assert.Equal(RoadLevel.Road, network.LevelBetween("a", "b"));
         Assert.Equal(0, fund.Balance, 6);
 
         Roads.RunYearly(network, _ => fund, Settings);
-        Assert.Equal(RoadLevel.Path, network.LevelBetween("a", "b"));
+        Assert.Equal(RoadLevel.Trail, network.LevelBetween("a", "b"));
+        Assert.Equal(RoadLevel.Trail, network.LevelBetween("a", "c"));
     }
 
     // Une carte d'altitude de 200 × 200 unités (20 × 20 km, un pixel tous les 200 m), décrite par une fonction.
