@@ -250,7 +250,10 @@ public static class PrototypeScenario
                 || !world.CommunePositions.TryGetValue(communeId, out var commune))
                 continue;
 
-            if (ExtractionSites.NearestSite(kinds, commune, Balance.Current.ExtractionMaxDistance, world.MapZones) is { } site)
+            // À la distance minimale au moins des communes et des bâtiments déjà posés, pour qu'on les voie sur la carte.
+            var taken = world.MapNeighbours().Select(n => n.Position);
+            if (ExtractionSites.NearestSite(kinds, commune, Balance.Current.ExtractionMaxDistance, world.MapZones,
+                    Balance.Current.ExtractionMinDistance, taken) is { } site)
                 world.SetBuildingPosition(building.Id, site);
         }
     }

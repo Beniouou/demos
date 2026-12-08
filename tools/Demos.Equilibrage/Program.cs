@@ -181,7 +181,7 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
     [
         "Marge", "Encadrement", "Direction", "MultOuvriers", "MultPI", "MultCadres", "Chauffage", "Eau", "Hiver", "Printemps",
         "Ete", "Automne", "SansEnergie", "ReserveCombustible", "ReserveEntreprise", "ReserveDepart", "EpargneReserve", "ImpotEtat", "ImpotCommune", "Transport",
-        "TransportDistance", "TransportMin", "TransportMax", "PollutionLoin", "PollutionDistance", "ExtractionDistance", "RessortCommune", "CommuneEcart", "RessortPrefecture", "RouteSeuilSentier", "RouteMateriauParKm", "RouteJours",
+        "TransportDistance", "TransportMin", "TransportMax", "PollutionLoin", "PollutionDistance", "ExtractionDistance", "ExtractionEcart", "RessortCommune", "CommuneEcart", "RessortPrefecture", "RouteSeuilSentier", "RouteMateriauParKm", "RouteJours",
         "RouteEntretienRoute", "RouteMontee", "RouteBaisseRoute",
         "TransportVitesseSentier", "TransportVitesseRoute", "CapaciteEnvoiNiveau1", "CapaciteEnvoiNiveau2",
         "CapaciteCharrette", "TailleMinimum", "TailleMateriauxMinimum", "DeplacementMateriaux", "DeplacementJours", "JoursStockBatiment", "ZoneRayon", "ZoneDensiteFertile", "ZoneDensiteForet",
@@ -415,6 +415,8 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
                 "À cette distance, la part reçue est divisée par 2 : part ÷ (1 + (distance ÷ cette distance)²)."),
             ("ExtractionDistance", "Extraction : distance maximale à la commune (km)", balance.ExtractionMaxDistance,
                 "Un bâtiment d'extraction se pose sur une zone de la carte qui correspond, à cette distance de sa commune au plus."),
+            ("ExtractionEcart", "Extraction : distance minimale à une commune ou un autre bâtiment (km)", balance.ExtractionMinDistance,
+                "Pour que l'icône du bâtiment ne soit pas cachée sur la carte ; le départ le pose à cette distance au moins."),
             ("RessortCommune", "Ressort d'une commune : rayon (km)", balance.CommuneJurisdictionRadius,
                 "Le territoire qu'une commune tient autour d'elle (dessiné sur la carte)."),
             ("CommuneEcart", "Fondation : distance minimale à une autre commune (km)", balance.CommuneMinDistance,

@@ -187,7 +187,7 @@ public class GameViewTests
         {
             var building = world.Structures[id];
             var position = Assert.Contains(id, world.BuildingPositions);
-            Assert.Null(world.ExtractionSiteProblem(building.TypeId, building.Production?.ProductId, PrototypeScenario.FirstCommuneId, position));
+            Assert.Null(world.ExtractionSiteProblem(building.TypeId, building.Production?.ProductId, PrototypeScenario.FirstCommuneId, position, exceptBuildingId: id));
             Assert.True(Demos.Domain.Map.MapScale.KmBetween(position, capital) <= Demos.Domain.Economy.Balance.Current.ExtractionMaxDistance);
         }
     }
@@ -204,14 +204,19 @@ public class GameViewTests
         Assert.False(simulation.TryBuild(type.Build("bucheron-2", PrototypeScenario.FirstCommuneId), Demos.Domain.Economy.PaymentMode.StockFirst));
         Assert.False(simulation.TryBuild(type.Build("bucheron-2", PrototypeScenario.FirstCommuneId), Demos.Domain.Economy.PaymentMode.StockFirst,
             new Demos.Domain.Map.Point2D(capital.X + 1000, capital.Y)));
-        // Sur la forêt, mais le Bois des Chênes est plein (décidé le 20 novembre 2026) : 300 emplois sur 310 possibles.
-        var full = simulation.Build(type.Build("bucheron-2", PrototypeScenario.FirstCommuneId), Demos.Domain.Economy.PaymentMode.StockFirst, forest);
-        Assert.False(full.Started);
-        Assert.Contains("zone pleine", full.Problem);
+        // Pas sur un autre bâtiment : son icône serait cachée (décidé le 8 décembre 2026).
+        var onTop = simulation.Build(type.Build("bucheron-2", PrototypeScenario.FirstCommuneId), Demos.Domain.Economy.PaymentMode.StockFirst, forest);
+        Assert.False(onTop.Started);
+        Assert.Contains("trop près", onTop.Problem);
+        // Le Bois des Chênes est plein (décidé le 20 novembre 2026) : 300 emplois sur 310 possibles.
+        Assert.Contains("zone pleine", world.ZoneProblem(type.Id, type.DefaultProduction?.ProductId, forest, type.Build("bucheron-2", PrototypeScenario.FirstCommuneId).JobCapacity));
+        var min = Demos.Domain.Economy.Balance.Current.ExtractionMinDistance;
+        var taken = world.MapNeighbours().Select(n => n.Position).ToList();
 
-        // Une ferme à 10 % (220 emplois) tient sur la plaine fertile, où la ferme de départ en a 730 sur environ 1 300.
+        // Une ferme à 10 % (220 emplois) tient sur la plaine fertile, à l'écart des autres, où la ferme de départ en a 730 sur environ 1 300.
         var farm = world.BuildingTypes["ferme"];
-        var plain = world.BuildingPositions["ferme"];
+        var plain = Demos.Domain.Map.ExtractionSites.NearestSite(["fertile"], world.BuildingPositions["ferme"],
+            Demos.Domain.Economy.Balance.Current.ZoneRadius, world.MapZones, min, taken)!.Value;
         Assert.True(simulation.Build(farm.Build("ferme-2", PrototypeScenario.FirstCommuneId), Demos.Domain.Economy.PaymentMode.StockFirst, plain, 0.1).Started);
         Assert.Equal(plain, world.BuildingPositions["ferme-2"]);
     }

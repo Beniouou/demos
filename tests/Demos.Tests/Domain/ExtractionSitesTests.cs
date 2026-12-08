@@ -54,4 +54,29 @@ public class ExtractionSitesTests
         Assert.Null(ExtractionSites.NearestSite(["fer"], commune, 24, Zones));
         Assert.Null(ExtractionSites.NearestSite(["charbon"], new Point2D(2000, 2000), 24, Zones));
     }
+
+    [Fact]
+    public void Un_batiment_ne_se_pose_ni_sur_une_commune_ni_sur_un_autre_batiment()
+    {
+        var neighbours = new (string, Point2D)[] { ("la commune Camp", new(10, 10)), ("Ferme", new(80, 80)) };
+
+        Assert.Contains("trop près de la commune Camp", ExtractionSites.CrowdingProblem(new(20, 10), neighbours, 3));
+        Assert.Contains("trop près de Ferme", ExtractionSites.CrowdingProblem(new(80, 90), neighbours, 3));
+        Assert.Null(ExtractionSites.CrowdingProblem(new(50, 10), neighbours, 3));
+        Assert.Null(ExtractionSites.CrowdingProblem(new(10, 10), neighbours, 0));
+    }
+
+    [Fact]
+    public void Avec_une_distance_minimale_l_emplacement_s_ecarte_de_la_commune_meme_au_milieu_de_la_foret()
+    {
+        var commune = new Point2D(20, 20);   // dans la forêt
+        Assert.Equal(commune, ExtractionSites.NearestSite(["foret"], commune, 24, Zones));
+
+        var site = ExtractionSites.NearestSite(["foret"], commune, 24, Zones, 3, [commune])!.Value;
+
+        Assert.True(ExtractionSites.Contains(Forest, site));
+        Assert.True(MapScale.KmBetween(site, commune) >= 3 - 1e-6);
+        var other = ExtractionSites.NearestSite(["foret"], commune, 24, Zones, 3, [commune, site])!.Value;
+        Assert.True(MapScale.KmBetween(other, site) >= 3 - 1e-6);
+    }
 }

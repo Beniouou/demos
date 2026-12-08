@@ -57,24 +57,68 @@ public static class ExtractionSites
     }
 
     /// <summary>
-    /// L'emplacement permis le plus proche de la commune : la commune elle-même si elle est sur une zone qui correspond,
-    /// sinon le sommet le plus proche d'une telle zone, s'il est à portée ; null s'il n'y en a pas.
+    /// Ce qui empêche de poser un bâtiment à cette position parce qu'une commune ou un autre bâtiment posé est trop
+    /// près (décidé le 8 décembre 2026 : sur la carte, son icône serait cachée sous l'autre), ou null.
     /// </summary>
-    public static Point2D? NearestSite(IReadOnlyList<string> kinds, Point2D communePosition, double maxDistance, IEnumerable<PolygonArea> zones)
+    public static string? CrowdingProblem(Point2D position, IEnumerable<(string Name, Point2D Position)> neighbours, double minDistance)
+    {
+        if (minDistance <= 0)
+            return null;
+        var nearest = neighbours
+            .Select(n => (n.Name, Distance: MapScale.KmBetween(position, n.Position)))
+            .Where(n => n.Distance < minDistance)
+            .OrderBy(n => n.Distance)
+            .FirstOrDefault();
+        return nearest.Name is null
+            ? null
+            : $"trop près de {nearest.Name} ({MapScale.Format(nearest.Distance)} ; {MapScale.Format(minDistance)} au moins)";
+    }
+
+    /// <summary>
+    /// L'emplacement permis le plus proche de la commune : la commune elle-même si elle est sur une zone qui correspond
+    /// (et sans distance minimale), sinon le point le plus proche d'une telle zone, s'il est à portée ; null s'il n'y en a
+    /// pas. Avec une distance minimale, le point est à cette distance au moins de la commune et des positions déjà
+    /// prises (<paramref name="taken"/> : autres communes, autres bâtiments).
+    /// </summary>
+    public static Point2D? NearestSite(IReadOnlyList<string> kinds, Point2D communePosition, double maxDistance, IEnumerable<PolygonArea> zones,
+        double minDistance = 0, IEnumerable<Point2D>? taken = null)
     {
         var matching = zones.Where(z => kinds.Contains(z.Kind)).ToList();
-        if (matching.Any(z => Contains(z, communePosition)))
+        var others = (taken ?? []).ToList();
+        bool Free(Point2D p) =>
+            minDistance <= 0 || others.All(o => MapScale.KmBetween(p, o) >= minDistance);
+        bool InZone(Point2D p) => matching.Any(z => Contains(z, p));
+
+        if (minDistance <= 0 && InZone(communePosition) && Free(communePosition))
             return communePosition;
 
         // Un sommet du contour, rapproché un peu du centre de la zone pour être sûr d'être dedans.
-        var candidates = matching
+        var vertex = matching
             .SelectMany(z => z.Boundary.Select(p => (Zone: z, Point: Inside(z, p))))
             .Where(c => Contains(c.Zone, c.Point))
             .Select(c => (c.Point, Distance: MapScale.KmBetween(c.Point, communePosition)))
-            .Where(c => c.Distance <= maxDistance)
+            .Where(c => c.Distance >= minDistance && c.Distance <= maxDistance && Free(c.Point))
             .OrderBy(c => c.Distance)
-            .ToList();
-        return candidates.Count == 0 ? null : candidates[0].Point;
+            .Select(c => ((Point2D Point, double Distance)?)c)
+            .FirstOrDefault();
+
+        // Avec une distance minimale, la commune peut être au milieu de la zone, loin de tout sommet : on cherche aussi sur
+        // des cercles autour d'elle, de la distance minimale vers l'extérieur, tous les 500 m et tous les 15°.
+        if (minDistance > 0)
+        {
+            for (var km = minDistance; km <= maxDistance && (vertex is null || km < vertex.Value.Distance); km += 0.5)
+            {
+                var units = MapScale.ToUnits(km);
+                for (var step = 0; step < 24; step++)
+                {
+                    var angle = step * Math.PI / 12;
+                    var p = new Point2D(communePosition.X + units * Math.Cos(angle), communePosition.Y + units * Math.Sin(angle));
+                    if (InZone(p) && Free(p))
+                        return p;
+                }
+            }
+        }
+        return vertex?.Point;
     }
 
     /// <summary>Vrai si le point est dans la zone, et pas dans un de ses trous.</summary>

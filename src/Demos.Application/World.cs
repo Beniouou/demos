@@ -111,7 +111,8 @@ public sealed class World
     /// Ce qui empêche de poser un bâtiment de ce type, avec cette recette, à cette position pour cette commune, ou null
     /// si c'est permis (aussi quand le type ne demande pas de zone, ou sans carte).
     /// </summary>
-    public string? ExtractionSiteProblem(string? typeId, string? productId, string communeId, Point2D position)
+    public string? ExtractionSiteProblem(string? typeId, string? productId, string communeId, Point2D position,
+        string? exceptBuildingId = null)
     {
         var kinds = ExtractionSites.ZonesFor(typeId, productId);
         if (kinds.Count == 0 || MapZones.Count == 0)
@@ -120,12 +121,33 @@ public sealed class World
             return "la commune n'a pas de position sur la carte";
         if (ExtractionSites.ProblemWith(kinds, position, commune, Balance.Current.ExtractionMaxDistance, MapZones) is { } problem)
             return problem;
+        // Ni sur une commune ni sur un autre bâtiment : son icône serait cachée sur la carte (décidé le 8 décembre 2026).
+        if (ExtractionSites.CrowdingProblem(position, MapNeighbours(exceptBuildingId), Balance.Current.ExtractionMinDistance) is { } crowded)
+            return crowded;
 
         // Au-delà du ressort de la commune, il faut une loi d'extension (décidé le 23 novembre 2026).
         var radius = Balance.Current.CommuneJurisdictionRadius;
         return MapScale.KmBetween(commune, position) > radius && !LawBook.AllowsExtension(communeId)
             ? $"au-delà de {MapScale.Format(radius)} de la commune, il faut une loi d'extension"
             : null;
+    }
+
+    /// <summary>
+    /// Ce qui est déjà marqué sur la carte, avec son nom : les communes, puis les bâtiments posés (en chantier compris),
+    /// sauf <paramref name="exceptBuildingId"/> (le bâtiment qu'on déplace).
+    /// </summary>
+    public IEnumerable<(string Name, Point2D Position)> MapNeighbours(string? exceptBuildingId = null)
+    {
+        foreach (var (id, position) in _communePositions)
+            yield return (_structures.TryGetValue(id, out var c) ? $"la commune {c.Name}" : "une commune", position);
+        foreach (var (id, position) in _buildingPositions)
+        {
+            if (id == exceptBuildingId)
+                continue;
+            var name = _structures.TryGetValue(id, out var b) ? b.Name
+                : _constructionSites.FirstOrDefault(s => s.Building.Id == id)?.Building.Name ?? "un autre bâtiment";
+            yield return (name, position);
+        }
     }
 
     /// <summary>

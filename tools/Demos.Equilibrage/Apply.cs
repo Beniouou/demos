@@ -60,6 +60,7 @@ public static class BalanceApplier
         ("PollutionLoin", ["distantPollutionShare"], b => b.DistantPollutionShare),
         ("PollutionDistance", ["pollutionDispersionDistance"], b => b.PollutionDispersionDistance),
         ("ExtractionDistance", ["extractionMaxDistance"], b => b.ExtractionMaxDistance),
+        ("ExtractionEcart", ["extractionMinDistance"], b => b.ExtractionMinDistance),
         ("RessortCommune", ["communeJurisdictionRadius"], b => b.CommuneJurisdictionRadius),
         ("CommuneEcart", ["communeMinDistance"], b => b.CommuneMinDistance),
         ("RessortPrefecture", ["prefectureJurisdictionRadius"], b => b.PrefectureJurisdictionRadius),

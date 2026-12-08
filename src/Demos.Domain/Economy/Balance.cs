@@ -174,6 +174,12 @@ public sealed record BalanceSettings
     /// </summary>
     public double ExtractionMaxDistance { get; init; } = 20;
 
+    /// <summary>
+    /// Distance minimale, en km, entre un bâtiment d'extraction et toute commune ou tout autre bâtiment posé sur la carte,
+    /// pour que son icône ne soit pas cachée (décidé le 8 décembre 2026).
+    /// </summary>
+    public double ExtractionMinDistance { get; init; } = 3;
+
     /// <summary>Ressort d'une commune : le rayon, en km, du territoire qu'elle tient autour d'elle (12 novembre 2026).</summary>
     public double CommuneJurisdictionRadius { get; init; } = 8;
 

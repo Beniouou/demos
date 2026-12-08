@@ -36,6 +36,7 @@
   "distantPollutionShare": 0.1,
   "pollutionDispersionDistance": 25,
   "extractionMaxDistance": 20,
+  "extractionMinDistance": 3,
   "communeJurisdictionRadius": 8,
   "communeMinDistance": 16,
   "prefectureJurisdictionRadius": 40,

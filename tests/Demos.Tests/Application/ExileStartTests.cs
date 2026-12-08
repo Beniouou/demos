@@ -43,6 +43,23 @@ public class ExileStartTests
     }
 
     [Fact]
+    public void Au_depart_d_exil_la_ferme_et_le_camp_forestier_sont_a_distance_de_la_commune_et_l_un_de_l_autre()
+    {
+        var world = Exile("eg-ec", ["eg-logement", "ec-aucune-loi-contraire"], "normes-pollution").World;
+        var min = Balance.Current.ExtractionMinDistance;
+        var placed = world.BuildingPositions.Where(p => p.Key is "ferme" or "camp-forestier").ToList();
+
+        Assert.Equal(2, placed.Count);
+        foreach (var (id, position) in placed)
+        {
+            Assert.All(world.CommunePositions.Values, c => Assert.True(Demos.Domain.Map.MapScale.KmBetween(position, c) >= min - 1e-6, id));
+            Assert.Null(world.ExtractionSiteProblem(world.Structures[id].TypeId, world.Structures[id].Production?.ProductId,
+                world.CommuneOf(world.Structures[id])!, position, exceptBuildingId: id));
+        }
+        Assert.True(Demos.Domain.Map.MapScale.KmBetween(placed[0].Value, placed[1].Value) >= min - 1e-6);
+    }
+
+    [Fact]
     public void Le_depart_d_exil_compte_mille_exiles_qui_partagent_La_Promesse()
     {
         var simulation = Exile("eg-ec", ["eg-logement", "ec-aucune-loi-contraire"], "normes-pollution");

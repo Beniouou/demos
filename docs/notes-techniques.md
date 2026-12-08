@@ -123,7 +123,11 @@ Décidé du 21 au 25 novembre 2026, détaillé dans le document des règles (sec
   300, moulin 40, boulangerie 40, bûcheron 100, grenier, abris 700 places ; trésor 5 000, richesse au cinquième, 5 jours de
   farine, 10 charrettes, outils et objets durables à moitié, chauffage au bois), `ScenarioDefinition.Provisions` /
   `Carts` / `ToolShare` / `PossessionShare`, `ExileStart`, `PrototypeScenario.Create(content, laws, exile)` (terre d'exil
-  tirée au hasard parmi `AllExileSites`, la commune de base si la carte n'en a pas). Contrôle avant un acte :
+  tirée au hasard parmi `AllExileSites`, la commune de base si la carte n'en a pas). Bâtiments d'extraction du départ
+  posés à `ExtractionMinDistance` (3 km, décidé le 8 décembre 2026) au moins des communes et des autres bâtiments
+  (`ExtractionSites.NearestSite` avec distance minimale, cercles tous les 500 m), pour qu'on les voie sur la carte ; la
+  même distance est exigée à la construction et au déplacement (`ExtractionSites.CrowdingProblem`, `World.MapNeighbours`,
+  appelé par `World.ExtractionSiteProblem`, qui prend `exceptBuildingId` pour un bâtiment qu'on déplace). Contrôle avant un acte :
   `Simulation.PromiseBreachesOf…` (brouillon, vente, nationalisation, fondation, construction), lu par
   `GameView.PromiseBreachesOf…` (`PromiseBreachView`). `PromiseState.PeopleName`, `FoundingLaws`, `Signature`, `Oath`.
   Simulation du départ : `dotnet run --project tools/Demos.Equilibrage -- exil [années]` (un relevé par mois, sans rien

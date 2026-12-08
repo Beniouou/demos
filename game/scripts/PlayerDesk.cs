@@ -132,7 +132,7 @@ public sealed partial class PlayerDesk(Simulation simulation)
         var recipe = type.AvailableRecipes[recipeIndex];
         // Une mine posée sur le charbon ne passe pas au fer : la nouvelle recette doit convenir à son emplacement.
         if (World.BuildingPositions.TryGetValue(buildingId, out var site) && World.CommuneOf(building) is { } communeId
-            && World.ExtractionSiteProblem(typeId, recipe.ProductId, communeId, site) is { } problem)
+            && World.ExtractionSiteProblem(typeId, recipe.ProductId, communeId, site, exceptBuildingId: buildingId) is { } problem)
             return $"Impossible ici : {problem}.";
         simulation.UpdateBuilding(building with { Production = recipe });
         return $"Recette : {recipe.Label}.";

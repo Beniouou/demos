@@ -44,7 +44,7 @@ public sealed partial class Simulation
         var building = World.Structures[buildingId];
         var productId = building.Production?.ProductId;
         var communeId = World.CommuneOf(building)!;
-        return World.ExtractionSiteProblem(building.TypeId, productId, communeId, position)
+        return World.ExtractionSiteProblem(building.TypeId, productId, communeId, position, exceptBuildingId: buildingId)
             ?? World.ZoneProblem(building.TypeId, productId, position, building.JobCapacity, exceptBuildingId: buildingId);
     }
 

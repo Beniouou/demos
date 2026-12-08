@@ -93,7 +93,9 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
 (https://claude.ai/artifact/Ah14dNu9oSc5zyj5kvreuQ).
 
 - **Thème et Promesse** (codé) : exil, La Promesse (1 à 3 axes, engagements, jauge, trahisons, rupture, refondation),
-  début de partie (assistant, lois de l'An I, serment signé), départ d'exil (`partie-exil.json`). Décidé mais **pas
+  début de partie (assistant, lois de l'An I, serment signé), départ d'exil (`partie-exil.json`). Bâtiments
+  d'extraction à 3 km au moins de toute commune et de tout autre bâtiment (décidé le 8 décembre 2026 ;
+  `ExtractionMinDistance`) : la ferme et le camp forestier du départ d'exil ne sont plus cachés sous le camp. Décidé mais **pas
   codé** : tension révolutionnaire par paliers (la révolution suit l'ancienne règle), jauge Autorité, état d'exception
   (attend les crises : `prompt-crises-evenements.md`).
 - **Trois actes et Grand Œuvre** (codé le 30 novembre 2026) : sortie de l'exil, Athanor et pensée, questions et
