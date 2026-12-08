@@ -9,7 +9,7 @@ public class SupplySettingsTests
 {
     private static readonly ProductDefinition[] Products = [new("bois", "Bois", NeedCategory.Furniture, 2), new("planche", "Planche", null, 5)];
     private static readonly Production Scierie = new("planche", 1, [new RecipeInput("bois", 1)]);
-    private static readonly string State = Market.StateSellerId("commune");
+    private static readonly string State = Market.CommuneSellerId("commune");
 
     private static Dictionary<string, Structure> Town(Ownership sawmill = Ownership.Public) => new Structure[]
     {
@@ -120,7 +120,7 @@ public class SupplySettingsTests
         var settings = new Dictionary<string, SupplySettings> { ["camp"] = new(ReserveDays: 3, NoExport: true) };
         var produced = new Dictionary<string, double> { ["camp"] = 100 };
 
-        var applied = SupplySettings.ApplySales(structures, id => settings.GetValueOrDefault(id, SupplySettings.None), produced, _ => market, new HashSet<(string, string)>());
+        var applied = SupplySettings.ApplySales(structures, id => settings.GetValueOrDefault(id, SupplySettings.None), produced, _ => market, new HashSet<(string, string, string)>());
 
         Assert.Equal(300, market.HeldOf("bois", State), 6);
         Assert.Empty(market.Take("bois", 50).Where(t => t.Value > 0));

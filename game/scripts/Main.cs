@@ -107,6 +107,8 @@ public partial class Main : Node
         _hud.Init(_view, _desk, SpeedLabels, content.MapName);
         _hud.TopBar.PauseToggled += () => _paused = !_paused;
         _hud.TopBar.SpeedChosen += speed => _speedIndex = speed;
+        // La caisse et le volet Ressources de la barre du haut suivent la commune du menu Communes.
+        _hud.TopBar.AttachResources(_view, _hud.Menu.Focus);
         // Un clic sur une commune de la carte ouvre le menu Communes sur elle ; sur une préfecture, sa fiche dans Structure.
         _hud.Map.StructureClicked += _hud.Menu.ShowClicked;
         _hud.Map.RoadClicked += _hud.Menu.ShowRoad;

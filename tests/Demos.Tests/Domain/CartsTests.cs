@@ -14,7 +14,7 @@ public class CartsTests
     public void L_etat_de_la_commune_prend_ses_charrettes_puis_achete_ce_qui_manque()
     {
         var market = new Market(Products);
-        market.Offer("charrette", 2, Market.StateSellerId("commune"));
+        market.Offer("charrette", 2, Market.CommuneSellerId("commune"));
         market.Offer("charrette", 10, "atelier");
         var carts = new Inventory();
         var treasury = new Treasury();

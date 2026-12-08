@@ -94,7 +94,8 @@ public static class WorkDay
                     Math.Max(0, planned * recipe.Materials.Where(m => m.ProductId == productId).Sum(m => m.Quantity) - (reserve?.QuantityOf(productId) ?? 0))
                     * ratios.GetValueOrDefault((communeId, productId), 1);
                 supplied[workplace.Id] = Supply.Acquire(workplace, recipe, planned, marketOf(communeId), communeId, treasury, communeFundOf?.Invoke(communeId),
-                    companyFundOf, classesById, reserve, purchaseRulesOf?.Invoke(workplace), ratios.Count > 0 ? Cap : null);
+                    companyFundOf, classesById, reserve, purchaseRulesOf?.Invoke(workplace), ratios.Count > 0 ? Cap : null,
+                    PublicOwnership.IsStateRun(workplace, structures, communeId));
             }
 
             // Ce que les autres n'ont pas pu prendre est offert à ceux à qui il manque encore des matières.
@@ -106,7 +107,8 @@ public static class WorkDay
                         continue;
                     var first = supplied[workplace.Id];
                     var more = Supply.Acquire(workplace, recipe, planned * (1 - first), marketOf(communeId), communeId, treasury,
-                        communeFundOf?.Invoke(communeId), companyFundOf, classesById, reserve, purchaseRulesOf?.Invoke(workplace));
+                        communeFundOf?.Invoke(communeId), companyFundOf, classesById, reserve, purchaseRulesOf?.Invoke(workplace),
+                        stateRun: PublicOwnership.IsStateRun(workplace, structures, communeId));
                     supplied[workplace.Id] = first + (1 - first) * more;
                 }
             }
@@ -158,16 +160,16 @@ public static class WorkDay
                 totalDue *= 1 - settled;
             }
 
-            // Les bâtiments d'une préfecture sont payés par le trésor de l'État, pas par la caisse de leur chef-lieu.
-            var managedByPrefecture = Extension.ManagerOf(workplace, structures) is { } managerId
-                && structures.GetValueOrDefault(managerId)?.IsPrefecture == true;
-            var communeFund = managedByPrefecture || communeId == "" ? null : communeFundOf?.Invoke(communeId);
+            // Le propriétaire paie les salaires (décidé le 8 décembre 2026) : un bâtiment tenu par l'État (le sien, hors
+            // commune, ou géré par une préfecture) est payé par le trésor, un bâtiment communal par la caisse de sa commune.
+            var stateRun = PublicOwnership.IsStateRun(workplace, structures, communeId);
+            var communeFund = stateRun ? null : communeFundOf?.Invoke(communeId);
             var paidInMoney = PayInMoney(workplace, dues, totalDue, classesById, treasury, communeFund, companyFundOf);
             wageLedger?.Record(workplace.Id, initialDue, initialDue - totalDue + paidInMoney);
 
             if (produced > 0 && workplace.Production is { } delivered)
             {
-                var sellerId = workplace.Ownership == Ownership.Public ? Market.StateSellerId(communeId)
+                var sellerId = workplace.Ownership == Ownership.Public ? PublicOwnership.SellerOf(stateRun, communeId)
                     : companyFundOf is not null ? Market.CompanySellerId(workplace.Id)
                     : workplace.OwnerClassId ?? "";
                 market.Offer(delivered.ProductId, produced, sellerId);
@@ -256,8 +258,8 @@ public static class WorkDay
         double paid;
         if (workplace.Ownership == Ownership.Public)
         {
-            // Un bâtiment public d'une commune est payé par sa caisse seule : le trésor ne prend plus le relais, il verse
-            // des dotations (décidé le 25 novembre 2026). Hors commune (une préfecture), le trésor paie.
+            // Un bâtiment communal est payé par la caisse de sa commune seule : le trésor ne prend plus le relais, il verse
+            // des dotations (décidé le 25 novembre 2026). Un bâtiment tenu par l'État (sans caisse donnée), par le trésor.
             var payer = communeFund ?? treasury;
             paid = Math.Min(totalDue, payer.Balance);
             payer.TrySpend(paid);

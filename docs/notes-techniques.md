@@ -218,6 +218,20 @@ SCOP 5 % après une baisse de salaire jusqu'à −20 %, privé 15 %), faillite s
 par chaque bâtiment ; impôt sur la richesse des habitants (État 0,3 %, commune 0,2 % par jour). Écrits mais
 désactivés : TVA sur la valeur ajoutée, épargne progressive des entreprises. Questions ouvertes principales :
 à quoi sert le trésor (l'État ne redépense pas ce qu'il encaisse), prix dynamiques.
+Stocks communaux (décidés et codés le 8 décembre 2026) : un bâtiment public est **communal** par défaut ;
+`Structure.StateOwned` le donne à l'État. `PublicOwnership.IsStateRun` (à l'État, sans commune, ou géré par une
+préfecture) et `PublicOwnership.SellerOf` choisissent le vendeur : `Market.StateSellerId` (`etat:{commune}`, ventes au
+trésor) ou `Market.CommuneSellerId` (`commune:{commune}`, ventes à la caisse de la commune, `Simulation.PaySellers`).
+Le propriétaire paie les salaires (`WorkDay`) et les achats (`Supply.PayerOf(…, stateRun)`) ; `SupplyLines` facture
+une ligne entre deux propriétaires différents, même dans une commune. Lecture : `World.CommuneHoldingsOf`,
+`CommuneQuantityOf`. Chantiers : `PlanConstruction(…, stateOwned)` et un `Builder` (commune : caisse et stock de la
+commune ; État : enveloppe Chantiers, stock de l'État, puis achat au stock de la commune, `BuyForWorks`) ; routes
+(`RoadBuilderOf`) et déplacements (`MoveBuilderOf`) suivent leur payeur. Les actes (épreuves, Grand Œuvre) prennent
+par `TakeForState` : stock de l'État, puis achat au stock de la commune (enveloppe Chantiers). Changer de propriétaire :
+`Simulation.TrySetStateOwned` (`Simulation.Ownership.cs`, `OwnerChangeOutcome`) ; vers l'État, coût en légitimité CO
+du rachat d'une nationalisation prospère (`OwnerChangeLegitimacyCostOf`, dépense `OwnerChange`) ; retour gratuit. La
+nationalisation laisse le bâtiment communal. Simulation inchangée (les bâtiments publics étaient déjà payés par la caisse
+de la commune) ; les provisions du départ d'exil, au stock de l'État, se vendent désormais au profit du trésor.
 
 ## Carte & Géographie : état actuel (résumé)
 
@@ -344,6 +358,13 @@ désactivés : TVA sur la valeur ajoutée, épargne progressive des entreprises.
   par fichier (`*Page.cs`) ; `Coming(...)` = entrée grisée « à venir ». Lecture de la partie par `GameView`
   (`src/Demos.Application/GameView.cs`), **actions du joueur par `PlayerDesk`** (`game/scripts/PlayerDesk.cs`, qui
   appelle `Simulation`) ; textes de partie dans `WorldText.cs`, couleurs et styles dans `UiTheme.cs`.
+- Affichage des ressources (8 décembre 2026) : la barre du haut (`TopBar`) montre le trésor et « Caisse de {commune} »
+  (commune du `CommuneFocus`) ; le bouton « Ressources ▾ » ouvre `ResourcesPopup` (commune choisie avec ◀ ▶, caisse,
+  trésor, arbre par famille : Produit / État / Commune / Privé et SCOP, rafraîchi toutes les 0,25 s), lu par
+  `GameView.CommuneResources` (`CommuneResourcesView`, `ResourceLineView`). Économie → Stocks : colonne « dont
+  communes » (`CommuneView.CommuneStock`). Unités de production : section « Propriétaire » (« Passer à l'État » avec son
+  coût CO, « Rendre à la commune », `PlayerDesk.SetOwner`) ; Construction : liste « Propriétaire » (la commune par
+  défaut). Les carrés de couleur du propriétaire montrent encore tout bâtiment public à la couleur de l'État.
 - Commission des lois branchée (12 novembre 2026) : actions dans `PlayerDesk.Laws.cs` (`PlayerDesk` est une classe
   partielle) ; `LawCommissionPage` crée un brouillon depuis un modèle (niveau au choix) ou une loi vierge (éditeur
   libre, décidé le 12 novembre 2026 : `Simulation.DraftBlank`, nom, domaine, niveau), renomme, ajoute ou retire des

@@ -45,6 +45,11 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private Label _saleNote = null!;
     private readonly List<string> _buyerIds = [];
     private VBoxContainer _nationalizationSection = null!;
+    // Le propriétaire d'un bâtiment public : la commune ou l'État (décidé le 8 décembre 2026).
+    private VBoxContainer _ownerSection = null!;
+    private Label _ownerNote = null!;
+    private Button _ownerButton = null!;
+    private bool _ownerToState;
     private VBoxContainer _moveSection = null!;
     private Label _moveNote = null!;
     private Button _move = null!;
@@ -99,6 +104,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         };
         settings.AddChild(_purchase);
         BuildHeating(settings);
+        BuildOwner(settings);
         BuildSale(settings);
         BuildNationalization(settings);
         _noDecision = new Label { Text = "Aucun réglage pour ce bâtiment.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -170,6 +176,8 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
             $"Au plus {sheet.MaximumSalePrice:N0} (un an de bénéfice attendu). Coûte {sheet.SaleLegitimacyCost:0.#} de légitimité LI, selon ses emplois " +
             $"(disponible : {sheet.SaleLegitimacyAvailable:F1}).";
         _sell.Disabled = _buyerIds.Count == 0;
+        if (sheet.IsPublic)
+            RefreshOwner(sheet);
         if (_moveSection.Visible)
             RefreshMove(id);
         if (sheet is { Buyout: { } buyout, Expropriation: { } expropriation })
@@ -195,6 +203,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _recipeSection.Visible = sheet?.Recipes.Count > 1;
         _heatingSection.Visible = sheet?.HeatingFuels.Count > 0;
         _saleSection.Visible = sheet?.IsPublic == true;
+        _ownerSection.Visible = sheet?.IsPublic == true;
         _nationalizationSection.Visible = sheet?.IsPublic == false;
         var move = _shownId is { } shown ? _view.MoveOf(shown) : null;
         _moveSection.Visible = sheet?.IsPublic == true && move is { OnMap: true } && _map is not null;
@@ -202,6 +211,8 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
             && !_heatingSection.Visible && !_saleSection.Visible && !_nationalizationSection.Visible && !_moveSection.Visible;
         if (sheet is null)
             return;
+        if (sheet.IsPublic)
+            RefreshOwner(sheet);
 
         _jobs.MaxValue = sheet.JobCapacity;
         _jobs.Value = sheet.Jobs;
@@ -272,6 +283,31 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
             return null;
         });
         priceRow.AddChild(_sell);
+    }
+
+    /// <summary>
+    /// Le propriétaire d'un bâtiment public (décidé le 8 décembre 2026) : la commune par défaut, ou l'État. Le passer à
+    /// l'État coûte de la légitimité CO, comme une nationalisation ; le rendre à la commune est gratuit.
+    /// </summary>
+    private void BuildOwner(VBoxContainer settings)
+    {
+        _ownerSection = Section(settings, "Propriétaire");
+        _ownerNote = Note(_ownerSection);
+        _ownerButton = Action("", id => _desk.SetOwner(id, _ownerToState));
+        _ownerSection.AddChild(_ownerButton);
+    }
+
+    /// <summary>La note et le bouton de la section Propriétaire, selon le propriétaire actuel.</summary>
+    private void RefreshOwner(BuildingSheet sheet)
+    {
+        _ownerToState = !sheet.StateOwned;
+        _ownerNote.Text = sheet.StateOwned
+            ? "Appartient à l'État : le trésor paie ses salaires et touche ses ventes ; sa production va au stock de l'État.\n"
+              + "Le rendre à la commune est gratuit."
+            : "Appartient à la commune : sa caisse paie ses salaires et touche ses ventes ; sa production va au stock de la commune.\n"
+              + $"Le passer à l'État coûte {sheet.OwnerChangeLegitimacyCost:0.#} de légitimité CO (disponible : {sheet.OwnerChangeLegitimacyAvailable:F1}).";
+        _ownerButton.Text = sheet.StateOwned ? "Rendre à la commune" : "Passer à l'État";
+        _ownerButton.Disabled = !sheet.StateOwned && sheet.OwnerChangeLegitimacyAvailable < sheet.OwnerChangeLegitimacyCost;
     }
 
     private void BuildNationalization(VBoxContainer settings)

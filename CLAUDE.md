@@ -86,7 +86,7 @@ va dans `docs/notes-techniques.md` (« Historique des références de simulation
   Le chantier de la carte se coordonne avec l'agent Gemini dans `coordination-carte.md` (à côté du dépôt, règles dans
   `GEMINI.md`).
 
-## État du projet (résumé au 5 décembre 2026)
+## État du projet (résumé au 8 décembre 2026)
 
 Détail de chaque point, avec les classes et les réglages : `docs/notes-techniques.md`, à lire **par section** (recherche),
 jamais en entier. Suivi par thème et points en attente : document Claude Docs « Demos — Suivi du projet »
@@ -114,7 +114,13 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   la carte, autoroutes et voies ferrées.
 - **Interface** (codé) : écran Nouvelle partie, menus Carte, Lois, Structure, Population, Communes, Recherche,
   Économie, La Promesse, Grand Œuvre, Aide. À venir : Organisme, recrutement des personnages ; icônes du menu
-  La Promesse et de la faculté.
+  La Promesse et de la faculté. Codé le 8 décembre 2026 : affichage des ressources (barre du haut avec trésor de
+  l'État et caisse de la commune choisie ; bouton « Ressources » qui déroule au clic les stocks en colonnes État /
+  Commune / Privé et SCOP, `ResourcesPopup`) et stocks communaux (`Structure.StateOwned`, `PublicOwnership`,
+  `Simulation.Ownership.cs`) : bâtiments publics communaux par défaut, propriétaire choisi à la construction, passage
+  à l'État payé en légitimité CO comme un rachat de nationalisation (retour gratuit) ; le propriétaire paie salaires et
+  chantiers et touche les ventes ; l'État achète au prix du marché au stock de la commune ce qui lui manque. Reste :
+  couleurs du propriétaire sur la carte et dans les listes (tout bâtiment public y est encore à l'État).
 
 ## Où trouver quoi
 

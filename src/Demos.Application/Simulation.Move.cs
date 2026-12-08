@@ -63,7 +63,14 @@ public sealed partial class Simulation
         var materials = type.ConstructionMaterials(size)
             .Select(m => m with { Quantity = Math.Round(m.Quantity * share) })
             .Where(m => m.Quantity > 0);
-        return PlanMaterials(materials, World.CommuneOf(building)!, mode);
+        return PlanMaterials(materials, World.CommuneOf(building)!, mode, MoveBuilderOf(building));
+    }
+
+    /// <summary>Qui paie le déménagement : le propriétaire du bâtiment, la commune ou l'État (décidé le 8 décembre 2026).</summary>
+    private Builder MoveBuilderOf(Structure building)
+    {
+        var communeId = World.CommuneOf(building)!;
+        return BuilderOf(communeId, PublicOwnership.IsStateRun(building, World.Structures, communeId));
     }
 
     /// <summary>Les jours d'arrêt d'un déménagement selon son plan : les jours fixés, plus le trajet des matériaux.</summary>
@@ -82,11 +89,11 @@ public sealed partial class Simulation
         if (!plan.Feasible)
             return new ConstructionOutcome(false, plan, plan.Missing > 1e-6
                 ? $"il manque {plan.Missing:N0} matériaux, ici comme dans les communes avec lesquelles elle échange"
-                : $"il faut {plan.Money:N0} au trésor et au poste Chantiers du budget pour acheter les matériaux");
+                : MoneyProblem(plan, MoveBuilderOf(World.Structures[buildingId]), World.CommuneOf(World.Structures[buildingId])!));
 
         var building = World.Structures[buildingId];
         var communeId = World.CommuneOf(building)!;
-        PayConstruction(plan, communeId);
+        PayConstruction(plan, communeId, MoveBuilderOf(building));
         World.SetBuildingPosition(buildingId, position);
         World.StartMove(buildingId, MoveDaysFor(plan));
         // Exploiter loin du village peut trahir La Promesse (« on ne creusera pas plus loin »), comme à la construction.

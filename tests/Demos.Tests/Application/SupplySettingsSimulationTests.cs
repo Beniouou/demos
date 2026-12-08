@@ -22,7 +22,7 @@ public class SupplySettingsSimulationTests
     {
         var simulation = PrototypeScenario.Create(GameData.Content());
         var camp = simulation.World.Structures.Values.Single(b => b.Ownership == Ownership.Public && b.Production?.ProductId == "bois");
-        var state = Market.StateSellerId(PrototypeScenario.FirstCommuneId);
+        var state = Market.CommuneSellerId(PrototypeScenario.FirstCommuneId);
 
         Assert.Null(simulation.SetSupplySettings(camp.Id, new SupplySettings(ReserveDays: 99)));
         Assert.Equal(SupplySettings.MaxReserveDays, simulation.World.SupplySettingsOf(camp.Id).ReserveDays);

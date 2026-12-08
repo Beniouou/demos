@@ -266,8 +266,8 @@ public class SimulationTests
         simulation.World.SetPrice("ble", 2);
         simulation.AdvanceDay();
 
-        // Ferme publique : son blé arrive au stockage de la commune au nom de l'État, plus au nom de l'entreprise.
-        Assert.True(simulation.World.StateQuantityOf("commune-1", "ble") > 0);
+        // Ferme publique : son blé arrive au stockage de la commune au nom de la commune (bâtiment communal), plus au nom de l'entreprise.
+        Assert.True(simulation.World.CommuneQuantityOf("commune-1", "ble") > 0);
         Assert.Equal(0, simulation.World.MarketOf("commune-1").QuantityOf("ble", Market.CompanySellerId("ferme")));
         Assert.Equal(2, simulation.World.PriceOf("ble"));
         Assert.Equal(3, simulation.World.Structures["ferme"].Posts);

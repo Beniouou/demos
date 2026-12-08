@@ -31,7 +31,7 @@ public class StartingConstructionTests
         var world = simulation.World;
         var commune = PrototypeScenario.FirstCommuneId;
         var type = world.BuildingTypes["atelier"];
-        var state = Market.StateSellerId(commune);
+        var state = Market.CommuneSellerId(commune);
         foreach (var productId in new[] { "bois", "pierre" })
         {
             var market = world.MarketOf(commune);

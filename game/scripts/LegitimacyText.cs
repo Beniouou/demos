@@ -33,6 +33,7 @@ public static class LegitimacyText
             LegitimacySpendingKind.Erosion => "Usure : la légitimité s'use avec le temps",
             LegitimacySpendingKind.BudgetVote => "Vote du budget de l'État",
             LegitimacySpendingKind.BudgetVoteCancelled => "Vote du budget annulé (rendu)",
+            LegitimacySpendingKind.OwnerChange => $"Passage à l'État de {subject}",
             _ => $"Nationalisation de {subject}",
         };
     }

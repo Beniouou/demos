@@ -10,7 +10,9 @@ public enum StructureKind
 }
 
 /// <summary>
-/// Public : étatique ou public, la production va dans le stock de l'État et les salaires sont payés par le trésor.
+/// Public : communal (par défaut) ou de l'État (<see cref="Structure.StateOwned"/>, décidé le 8 décembre 2026) ; le
+/// propriétaire paie les salaires, touche les ventes et garde la production dans son stock (voir
+/// <see cref="Economy.PublicOwnership"/>).
 /// Privé et coopératif (droit privé, autogestionnaire, scop) : la production est vendue sur le marché
 /// et les salaires sont payés par la classe propriétaire, qui touche les ventes.
 /// </summary>
@@ -94,6 +96,11 @@ public readonly record struct Production(string ProductId, double QuantityPerWor
 /// Chef-lieu d'une préfecture : la commune où se trouvent ses bâtiments et où vivent leurs employés. Pour l'État, la
 /// capitale (la première commune de la partie de départ).
 /// </param>
+/// <param name="StateOwned">
+/// Pour un bâtiment public : il appartient à l'État, et non à sa commune (décidé le 8 décembre 2026). Par défaut, un bâtiment
+/// public est communal : la caisse de sa commune paie ses salaires et touche ses ventes, sa production va au stock de la
+/// commune. Un bâtiment de l'État est payé par le trésor, qui touche ses ventes ; sa production va au stock de l'État.
+/// </param>
 public sealed record Structure(
     string Id,
     string Name,
@@ -127,7 +134,8 @@ public sealed record Structure(
     AppliedLaws? Laws = null,
     EntityLevel? EntityType = null,
     string? SeatId = null,
-    double HousingQuality = 1)
+    double HousingQuality = 1,
+    bool StateOwned = false)
 {
     public bool IsNational => ParentId is null;
 

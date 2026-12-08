@@ -19,6 +19,9 @@ public enum LegitimacySpendingKind
 
     /// <summary>Un vote du budget annulé avant le 1er du mois (la légitimité est rendue).</summary>
     BudgetVoteCancelled,
+
+    /// <summary>Un bâtiment communal passé à l'État (décidé le 8 décembre 2026).</summary>
+    OwnerChange,
 }
 
 /// <summary>Une part du gain d'un jour : ce qu'un groupe a produit dans un pôle en acceptant une loi.</summary>

@@ -121,7 +121,7 @@ public class ProductionChainTests
     {
         var (structures, workers) = Town(Ownership.Public);
         var market = new Market(Products);
-        market.Offer("ble", 60, Market.StateSellerId("commune"));
+        market.Offer("ble", 60, Market.CommuneSellerId("commune"));
         market.Offer("ble", 100, "ferme");
         var treasury = new Treasury();
         treasury.Deposit(1_000);
@@ -129,7 +129,7 @@ public class ProductionChainTests
         Run(structures, workers, market, new Treasury(), treasury);
 
         // 60 blés de l'État, gratuits, puis 40 achetés à 0,5 ; et 20 de salaires.
-        Assert.Equal(0, market.QuantityOf("ble", Market.StateSellerId("commune")), precision: 6);
+        Assert.Equal(0, market.QuantityOf("ble", Market.CommuneSellerId("commune")), precision: 6);
         Assert.Equal(60, market.QuantityOf("ble", "ferme"), precision: 6);
         Assert.Equal(1_000 - 20 - 20, treasury.Balance, precision: 6);
     }

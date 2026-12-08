@@ -16,12 +16,13 @@ public class ConstructionElsewhereTests
         var simulation = PrototypeScenario.Create(GameData.Content());
         var world = simulation.World;
         var capital = PrototypeScenario.FirstCommuneId;
-        // Une commune vide, sans réserve de chantier ; la capitale a des matériaux dans le stock de l'État.
+        // Une commune vide, sans réserve de chantier ; la capitale a des matériaux dans le stock de l'État, qui bâtit ici un
+        // bâtiment à lui (un chantier de l'État prend son stock dans les autres communes, décidé le 8 décembre 2026).
         world.AddStructure(new Structure("commune-vide", "Commune vide", StructureKind.PoliticalEntity, PrototypeScenario.StateId));
         world.MarketOf(capital).Offer("materiaux-de-construction", 500, Market.StateSellerId(capital));
         var granary = world.BuildingTypes["grenier"];
 
-        var outcome = simulation.Build(granary.Build("grenier-neuf", "commune-vide"), PaymentMode.StockFirst);
+        var outcome = simulation.Build(granary.Build("grenier-neuf", "commune-vide") with { StateOwned = true }, PaymentMode.StockFirst);
 
         Assert.True(outcome.Started, outcome.Problem);
         var plan = outcome.Plan!;

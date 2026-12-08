@@ -26,6 +26,29 @@ public sealed partial class GameView(Simulation simulation)
 
     public IReadOnlyList<CommuneView> Communes() => World.Communes.Select(DescribeCommune).ToList();
 
+    /// <summary>La caisse d'une commune (0 si elle n'en a pas encore).</summary>
+    public double CommuneFundOf(string communeId) => World.CommuneFundBalanceOf(communeId);
+
+    /// <summary>Les communes de la partie, identifiant et nom seulement (léger, pour la barre du haut).</summary>
+    public IReadOnlyList<(string Id, string Name)> CommuneNames() => World.Communes.Select(c => (c.Id, c.Name)).ToList();
+
+    /// <summary>
+    /// Les ressources d'une commune (décidé le 8 décembre 2026) : sa caisse, et chaque produit stocké chez elle, réparti
+    /// entre le stock de l'État, celui de la commune, et le privé et les SCOP (entreprises et classes).
+    /// </summary>
+    public CommuneResourcesView CommuneResources(string communeId)
+    {
+        var market = World.MarketOf(communeId);
+        var state = Market.StateSellerId(communeId);
+        var commune = Market.CommuneSellerId(communeId);
+        var products = market.Contents
+            .Where(c => c.Value > 1e-9)
+            .Select(c => new ResourceLineView(c.Key, market.QuantityOf(c.Key, state), market.QuantityOf(c.Key, commune),
+                Math.Max(0, c.Value - market.QuantityOf(c.Key, state) - market.QuantityOf(c.Key, commune))))
+            .ToList();
+        return new CommuneResourcesView(communeId, NameOf(communeId), World.CommuneFundBalanceOf(communeId), products);
+    }
+
     /// <summary>Positions cartographiques géoréférencées des communes dans le monde vectoriel.</summary>
     public IReadOnlyDictionary<string, Point2D> CommunePositions() => World.CommunePositions;
 
@@ -280,9 +303,9 @@ public sealed partial class GameView(Simulation simulation)
         return new BuildingFlowView(building.Id, communeId, building.Production?.ProductId, sources, destinations, materials.Count > 0);
     }
 
-    /// <summary>Le nom de vendeur d'un bâtiment au marché : l'État de sa commune, ou son entreprise.</summary>
-    private static string SellerIdOf(Structure building, string communeId) =>
-        building.Ownership == Ownership.Public ? Market.StateSellerId(communeId) : Market.CompanySellerId(building.Id);
+    /// <summary>Le nom de vendeur d'un bâtiment au marché : sa commune ou l'État (bâtiment public), ou son entreprise.</summary>
+    private string SellerIdOf(Structure building, string communeId) =>
+        building.Ownership == Ownership.Public ? PublicOwnership.SellerOf(building, World.Structures, communeId) : Market.CompanySellerId(building.Id);
 
     /// <summary>
     /// Les réglages d'achat et de vente d'un bâtiment (null si ce n'est pas un bâtiment public), et si les lois lui
@@ -412,9 +435,12 @@ public sealed partial class GameView(Simulation simulation)
         return kinds.Count == 0 ? "" : $"{kinds.Min(ZoneCapacity.DensityOf):N0} emplois par km²";
     }
 
-    /// <summary>D'où viendraient les matériaux d'un chantier de ce type dans cette commune, à cette taille, sans rien dépenser.</summary>
-    public ConstructionPlan? PlanConstruction(string typeId, string communeId, double size) =>
-        World.BuildingTypes.TryGetValue(typeId, out var type) && type.CanBeBuilt ? simulation.PlanConstruction(type, communeId, size) : null;
+    /// <summary>
+    /// D'où viendraient les matériaux d'un chantier de ce type dans cette commune, à cette taille, sans rien dépenser ;
+    /// payé par la commune (par défaut) ou par l'État (<paramref name="stateOwned"/>).
+    /// </summary>
+    public ConstructionPlan? PlanConstruction(string typeId, string communeId, double size, bool stateOwned = false) =>
+        World.BuildingTypes.TryGetValue(typeId, out var type) && type.CanBeBuilt ? simulation.PlanConstruction(type, communeId, size, stateOwned: stateOwned) : null;
 
     /// <summary>
     /// D'où viennent les matériaux d'un chantier, en une ligne : « 220 matériaux : 40 en réserve, 180 pris à Première
@@ -558,6 +584,7 @@ public sealed partial class GameView(Simulation simulation)
             World.StorageCapacity(commune.Id),
             new Dictionary<string, double>(World.StockOf(commune.Id)),
             new Dictionary<string, double>(World.StateHoldingsOf(commune.Id)),
+            new Dictionary<string, double>(World.CommuneHoldingsOf(commune.Id)),
             World.Classes.Where(c => c.CommuneId == commune.Id && c.Population > 0).Select(c => new SocialClassView(
                 c.Id, c.Name, c.Population, c.Wealth, c.NeedsSatisfaction, c.HousingCoverage, c.Adhesion,
                 c.EducationPoints, c.AdvancedEducationPoints, c.Rank, laws.TaxFactorOf(c), c.SeasonTaxes,
@@ -614,7 +641,8 @@ public sealed partial class GameView(Simulation simulation)
         structure.Ownership,
         structure.TypeId is { } typeId && World.BuildingTypes.TryGetValue(typeId, out var type) ? type.Category : null,
         structure.TypeId,
-        structure.Production?.ProductId);
+        structure.Production?.ProductId,
+        structure.StateOwned);
 
     /// <summary>
     /// Les lois qui s'appliquent à une structure : une loi créée dans une structure s'applique à tout ce qu'elle
@@ -706,7 +734,8 @@ public sealed record StructureNode(
     Ownership Ownership,
     string? Category = null,
     string? TypeId = null,
-    string? ProductId = null);
+    string? ProductId = null,
+    bool StateOwned = false);
 
 /// <summary>
 /// Une loi vue par le joueur : où elle a été créée, ses pôles idéologiques (ceux de ses briques, selon le sens de leurs
@@ -741,6 +770,15 @@ public sealed record LawDraftView(
     IReadOnlyDictionary<Orientation, double> Cost,
     bool Voted);
 
+/// <summary>Les ressources d'une commune : sa caisse et ses produits stockés, par propriétaire.</summary>
+public sealed record CommuneResourcesView(string CommuneId, string CommuneName, double Fund, IReadOnlyList<ResourceLineView> Products);
+
+/// <summary>Un produit stocké dans une commune : au stock de l'État, à celui de la commune, et au privé et aux SCOP.</summary>
+public sealed record ResourceLineView(string ProductId, double State, double Commune, double Private)
+{
+    public double Total => State + Commune + Private;
+}
+
 /// <summary>Une commune vue par le joueur, à un instant donné.</summary>
 public sealed record CommuneView(
     string Id,
@@ -757,6 +795,7 @@ public sealed record CommuneView(
     int StorageCapacity,
     IReadOnlyDictionary<string, double> Stock,
     IReadOnlyDictionary<string, double> StateStock,
+    IReadOnlyDictionary<string, double> CommuneStock,
     IReadOnlyList<SocialClassView> Classes);
 
 /// <summary>Un chantier en cours : le bâtiment à venir, son type, sa commune et les jours qu'il reste.</summary>

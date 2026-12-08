@@ -111,13 +111,14 @@ public sealed partial class Simulation(World world, GameClock clock)
                 return new ConstructionOutcome(false, null, problem);
         }
 
-        var plan = PlanConstruction(type, communeId, size, mode);
+        var builder = BuilderOf(communeId, structure.StateOwned);
+        var plan = PlanMaterials(type.ConstructionMaterials(size), communeId, mode, builder);
         if (!plan.Feasible)
             return new ConstructionOutcome(false, plan, plan.Missing > 1e-6
                 ? $"il manque {plan.Missing:N0} matériaux, ici comme dans les communes avec lesquelles elle échange"
-                : $"il faut {plan.Money:N0} au trésor et au poste Chantiers du budget pour acheter les matériaux");
+                : MoneyProblem(plan, builder, communeId));
 
-        PayConstruction(plan, communeId);
+        PayConstruction(plan, communeId, builder);
         if (position is { } placed)
             World.SetBuildingPosition(structure.Id, placed);
         // Exploiter loin du village peut trahir La Promesse (« on ne creusera pas plus loin »).
@@ -130,30 +131,57 @@ public sealed partial class Simulation(World world, GameClock clock)
 
     /// <summary>
     /// D'où viendraient les matériaux d'un chantier, sans rien dépenser (décidé le 20 novembre 2026) : la réserve de
-    /// chantier, le stock de l'État de la commune (sauf achat seul), un achat à son marché ; puis, s'il en manque, la commune
-    /// la plus proche avec laquelle elle peut échanger et qui en a : son stock de l'État, puis un achat à son marché, avec la
-    /// perte en route (il en part donc un peu plus), dans la limite de sa capacité d'envoi d'une journée.
+    /// chantier, le stock de celui qui bâtit dans la commune (sauf achat seul), un achat à son marché ; puis, s'il en manque,
+    /// la commune la plus proche avec laquelle elle peut échanger et qui en a : le stock de l'État (pour un chantier de
+    /// l'État), puis un achat à son marché, avec la perte en route (il en part donc un peu plus), dans la limite de sa
+    /// capacité d'envoi d'une journée.
     /// </summary>
-    public ConstructionPlan PlanConstruction(BuildingType type, string communeId, double size = 1, PaymentMode mode = PaymentMode.StockFirst) =>
-        PlanMaterials(type.ConstructionMaterials(size), communeId, mode);
+    /// <remarks>
+    /// Qui bâtit (décidé le 8 décembre 2026) : un bâtiment communal (<paramref name="stateOwned"/> faux, par défaut) est payé
+    /// par la caisse de sa commune, avec le stock de la commune ; un bâtiment de l'État par le poste Chantiers du budget, avec
+    /// le stock de l'État, puis en achetant au prix du marché, d'abord au stock de la commune.
+    /// </remarks>
+    public ConstructionPlan PlanConstruction(BuildingType type, string communeId, double size = 1, PaymentMode mode = PaymentMode.StockFirst,
+        bool stateOwned = false) =>
+        PlanMaterials(type.ConstructionMaterials(size), communeId, mode, BuilderOf(communeId, stateOwned));
 
-    /// <summary>Le plan de ces matériaux pour un chantier de cette commune (chantier, déménagement).</summary>
-    private ConstructionPlan PlanMaterials(IEnumerable<MaterialCost> materials, string communeId, PaymentMode mode)
+    /// <summary>
+    /// Qui paie un chantier : l'État (avec sa caisse, d'ordinaire le poste Chantiers) ou une commune (avec sa caisse) ; il
+    /// prend gratuitement dans son propre stock.
+    /// </summary>
+    private sealed record Builder(bool StateRun, string? CommuneId, Treasury Fund)
     {
-        var parts = materials.Select(m => PlanMaterial(m.ProductId, m.Quantity, communeId, mode)).ToList();
-        return new ConstructionPlan(parts, World.EnvelopeOf(BudgetItem.Construction).Balance >= parts.Sum(p => p.Money) - 1e-6);
+        /// <summary>Le stock que ce payeur possède dans une commune (null : aucun).</summary>
+        public string? OwnSellerIn(string communeId) =>
+            StateRun ? Market.StateSellerId(communeId) : CommuneId == communeId ? Market.CommuneSellerId(communeId) : null;
+    }
+
+    /// <summary>Le payeur du chantier d'un bâtiment de cette commune, selon son propriétaire.</summary>
+    private Builder BuilderOf(string communeId, bool stateOwned) =>
+        stateOwned ? new Builder(true, null, World.EnvelopeOf(BudgetItem.Construction)) : new Builder(false, communeId, World.CommuneFundOf(communeId));
+
+    /// <summary>Le refus d'un chantier faute d'argent, selon qui le paie.</summary>
+    private string MoneyProblem(ConstructionPlan plan, Builder builder, string communeId) => builder.StateRun
+        ? $"il faut {plan.Money:N0} au trésor et au poste Chantiers du budget pour acheter les matériaux"
+        : $"il faut {plan.Money:N0} dans la caisse de {World.Structures.GetValueOrDefault(communeId)?.Name ?? communeId} pour acheter les matériaux";
+
+    /// <summary>Le plan de ces matériaux pour un chantier de cette commune (chantier, déménagement, route).</summary>
+    private ConstructionPlan PlanMaterials(IEnumerable<MaterialCost> materials, string communeId, PaymentMode mode, Builder builder)
+    {
+        var parts = materials.Select(m => PlanMaterial(m.ProductId, m.Quantity, communeId, mode, builder)).ToList();
+        return new ConstructionPlan(parts, builder.Fund.Balance >= parts.Sum(p => p.Money) - 1e-6);
     }
 
     /// <summary>Le plan d'une matière du chantier (voir <see cref="PlanConstruction"/>).</summary>
-    private MaterialPlan PlanMaterial(string productId, double quantity, string communeId, PaymentMode mode)
+    private MaterialPlan PlanMaterial(string productId, double quantity, string communeId, PaymentMode mode, Builder builder)
     {
         var market = World.MarketOf(communeId);
-        var state = Market.StateSellerId(communeId);
+        var own = builder.OwnSellerIn(communeId);
         var reserve = Math.Min(World.ConstructionReserveOf(communeId).QuantityOf(productId), quantity);
         var missing = quantity - reserve;
-        var fromState = mode == PaymentMode.StockFirst ? Math.Min(market.QuantityOf(productId, state), missing) : 0;
+        var fromState = mode == PaymentMode.StockFirst && own is not null ? Math.Min(market.QuantityOf(productId, own), missing) : 0;
         missing -= fromState;
-        var boughtHere = Math.Min(market.QuantityForSale(productId, state), missing);
+        var boughtHere = Math.Min(market.QuantityForSale(productId, own), missing);
         missing -= boughtHere;
 
         string? other = null;
@@ -171,11 +199,11 @@ public sealed partial class Simulation(World world, GameClock clock)
             {
                 other = source.Id;
                 var otherMarket = World.MarketOf(source.Id);
-                var otherState = Market.StateSellerId(source.Id);
+                var otherState = builder.OwnSellerIn(source.Id);
                 var loss = TransportLossBetween(source.Id, communeId);
                 var holder = Trade.CapacityHolder(source.Id, communeId, id => hasLogistics.GetValueOrDefault(id));
                 var sendable = Math.Min(missing / Math.Max(0.01, 1 - loss), World.ShippingCapacity(holder));
-                fromOtherState = mode == PaymentMode.StockFirst ? Math.Min(otherMarket.QuantityOf(productId, otherState), sendable) : 0;
+                fromOtherState = mode == PaymentMode.StockFirst && otherState is not null ? Math.Min(otherMarket.QuantityOf(productId, otherState), sendable) : 0;
                 boughtThere = Math.Min(otherMarket.QuantityForSale(productId, otherState), sendable - fromOtherState);
                 lost = (fromOtherState + boughtThere) * loss;
                 missing = Math.Max(0, missing - (fromOtherState + boughtThere - lost));
@@ -189,34 +217,81 @@ public sealed partial class Simulation(World world, GameClock clock)
     }
 
     /// <summary>
-    /// Paie un chantier selon son plan : prend les matériaux, achète le reste (avec le poste Chantiers du budget, ou la
-    /// caisse donnée), envoie ce qui vient d'ailleurs.
+    /// Paie un chantier selon son plan : prend les matériaux, achète le reste (avec la caisse du payeur), envoie ce qui
+    /// vient d'ailleurs.
     /// </summary>
-    private void PayConstruction(ConstructionPlan plan, string communeId, Treasury? fund = null)
+    private void PayConstruction(ConstructionPlan plan, string communeId, Builder builder)
     {
-        (fund ?? World.EnvelopeOf(BudgetItem.Construction)).TrySpend(plan.Money);
+        builder.Fund.TrySpend(plan.Money);
         foreach (var part in plan.Parts)
-            PayMaterial(part, communeId);
+            PayMaterial(part, communeId, builder);
     }
 
-    private void PayMaterial(MaterialPlan plan, string communeId)
+    private void PayMaterial(MaterialPlan plan, string communeId, Builder builder)
     {
         var productId = plan.ProductId;
         World.ConstructionReserveOf(communeId).TryRemove(productId, plan.FromReserve);
         var market = World.MarketOf(communeId);
-        var state = Market.StateSellerId(communeId);
-        market.TryWithdraw(productId, plan.FromState, state);
-        market.TryBuy(productId, plan.BoughtHere, exceptSellerId: state);
+        var own = builder.OwnSellerIn(communeId);
+        if (own is not null)
+            market.TryWithdraw(productId, plan.FromState, own);
+        BuyForWorks(market, productId, plan.BoughtHere, own, builder.StateRun ? Market.CommuneSellerId(communeId) : null);
         if (plan.OtherCommuneId is not { } other || plan.SentFromOther <= 0)
             return;
 
         // Les matériaux venus d'ailleurs voyagent comme un chargement : ils comptent pour les routes et la perte en route.
         var otherMarket = World.MarketOf(other);
-        var otherState = Market.StateSellerId(other);
-        otherMarket.TryWithdraw(productId, plan.FromOtherState, otherState);
-        otherMarket.TryBuy(productId, plan.BoughtThere, exceptSellerId: otherState);
+        var otherState = builder.OwnSellerIn(other);
+        if (otherState is not null)
+            otherMarket.TryWithdraw(productId, plan.FromOtherState, otherState);
+        BuyForWorks(otherMarket, productId, plan.BoughtThere, otherState, builder.StateRun ? Market.CommuneSellerId(other) : null);
         otherMarket.CountLostInTransit(productId, plan.LostOnTheWay);
         World.RoadTraffic.Add(other, communeId, plan.SentFromOther);
+    }
+
+    /// <summary>
+    /// Achète des matériaux au marché d'une commune, sauf au payeur lui-même : d'abord au vendeur préféré (l'État achète
+    /// d'abord au stock de la commune, décidé le 8 décembre 2026), puis aux autres. Le prix est payé à part, par le plan.
+    /// </summary>
+    private static void BuyForWorks(Market market, string productId, double quantity, string? ownSeller, string? preferred)
+    {
+        if (quantity <= 0)
+            return;
+        if (preferred is not null)
+        {
+            var first = Math.Min(quantity, market.QuantityForSale(productId, ownSeller, s => s == preferred));
+            if (first > 0 && market.TryBuy(productId, first, ownSeller, s => s == preferred))
+                quantity -= first;
+        }
+        market.TryBuy(productId, quantity, exceptSellerId: ownSeller);
+    }
+
+    /// <summary>
+    /// L'État prend un produit dans une commune pour ses propres usages (épreuves de l'Athanor, Grand Œuvre) : d'abord
+    /// dans son stock, gratuitement, puis il achète au stock de la commune au prix du marché, avec le poste Chantiers
+    /// (décidé le 8 décembre 2026). Renvoie la quantité prise.
+    /// </summary>
+    private double TakeForState(string communeId, string productId, double wanted)
+    {
+        if (wanted <= 0)
+            return 0;
+        var market = World.MarketOf(communeId);
+        var state = Market.StateSellerId(communeId);
+        var free = Math.Min(wanted, market.QuantityOf(productId, state));
+        if (free > 0 && !market.TryWithdraw(productId, free, state))
+            free = 0;
+
+        var commune = Market.CommuneSellerId(communeId);
+        var price = market.PriceOf(productId);
+        var fund = World.EnvelopeOf(BudgetItem.Construction);
+        var bought = Math.Min(wanted - free, market.QuantityForSale(productId, state, s => s == commune));
+        if (price > 0)
+            bought = Math.Min(bought, fund.Balance / price);
+        if (bought > 1e-9 && market.TryBuy(productId, bought, state, s => s == commune))
+            fund.TrySpend(bought * price);
+        else
+            bought = 0;
+        return free + bought;
     }
 
     /// <summary>Ancienne signature, gardée pour l'interface : le coût passé n'est plus utilisé, c'est celui du type.</summary>
@@ -1023,9 +1098,12 @@ public sealed partial class Simulation(World world, GameClock clock)
         {
             foreach (var (sellerId, amount) in market.CollectEarnings())
             {
-                // Ce que l'État a produit et vendu dans une commune revient à la caisse de cette commune.
-                if (Market.CommuneOfStateSeller(sellerId) is { } communeId)
+                // Le propriétaire touche les ventes (décidé le 8 décembre 2026) : ce que la commune a vendu revient à sa
+                // caisse, ce que l'État a vendu au trésor.
+                if (Market.CommuneOfCommuneSeller(sellerId) is { } communeId)
                     World.CommuneFundOf(communeId).Deposit(amount);
+                else if (Market.CommuneOfStateSeller(sellerId) is not null)
+                    World.Treasury.Deposit(amount);
                 // Une entreprise touche ses ventes dans sa caisse ; si elle est devenue publique entre-temps, elles
                 // vont à la caisse de sa commune.
                 else if (Market.BuildingOfCompanySeller(sellerId) is { } buildingId && World.Structures.TryGetValue(buildingId, out var building))

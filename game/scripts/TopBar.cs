@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Demos.Application;
 using Godot;
 using Orientation = Demos.Domain.Politics.Orientation;
@@ -6,7 +7,8 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Barre du haut, toujours visible : date et saison, pause et vitesses, trésor de l'État et légitimité des six pôles.
+/// Barre du haut, toujours visible : date et saison, pause et vitesses, trésor de l'État, caisse de la commune choisie et
+/// bouton « Ressources » (ses stocks par propriétaire, au clic ; décidé le 8 décembre 2026), légitimité des six pôles.
 /// </summary>
 public partial class TopBar : PanelContainer
 {
@@ -18,7 +20,35 @@ public partial class TopBar : PanelContainer
     private Label _date = null!;
     private Label _season = null!;
     private Label _treasury = null!;
+    private Label _communeName = null!;
+    private Label _communeFund = null!;
+    private Button _resourcesButton = null!;
+    private ResourcesPopup? _resources;
+    private CommuneFocus? _focus;
     private readonly Dictionary<Orientation, Label> _legitimacy = [];
+
+    /// <summary>Branche la caisse et le volet des ressources sur la commune choisie (celle du menu Communes).</summary>
+    public void AttachResources(GameView view, CommuneFocus focus)
+    {
+        _focus = focus;
+        _resources = new ResourcesPopup(view, focus);
+        AddChild(_resources);
+        _resourcesButton.Disabled = false;
+    }
+
+    /// <summary>Ouvre le volet sous le bouton, ou le ferme s'il est ouvert.</summary>
+    private void ToggleResources()
+    {
+        if (_resources is null)
+            return;
+        if (_resources.Visible)
+        {
+            _resources.Hide();
+            return;
+        }
+        var origin = _resourcesButton.GetScreenPosition() + new Vector2(0, _resourcesButton.Size.Y + 4);
+        _resources.Popup(new Rect2I((Vector2I)origin, _resources.Size));
+    }
 
     public void Init(IReadOnlyList<string> speedLabels)
     {
@@ -71,6 +101,23 @@ public partial class TopBar : PanelContainer
         _treasury = UiTheme.Title("");
         row.AddChild(_treasury);
 
+        // La caisse de la commune choisie, à côté du trésor, et le volet des stocks, déroulé au clic seulement (décidé le
+        // 8 décembre 2026).
+        row.AddChild(new VSeparator());
+        _communeName = UiTheme.Caption("Caisse");
+        row.AddChild(_communeName);
+        _communeFund = UiTheme.Title("");
+        row.AddChild(_communeFund);
+        _resourcesButton = new Button
+        {
+            Text = "Ressources ▾",
+            FocusMode = FocusModeEnum.None,
+            TooltipText = "Les stocks de la commune choisie : État, commune, privé et SCOP",
+            Disabled = true,
+        };
+        _resourcesButton.Pressed += ToggleResources;
+        row.AddChild(_resourcesButton);
+
         row.AddChild(new VSeparator());
         row.AddChild(UiTheme.Caption("Légitimité"));
         foreach (var pole in Orientation.All)
@@ -84,6 +131,18 @@ public partial class TopBar : PanelContainer
         _season.Text = WorldText.SeasonName(view.Season);
         _treasury.Text = $"{view.TreasuryBalance:N0}";
         _treasury.AddThemeColorOverride("font_color", view.TreasuryBalance < 0 ? UiTheme.Danger : UiTheme.Text);
+
+        var communes = view.CommuneNames();
+        var commune = communes.FirstOrDefault(c => c.Id == _focus?.Id);
+        if (commune.Id is null && communes.Count > 0)
+            commune = communes[0];
+        if (commune.Id is { } communeId)
+        {
+            var fund = view.CommuneFundOf(communeId);
+            _communeName.Text = $"Caisse de {commune.Name}";
+            _communeFund.Text = $"{fund:N0}";
+            _communeFund.AddThemeColorOverride("font_color", fund < 0 ? UiTheme.Danger : UiTheme.Text);
+        }
 
         for (var index = 0; index < _speeds.Count; index++)
             _speeds[index].SetPressedNoSignal(index == speedIndex);

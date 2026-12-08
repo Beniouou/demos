@@ -20,7 +20,7 @@ public class LayoffsTests
             quarry,
         }.ToDictionary(s => s.Id);
         var market = new Market(Products);
-        var seller = quarry.Ownership == Ownership.Public ? Market.StateSellerId("commune") : Market.CompanySellerId(quarry.Id);
+        var seller = quarry.Ownership == Ownership.Public ? Market.CommuneSellerId("commune") : Market.CompanySellerId(quarry.Id);
         if (unsold > 0)
             market.Offer("pierre", unsold, seller);
         return (structures, market);

@@ -409,8 +409,8 @@ public sealed partial class Simulation
         if (World.CapitalId is not { } capital || condition.Target is not { } productId)
             return;
         var missing = condition.Amount - step.Delivered.GetValueOrDefault(index);
-        var taken = Math.Min(missing, World.StateQuantityOf(capital, productId));
-        if (taken <= 0 || !World.MarketOf(capital).TryWithdraw(productId, taken, Market.StateSellerId(capital)))
+        var taken = TakeForState(capital, productId, missing);
+        if (taken <= 0)
             return;
         step.Delivered[index] = step.Delivered.GetValueOrDefault(index) + taken;
     }
@@ -652,8 +652,8 @@ public sealed partial class Simulation
                     break;
                 var key = commune + "|" + productId;
                 var room = cap - acts.StageShares.GetValueOrDefault(key);
-                var taken = Math.Min(Math.Min(missing, room), World.StateQuantityOf(commune, productId));
-                if (taken <= 1e-9 || !World.MarketOf(commune).TryWithdraw(productId, taken, Market.StateSellerId(commune)))
+                var taken = TakeForState(commune, productId, Math.Min(missing, room));
+                if (taken <= 1e-9)
                     continue;
                 acts.StageShares[key] = acts.StageShares.GetValueOrDefault(key) + taken;
                 acts.Delivered[productId] = acts.Delivered.GetValueOrDefault(productId) + taken;

@@ -43,27 +43,27 @@ public sealed record SupplySettings(
         });
     }
 
-    /// <summary>La sorte d'un vendeur du marché : l'État, une entreprise (privée ou SCOP, d'après son bâtiment), ou une classe (privé).</summary>
+    /// <summary>La sorte d'un vendeur du marché : l'État ou la commune (public), une entreprise (privée ou SCOP, d'après son bâtiment), ou une classe (privé).</summary>
     public static Ownership SellerKind(string sellerId, IReadOnlyDictionary<string, Structure> structures) =>
-        Market.CommuneOfStateSeller(sellerId) is not null ? Ownership.Public
+        Market.CommuneOfStateSeller(sellerId) is not null || Market.CommuneOfCommuneSeller(sellerId) is not null ? Ownership.Public
         : Market.BuildingOfCompanySeller(sellerId) is { } buildingId && structures.TryGetValue(buildingId, out var building) ? building.Ownership
         : Ownership.Private;
 
     /// <summary>
-    /// Applique les réglages de vente aux marchés, chaque jour après le travail : pour l'État de chaque commune et chaque
-    /// produit, la réserve hors vente (la somme, sur ses bâtiments publics qui le produisent, de leurs jours de réserve
-    /// fois leur production du jour) et le refus d'envoi (dès qu'un de ces bâtiments le demande). Renvoie les couples
-    /// (commune, produit) réglés, pour remettre à zéro le lendemain ceux qui ne le sont plus.
+    /// Applique les réglages de vente aux marchés, chaque jour après le travail : pour chaque propriétaire public (la commune
+    /// ou l'État) dans chaque commune et chaque produit, la réserve hors vente (la somme, sur ses bâtiments publics qui le produisent, de leurs jours de réserve
+    /// fois leur production du jour) et le refus d'envoi (dès qu'un de ces bâtiments le demande). Renvoie les triplets
+    /// (vendeur, commune, produit) réglés, pour remettre à zéro le lendemain ceux qui ne le sont plus.
     /// </summary>
-    public static HashSet<(string Commune, string Product)> ApplySales(
+    public static HashSet<(string Seller, string Commune, string Product)> ApplySales(
         IReadOnlyDictionary<string, Structure> structures,
         Func<string, SupplySettings> settingsOf,
         IReadOnlyDictionary<string, double> produced,
         Func<string, Market> marketOf,
-        IReadOnlySet<(string Commune, string Product)> previous)
+        IReadOnlySet<(string Seller, string Commune, string Product)> previous)
     {
-        var held = new Dictionary<(string, string), double>();
-        var notExported = new HashSet<(string, string)>();
+        var held = new Dictionary<(string, string, string), double>();
+        var notExported = new HashSet<(string, string, string)>();
         foreach (var building in structures.Values)
         {
             if (building.Ownership != Ownership.Public || building.Production is not { } production)
@@ -73,19 +73,18 @@ public sealed record SupplySettings(
                 continue;
             if (Communes.CommuneOf(building, structures) is not { } communeId)
                 continue;
-            var key = (communeId, production.ProductId);
+            var key = (PublicOwnership.SellerOf(building, structures, communeId), communeId, production.ProductId);
             if (settings.ReserveDays > 0)
                 held[key] = held.GetValueOrDefault(key) + settings.ReserveDays * produced.GetValueOrDefault(building.Id);
             if (settings.NoExport)
                 notExported.Add(key);
         }
 
-        var applied = new HashSet<(string, string)>(held.Keys.Concat(notExported));
+        var applied = new HashSet<(string, string, string)>(held.Keys.Concat(notExported));
         foreach (var key in applied.Concat(previous).Distinct())
         {
-            var (communeId, productId) = key;
+            var (seller, communeId, productId) = key;
             var market = marketOf(communeId);
-            var seller = Market.StateSellerId(communeId);
             market.SetHeld(productId, seller, held.GetValueOrDefault(key));
             market.SetNotExported(productId, seller, notExported.Contains(key));
         }

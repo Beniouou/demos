@@ -357,7 +357,7 @@ public sealed class World
     private readonly Dictionary<string, Treasury> _companyFunds = [];
 
     /// <summary>
-    /// Ressources matérielles du joueur dans une commune : ce que ses structures publiques ont produit, rangé dans le
+    /// Le stock de l'État dans une commune : ce que ses bâtiments ont produit (et les provisions du départ), rangé dans le
     /// stockage de la commune et en vente au nom de l'État. Les habitants peuvent l'acheter ; l'État peut le reprendre.
     /// </summary>
     public IReadOnlyDictionary<string, double> StateHoldingsOf(string communeId) =>
@@ -365,6 +365,16 @@ public sealed class World
 
     public double StateQuantityOf(string communeId, string productId) =>
         _markets.TryGetValue(communeId, out var market) ? market.QuantityOf(productId, Market.StateSellerId(communeId)) : 0;
+
+    /// <summary>
+    /// Le stock de la commune (décidé le 8 décembre 2026) : ce que ses bâtiments communaux ont produit, en vente à son nom.
+    /// La commune peut le reprendre pour ses chantiers ; l'État l'achète au prix du marché.
+    /// </summary>
+    public IReadOnlyDictionary<string, double> CommuneHoldingsOf(string communeId) =>
+        _markets.TryGetValue(communeId, out var market) ? market.ContentsOf(Market.CommuneSellerId(communeId)) : NoProducts;
+
+    public double CommuneQuantityOf(string communeId, string productId) =>
+        _markets.TryGetValue(communeId, out var market) ? market.QuantityOf(productId, Market.CommuneSellerId(communeId)) : 0;
 
     /// <summary>Tout ce qui est en vente dans une commune, sans créer son marché s'il n'existe pas encore.</summary>
     public IReadOnlyDictionary<string, double> StockOf(string communeId) =>
@@ -510,7 +520,7 @@ public sealed class World
     // dont la réserve ou le refus d'envoi ont été appliqués au marché le dernier jour.
     private readonly Dictionary<string, SupplySettings> _supplySettings = [];
 
-    public IReadOnlySet<(string Commune, string Product)> AppliedSales { get; set; } = new HashSet<(string, string)>();
+    public IReadOnlySet<(string Seller, string Commune, string Product)> AppliedSales { get; set; } = new HashSet<(string, string, string)>();
 
     public SupplySettings SupplySettingsOf(string buildingId) => _supplySettings.GetValueOrDefault(buildingId, SupplySettings.None);
 

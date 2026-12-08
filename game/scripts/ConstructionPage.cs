@@ -32,6 +32,13 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
     private Label _sites = null!;
     private Label _sizeLabel = null!;
     private int _size = 100;
+    private OptionButton _owner = null!;
+    private bool StateOwned => _owner.Selected == 1;
+
+    private const string OwnerHint =
+        "La commune (par défaut) paie le chantier avec sa caisse et son stock, puis ses salaires, et touche ses ventes.\n"
+        + "L'État le paie avec le poste Chantiers et son stock, puis en achetant au prix du marché au stock de la commune ;\n"
+        + "le trésor paie ensuite ses salaires et touche ses ventes.";
 
     private const string SizeHint =
         "La taille du bâtiment, de 10 % à 100 % de son type : ses emplois, ses places, son stockage et son coût en matériaux "
@@ -73,6 +80,17 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         larger.Pressed += () => _size = System.Math.Min(100, _size + 10);
         sizeRow.AddChild(larger);
         right.AddChild(sizeRow);
+        // Le propriétaire (décidé le 8 décembre 2026) : la commune par défaut, qui paie le chantier avec sa caisse et son stock ;
+        // ou l'État, avec le poste Chantiers et son stock, puis en achetant au stock de la commune.
+        var ownerRow = new HBoxContainer();
+        ownerRow.AddThemeConstantOverride("separation", 6);
+        ownerRow.AddChild(new Label { Text = "Propriétaire", TooltipText = OwnerHint, MouseFilter = MouseFilterEnum.Pass });
+        _owner = new OptionButton { FocusMode = FocusModeEnum.None, TooltipText = OwnerHint };
+        _owner.AddItem("La commune");
+        _owner.AddItem("L'État");
+        _owner.Selected = 0;
+        ownerRow.AddChild(_owner);
+        right.AddChild(ownerRow);
         _build = new Button { Text = "Lancer le chantier dans cette commune", FocusMode = FocusModeEnum.None };
         _build.Pressed += BuildSelected;
         right.AddChild(_build);
@@ -102,7 +120,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         var sizeText = $"{_size} %";
         if (_sizeLabel.Text != sizeText)
             _sizeLabel.Text = sizeText;
-        _schema.Refresh($"{SelectedCommune()}|{_size}|{_view.Today}|{string.Join(";", types.Select(t => t.Id))}");
+        _schema.Refresh($"{SelectedCommune()}|{_size}|{StateOwned}|{_view.Today}|{string.Join(";", types.Select(t => t.Id))}");
         _build.Disabled = SelectedCommune() is null || !_schema.Selected!.StartsWith("type:");
         _build.Text = SelectedType() is { } typeId && _view.ExtractionZonesFor(typeId).Count > 0
             ? "Choisir l'emplacement sur la carte"
@@ -141,9 +159,10 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
 
         var zones = _view.ExtractionZonesFor(typeId);
         var size = BuildingSize;
+        var stateOwned = StateOwned;
         if (zones.Count == 0)
         {
-            _message.Text = _desk.Build(typeId, communeId, size: size);
+            _message.Text = _desk.Build(typeId, communeId, size: size, stateOwned: StateOwned);
             _message.Visible = true;
             return;
         }
@@ -160,7 +179,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
             position => _view.ExtractionSiteProblem(typeId, communeId, position, size),
             // Avant de poser : extraire au-delà du ressort de la commune peut trahir La Promesse (avertissement, jamais d'interdiction).
             position => PromiseWarning.Check(_map, _view.PromiseBreachesOfConstruction(typeId, null, communeId, position), "Poser",
-                "poser ce bâtiment ici", () => _report(_desk.Build(typeId, communeId, position, size)))));
+                "poser ce bâtiment ici", () => _report(_desk.Build(typeId, communeId, position, size, stateOwned)))));
     }
 
     // ---- Le catalogue ----------------------------------------------------------------------------------------------
@@ -217,7 +236,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         text.Append(SheetText.Section("Coût"));
         text.AppendLine($"{SheetText.Escape(sized.MaterialsText)} à {_size} % de la taille, {type.Days} jours de chantier");
 
-        if (SelectedCommune() is { } communeId && _view.PlanConstruction(type.Id, communeId, BuildingSize) is { } plan)
+        if (SelectedCommune() is { } communeId && _view.PlanConstruction(type.Id, communeId, BuildingSize, StateOwned) is { } plan)
         {
             // D'où viennent les matériaux : ici, puis la commune la plus proche qui en a (décidé le 20 novembre 2026).
             text.Append(SheetText.Section("D'où viennent les matériaux"));
@@ -226,7 +245,8 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
                 text.AppendLine(SheetText.Muted($"Le chantier commence à leur arrivée : {type.Days + plan.TravelDays} jours en tout."));
             var verdict = plan.Feasible ? "Le chantier peut être lancé."
                 : plan.Missing > 0.5 ? "Pas assez de matériaux, ici comme dans les communes avec lesquelles elle échange."
-                : "Pas assez d'argent au trésor pour acheter les matériaux.";
+                : StateOwned ? "Pas assez d'argent au trésor et au poste Chantiers pour acheter les matériaux."
+                : "Pas assez d'argent dans la caisse de la commune pour acheter les matériaux.";
             text.AppendLine($"[color=#{(plan.Feasible ? UiTheme.Accent : UiTheme.Danger).ToHtml(false)}]{verdict}[/color]");
         }
 

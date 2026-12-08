@@ -88,7 +88,9 @@ public static class SupplyLines
 
             var productId = production.ProductId;
             var originMarket = marketOf(origin);
-            var seller = Market.StateSellerId(origin);
+            var supplierStateRun = PublicOwnership.IsStateRun(supplier, structures, origin);
+            var clientStateRun = PublicOwnership.IsStateRun(client, structures, destination);
+            var seller = PublicOwnership.SellerOf(supplierStateRun, origin);
             var reserve = reserveOf(client.Id);
             var sameCommune = origin == destination;
             // Entre deux communes, il faut un bâtiment logistique dans l'une des deux (décidé le 20 novembre 2026).
@@ -112,9 +114,10 @@ public static class SupplyLines
             if (holder is not null && capacityLeft is not null)
                 sent = Math.Min(sent, Math.Max(0, capacityLeft.GetValueOrDefault(holder)));
 
-            // Le client paie au prix du marché ce qui part, sauf dans sa commune : c'est déjà la production de son État.
-            var payer = Supply.PayerOf(client, destination, treasury, communeFundOf?.Invoke(destination), null, noClasses);
-            var price = sameCommune ? 0 : originMarket.PriceOf(productId);
+            // Le client paie au prix du marché ce qui part, sauf dans sa commune chez le même propriétaire : c'est déjà sa
+            // production (la commune ou l'État, décidé le 8 décembre 2026).
+            var payer = Supply.PayerOf(client, destination, treasury, communeFundOf?.Invoke(destination), null, noClasses, clientStateRun);
+            var price = sameCommune && supplierStateRun == clientStateRun ? 0 : originMarket.PriceOf(productId);
             if (price > 0)
                 sent = Math.Min(sent, Math.Max(0, payer.Available()) / price);
             if (sent <= 0)

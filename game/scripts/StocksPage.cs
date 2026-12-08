@@ -62,9 +62,11 @@ public partial class StocksPage : VBoxContainer, IMenuPage
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill,
             FocusMode = FocusModeEnum.None,
-            Columns = 4,
+            Columns = 5,
         };
-        var headers = new[] { ("Produit", 0), ("Total", 110), ("Répartition", 150), ("dont État", 110) };
+        // Les stocks par propriétaire (décidé le 8 décembre 2026) : ce qui est à l'État, ce qui est aux communes ; le reste
+        // est au privé et aux SCOP.
+        var headers = new[] { ("Produit", 0), ("Total", 110), ("Répartition", 150), ("dont État", 100), ("dont communes", 120) };
         for (var i = 0; i < headers.Length; i++)
         {
             _tree.SetColumnTitle(i, headers[i].Item1);
@@ -196,6 +198,7 @@ public partial class StocksPage : VBoxContainer, IMenuPage
                 Set(productItem, 1, $"{total:N0}");
                 Set(productItem, 2, shares.Count == 1 ? $"{shares[0].Commune.Name} seule" : $"{shares.Count} communes");
                 Set(productItem, 3, $"{shares.Sum(s => s.Commune.StateStock.GetValueOrDefault(productId)):N0}");
+                Set(productItem, 4, $"{shares.Sum(s => s.Commune.CommuneStock.GetValueOrDefault(productId)):N0}");
             }
             foreach (var (commune, quantity) in shares)
             {
@@ -206,6 +209,7 @@ public partial class StocksPage : VBoxContainer, IMenuPage
                 Set(shareItem, 2, $"{part:P0}");
                 shareItem.SetIcon(2, Bar(part));
                 Set(shareItem, 3, $"{commune.StateStock.GetValueOrDefault(productId):N0}");
+                Set(shareItem, 4, $"{commune.CommuneStock.GetValueOrDefault(productId):N0}");
             }
         }
 

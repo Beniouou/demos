@@ -53,8 +53,27 @@ public sealed partial class PlayerDesk(Simulation simulation)
             isPublic ? null : OfferOf(building, NationalizationMode.Buyout),
             isPublic ? null : OfferOf(building, NationalizationMode.Expropriation),
             World.Legitimacy[Simulation.NationalizationPole],
-            simulation.IsStruggling(building));
+            simulation.IsStruggling(building),
+            building.StateOwned,
+            isPublic ? simulation.OwnerChangeLegitimacyCostOf(building) : 0,
+            World.Legitimacy[Simulation.OwnerChangePole]);
     }
+
+    /// <summary>
+    /// Donne un bâtiment public à l'État ou le rend à sa commune (décidé le 8 décembre 2026) : le passage à l'État coûte de
+    /// la légitimité CO, le retour à la commune est gratuit.
+    /// </summary>
+    public string SetOwner(string buildingId, bool toState) =>
+        simulation.TrySetStateOwned(buildingId, toState) switch
+        {
+            OwnerChangeOutcome.Changed => toState
+                ? "Le bâtiment appartient maintenant à l'État : le trésor paie ses salaires et touche ses ventes."
+                : "Le bâtiment appartient maintenant à la commune : sa caisse paie ses salaires et touche ses ventes.",
+            OwnerChangeOutcome.NotPublic => "Seul un bâtiment public change ainsi de propriétaire.",
+            OwnerChangeOutcome.AlreadyThere => toState ? "Il appartient déjà à l'État." : "Il appartient déjà à la commune.",
+            OwnerChangeOutcome.NotInCommune => "Ce bâtiment n'est dans aucune commune.",
+            _ => $"Pas assez de légitimité CO (il en faut {simulation.OwnerChangeLegitimacyCostOf(World.Structures[buildingId]):0.#}).",
+        };
 
     public string Sell(string buildingId, string buyerClassId, double price) =>
         simulation.TrySellBuilding(buildingId, buyerClassId, price) switch
@@ -175,7 +194,7 @@ public sealed partial class PlayerDesk(Simulation simulation)
     /// Lance le chantier d'un bâtiment public dans une commune. Son coût est payé tout de suite (réserve de chantier,
     /// stock de l'État, puis achat avec le trésor) ; le bâtiment arrive à la fin du chantier.
     /// </summary>
-    public string Build(string typeId, string communeId, Demos.Domain.Map.Point2D? position = null, double size = 1)
+    public string Build(string typeId, string communeId, Demos.Domain.Map.Point2D? position = null, double size = 1, bool stateOwned = false)
     {
         if (!World.BuildingTypes.TryGetValue(typeId, out var type) || type.Construction is not { } cost
             || BuildableTypes().All(t => t.Id != typeId))
@@ -184,7 +203,8 @@ public sealed partial class PlayerDesk(Simulation simulation)
         var number = 1;
         while (World.IsIdTaken($"{typeId}-{number}"))
             number++;
-        var building = type.Build($"{typeId}-{number}", communeId);
+        // Le propriétaire se choisit à la construction : la commune par défaut, ou l'État (décidé le 8 décembre 2026).
+        var building = type.Build($"{typeId}-{number}", communeId) with { StateOwned = stateOwned };
         // La taille choisie, l'emplacement sur la carte, la place sur la zone et l'origine des matériaux : la simulation
         // vérifie tout et dit ce qui manque (décidé le 20 novembre 2026).
         var outcome = simulation.Build(building, PaymentMode.StockFirst, position, size);
@@ -301,15 +321,17 @@ public sealed partial class PlayerDesk(Simulation simulation)
         if (Companies.HasCompanyFund(building))
             lines.Add($"Caisse de l'entreprise : {world.CompanyFundOf(building).Balance:N0} (réserve gardée : {Companies.ReserveOf(building, world.PriceOf):N0}, le reste va aux propriétaires)");
 
-        lines.Add(building.Ownership == Ownership.Public
-            ? "Payé par la caisse de la commune, puis le trésor"
-            : "Payé par la caisse de l'entreprise");
+        lines.Add(building.Ownership != Ownership.Public ? "Payé par la caisse de l'entreprise"
+            : Demos.Domain.Economy.PublicOwnership.IsStateRun(building, world.Structures, world.CommuneOf(building))
+                ? "Payé par le trésor de l'État, qui touche ses ventes ; sa production va au stock de l'État"
+                : "Payé par la caisse de la commune, qui touche ses ventes ; sa production va au stock de la commune");
         return lines;
     }
 
     private string OwnerName(Structure building) => building.Ownership switch
     {
-        Ownership.Public => "l'État",
+        Ownership.Public when building.StateOwned => "l'État",
+        Ownership.Public => $"la commune ({CommuneName(World.CommuneOf(building))})",
         _ when building.OwnerClassId is { } classId && World.ClassesById.TryGetValue(classId, out var owner)
             => $"{owner.Name}{(building.Ownership == Ownership.Cooperative ? " (coopérative)" : " (privé)")}",
         _ => "personne",
@@ -376,7 +398,10 @@ public sealed record BuildingSheet(
     NationalizationOffer? Buyout,
     NationalizationOffer? Expropriation,
     double NationalizationLegitimacyAvailable,
-    bool IsStruggling);
+    bool IsStruggling,
+    bool StateOwned,
+    double OwnerChangeLegitimacyCost,
+    double OwnerChangeLegitimacyAvailable);
 
 public sealed record BuyerEntry(string ClassId, string Label);
 

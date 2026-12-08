@@ -6,9 +6,9 @@ namespace Demos.Domain.Economy;
 /// <summary>
 /// Approvisionnement en matières d'un bâtiment de transformation, chaque jour, avant de produire. Il prend ses
 /// matières d'abord dans sa réserve (ce que ses lignes d'approvisionnement lui ont livré, voir <see cref="SupplyLines"/>),
-/// puis dans le stockage de sa commune : ce qu'il y possède lui-même (pour l'État, ce que l'État y a
-/// produit), puis il achète le reste aux autres vendeurs, avec l'argent de son propriétaire (caisse de la commune puis
-/// trésor pour un bâtiment public, caisse de l'entreprise sinon). Quand une matière manque, ou l'argent pour
+/// puis dans le stockage de sa commune : ce qu'il y possède lui-même (pour un bâtiment public, le stock de son
+/// propriétaire, la commune ou l'État), puis il achète le reste aux autres vendeurs, avec l'argent de son propriétaire
+/// (caisse de la commune ou trésor pour un bâtiment public, caisse de l'entreprise sinon). Quand une matière manque, ou l'argent pour
 /// l'acheter, la production baisse en proportion.
 /// </summary>
 public static class Supply
@@ -29,14 +29,15 @@ public static class Supply
         IReadOnlyDictionary<string, SocialClass> classesById,
         Inventory? reserved = null,
         PurchaseRules? rules = null,
-        Func<string, double>? marketCap = null)
+        Func<string, double>? marketCap = null,
+        bool stateRun = false)
     {
         var materials = recipe.Materials;
         rules ??= PurchaseRules.Free;
         if (materials.Count == 0 || plannedOutput <= 0)
             return 1;
 
-        var payer = PayerOf(workplace, communeId, treasury, communeFund, companyFundOf, classesById);
+        var payer = PayerOf(workplace, communeId, treasury, communeFund, companyFundOf, classesById, stateRun);
         var needs = materials.Select(m => (m.ProductId, Needed: plannedOutput * m.Quantity)).ToList();
 
         // Ce que le bâtiment peut prendre au stockage de sa commune, produit par produit : ce qu'il y possède lui-même
@@ -117,14 +118,15 @@ public static class Supply
         Treasury treasury,
         Treasury? communeFund,
         Func<Structure, Treasury>? companyFundOf,
-        IReadOnlyDictionary<string, SocialClass> classesById)
+        IReadOnlyDictionary<string, SocialClass> classesById,
+        bool stateRun = false)
     {
         if (workplace.Ownership == Ownership.Public)
         {
-            // Un bâtiment public d'une commune achète avec sa caisse seule (le trésor ne prend plus le relais, décidé le
-            // 25 novembre 2026) ; hors commune, avec le trésor.
-            var payer = communeId == "" ? treasury : communeFund ?? treasury;
-            return new Payer(Market.StateSellerId(communeId), () => payer.Balance, amount => payer.TrySpend(Math.Min(amount, payer.Balance)));
+            // Un bâtiment public achète avec l'argent de son propriétaire (décidé le 8 décembre 2026) : la caisse de sa
+            // commune (sans relais du trésor, décidé le 25 novembre 2026), ou le trésor pour un bâtiment tenu par l'État.
+            var payer = stateRun || communeId == "" ? treasury : communeFund ?? treasury;
+            return new Payer(PublicOwnership.SellerOf(stateRun, communeId), () => payer.Balance, amount => payer.TrySpend(Math.Min(amount, payer.Balance)));
         }
 
         if (companyFundOf?.Invoke(workplace) is { } fund)

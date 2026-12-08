@@ -74,7 +74,7 @@ public class EconomyTests
         RunWorkDay(structures, [Workers(40)], new Treasury(), market);
 
         // 40 travailleurs × 0,5 : 20 bois, en vente au nom de l'État de la commune.
-        Assert.Equal(20, market.QuantityOf("bois", Market.StateSellerId("commune")), precision: 6);
+        Assert.Equal(20, market.QuantityOf("bois", Market.CommuneSellerId("commune")), precision: 6);
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public class EconomyTests
         Assert.Equal(100, market.QuantityOfOthers("pierre", State));
     }
 
-    private static readonly string State = Market.StateSellerId("commune");
+    private static readonly string State = Market.CommuneSellerId("commune");
 
     /// <summary>Le stockage de la commune : des produits de l'État et des produits d'un autre vendeur.</summary>
     private static (Treasury Treasury, Market Market) Setup(

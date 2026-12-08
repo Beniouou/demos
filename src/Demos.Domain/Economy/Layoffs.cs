@@ -97,10 +97,13 @@ public static class Layoffs
         double unsold, perDay;
         if (building.Ownership == Ownership.Public)
         {
-            unsold = market.QuantityOf(recipe.ProductId, Market.StateSellerId(communeId));
+            // Le stock de son propriétaire (la commune ou l'État), et ce qu'en font ses bâtiments de la commune.
+            var seller = PublicOwnership.SellerOf(building, structures, communeId);
+            unsold = market.QuantityOf(recipe.ProductId, seller);
             perDay = workplaces
                 .Where(w => w.Ownership == Ownership.Public && w.Production?.ProductId == recipe.ProductId
-                            && Communes.CommuneOf(w, structures) == communeId)
+                            && Communes.CommuneOf(w, structures) == communeId
+                            && PublicOwnership.SellerOf(w, structures, communeId) == seller)
                 .Sum(w => Math.Max(1, w.Jobs) * w.Production!.Value.QuantityPerWorker);
         }
         else

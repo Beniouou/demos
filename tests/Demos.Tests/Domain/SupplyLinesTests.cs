@@ -48,7 +48,7 @@ public class SupplyLinesTests
     public void Sans_batiment_logistique_la_ligne_entre_communes_ne_livre_pas()
     {
         var game = new Game();
-        game.Markets["a"].Offer("bois", 100, Market.StateSellerId("a"));
+        game.Markets["a"].Offer("bois", 100, Market.CommuneSellerId("a"));
         game.Funds["b"].Deposit(1_000);
         var line = new SupplyLine("l1", "camp", "scierie", 0.5);
 
@@ -64,7 +64,7 @@ public class SupplyLinesTests
     public void La_ligne_entre_communes_ne_depasse_pas_la_capacite_d_envoi()
     {
         var game = new Game();
-        game.Markets["a"].Offer("bois", 100, Market.StateSellerId("a"));
+        game.Markets["a"].Offer("bois", 100, Market.CommuneSellerId("a"));
         game.Funds["b"].Deposit(1_000);
         var capacityLeft = new Dictionary<string, double> { ["a"] = 10 };
 
@@ -82,7 +82,7 @@ public class SupplyLinesTests
     public void Sans_batiment_logistique_la_ligne_dans_la_commune_livre_quand_meme()
     {
         var game = new Game();
-        game.Markets["a"].Offer("bois", 100, Market.StateSellerId("a"));
+        game.Markets["a"].Offer("bois", 100, Market.CommuneSellerId("a"));
         var line = new SupplyLine("l1", "camp", "scierie", 0.5);
 
         var delivered = game.Run([line], Towns(), new Dictionary<string, double> { ["camp"] = 100 },
@@ -95,7 +95,7 @@ public class SupplyLinesTests
     public void Dans_la_commune_le_client_recoit_sa_part_sans_payer_et_le_reste_reste_en_vente()
     {
         var game = new Game();
-        game.Markets["a"].Offer("bois", 100, Market.StateSellerId("a"));
+        game.Markets["a"].Offer("bois", 100, Market.CommuneSellerId("a"));
         var line = new SupplyLine("l1", "camp", "scierie", 0.5);
 
         var delivered = game.Run([line], Towns(), new Dictionary<string, double> { ["camp"] = 100 });
@@ -114,7 +114,7 @@ public class SupplyLinesTests
     public void Entre_communes_le_client_paie_au_prix_du_marche_et_perd_une_part_en_route()
     {
         var game = new Game();
-        game.Markets["a"].Offer("bois", 100, Market.StateSellerId("a"));
+        game.Markets["a"].Offer("bois", 100, Market.CommuneSellerId("a"));
         game.Funds["b"].Deposit(1_000);
         var line = new SupplyLine("l1", "camp", "scierie", 0.5);
 
@@ -125,7 +125,7 @@ public class SupplyLinesTests
         Assert.Equal(25, game.Markets["a"].TallyOf("bois").Sent, 6);
         Assert.Equal(5, game.Markets["a"].TallyOf("bois").LostInTransit, 6);
         Assert.Equal(950, game.Funds["b"].Balance, 6);
-        Assert.Equal(50, game.Markets["a"].CollectEarnings()[Market.StateSellerId("a")], 6);
+        Assert.Equal(50, game.Markets["a"].CollectEarnings()[Market.CommuneSellerId("a")], 6);
         Assert.Equal(("a", "b", 25.0), (game.Shipped[0].From, game.Shipped[0].To, Math.Round(game.Shipped[0].Quantity, 6)));
     }
 
@@ -133,7 +133,7 @@ public class SupplyLinesTests
     public void Sans_argent_la_ligne_entre_communes_ne_livre_que_ce_que_le_client_peut_payer()
     {
         var game = new Game();
-        game.Markets["a"].Offer("bois", 100, Market.StateSellerId("a"));
+        game.Markets["a"].Offer("bois", 100, Market.CommuneSellerId("a"));
         game.Funds["b"].Deposit(10);
         var line = new SupplyLine("l1", "camp", "scierie", 0.5);
 
@@ -148,7 +148,7 @@ public class SupplyLinesTests
     public void La_ligne_la_plus_ancienne_passe_d_abord()
     {
         var game = new Game();
-        game.Markets["a"].Offer("bois", 200, Market.StateSellerId("a"));
+        game.Markets["a"].Offer("bois", 200, Market.CommuneSellerId("a"));
         SupplyLine[] lines = [new("l1", "camp2", "scierie", 1), new("l2", "camp", "scierie", 1)];
 
         var delivered = game.Run(lines, Towns(), new Dictionary<string, double> { ["camp"] = 100, ["camp2"] = 100 });

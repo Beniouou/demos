@@ -2,9 +2,10 @@ namespace Demos.Domain.Economy;
 
 /// <summary>
 /// Marché et stockage d'une commune. Toute la production de la commune y arrive : celle des structures privées et
-/// coopératives, au nom de leur classe propriétaire, et celle des structures publiques, au nom de l'État de la commune.
-/// Les habitants y achètent tout, y compris ce que l'État a produit ; le vendeur est payé quand son produit est
-/// acheté. L'État peut aussi y reprendre gratuitement ce qu'il a produit (pour construire) et acheter le reste.
+/// coopératives, au nom de leur classe propriétaire, et celle des structures publiques, au nom de la commune ou de
+/// l'État selon leur propriétaire (décidé le 8 décembre 2026). Les habitants y achètent tout ; le vendeur est payé quand
+/// son produit est acheté. Un propriétaire public peut aussi reprendre gratuitement son propre stock (pour construire)
+/// et acheter le reste : l'État achète au prix du marché ce qui est au stock de la commune.
 /// Pour l'instant, les prix restent les prix de départ.
 /// </summary>
 public sealed class Market(IEnumerable<ProductDefinition> products)
@@ -30,8 +31,17 @@ public sealed class Market(IEnumerable<ProductDefinition> products)
     // Produit → quantité partie de cette commune et perdue en route (échanges et lignes d'approvisionnement).
     private readonly Dictionary<string, double> _lostInTransit = [];
 
-    /// <summary>Nom de vendeur de l'État dans une commune : ses ventes vont à la caisse de cette commune.</summary>
+    /// <summary>
+    /// Nom de vendeur de l'État dans une commune : son stock dans cette commune ; ses ventes vont au trésor (décidé le
+    /// 8 décembre 2026).
+    /// </summary>
     public static string StateSellerId(string communeId) => $"etat:{communeId}";
+
+    /// <summary>Nom de vendeur d'une commune : son stock communal ; ses ventes vont à sa caisse (décidé le 8 décembre 2026).</summary>
+    public static string CommuneSellerId(string communeId) => $"commune:{communeId}";
+
+    /// <summary>La commune qui est ce vendeur, ou null si le vendeur n'est pas une commune.</summary>
+    public static string? CommuneOfCommuneSeller(string sellerId) => sellerId.StartsWith("commune:") ? sellerId["commune:".Length..] : null;
 
     /// <summary>Nom de vendeur d'une entreprise privée ou coopérative : ses ventes vont à la caisse de l'entreprise.</summary>
     public static string CompanySellerId(string buildingId) => $"entreprise:{buildingId}";

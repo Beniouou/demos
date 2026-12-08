@@ -55,9 +55,17 @@ public sealed partial class Simulation
         if (RoadUpgradeProblem(a, b) is not null)
             return null;
         var link = World.Roads.Between(a, b)!;
-        var plan = PlanMaterials([Roads.RoadMaterials(link, Balance.Current)], RoadWorksCommuneOf(link)!, mode);
-        return plan with { EnoughMoney = World.FundOf(link.PayerId).Balance >= plan.Money - 1e-6 };
+        return PlanMaterials([Roads.RoadMaterials(link, Balance.Current)], RoadWorksCommuneOf(link)!, mode, RoadBuilderOf(link));
     }
+
+    /// <summary>
+    /// Qui paie une route : une commune (sa caisse et son stock) ou l'État (le poste Routes et son stock ; décidé le
+    /// 8 décembre 2026).
+    /// </summary>
+    private Builder RoadBuilderOf(RoadLink link) =>
+        World.Structures.TryGetValue(link.PayerId, out var payer) && payer.IsCommune
+            ? new Builder(false, payer.Id, World.FundOf(link.PayerId))
+            : new Builder(true, null, World.FundOf(link.PayerId));
 
     /// <summary>La durée d'un chantier de route selon son plan : les jours fixés, plus le trajet des matériaux.</summary>
     public static int RoadDaysFor(ConstructionPlan plan) => Roads.RoadDays(Balance.Current) + plan.TravelDays;
@@ -78,7 +86,7 @@ public sealed partial class Simulation
                 ? $"il manque {plan.Missing:N0} {Balance.Current.RoadMaterial}, ici comme dans les communes avec lesquelles elle échange"
                 : $"il faut {plan.Money:N0} à {World.Structures.GetValueOrDefault(link.PayerId)?.Name ?? link.PayerId} pour acheter les matériaux");
 
-        PayConstruction(plan, RoadWorksCommuneOf(link)!, World.FundOf(link.PayerId));
+        PayConstruction(plan, RoadWorksCommuneOf(link)!, RoadBuilderOf(link));
         World.AddRoadWork(new RoadWork(link.A, link.B, RoadDaysFor(plan), link.PayerId));
         return new ConstructionOutcome(true, plan, null);
     }
