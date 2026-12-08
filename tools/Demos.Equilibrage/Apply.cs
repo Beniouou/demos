@@ -121,6 +121,8 @@ public static class BalanceApplier
         ("BudgetChantiers", ["budgetConstruction"], b => b.BudgetConstruction),
         ("BudgetRoutes", ["budgetRoads"], b => b.BudgetRoads),
         ("BudgetInvestissements", ["budgetInvestment"], b => b.BudgetInvestment),
+        ("BudgetRallonges", ["budgetSupplements"], b => b.BudgetSupplements),
+        ("DotationProjetPlafond", ["projectGrantMaxShare"], b => b.ProjectGrantMaxShare),
         ("BudgetVoteBase", ["budgetVoteBaseCost"], b => b.BudgetVoteBaseCost),
         ("BudgetVoteParMille", ["budgetVoteCostPerThousand"], b => b.BudgetVoteCostPerThousand),
         ("CoutPopulationReference", ["legitimacyCostReferencePopulation"], b => b.LegitimacyCostReferencePopulation),

@@ -236,6 +236,27 @@ par `TakeForState` : stock de l'État, puis achat au stock de la commune (envelo
 du rachat d'une nationalisation prospère (`OwnerChangeLegitimacyCostOf`, dépense `OwnerChange`) ; retour gratuit. La
 nationalisation laisse le bâtiment communal. Simulation inchangée (les bâtiments publics étaient déjà payés par la caisse
 de la commune) ; les provisions du départ d'exil, au stock de l'État, se vendent désormais au profit du trésor.
+Aide aux communes pauvres (décidée et codée le 8 décembre 2026). Dotation de projet : `Simulation.Build(…, projectGrantShare)`
+et `PlanConstruction(…, projectGrantShare)` ; prise seulement si `NeedsProjectGrant` (chantier communal, matériaux trouvés,
+caisse seule insuffisante), bornée par `ProjectGrantMaxShare` (réglage `DotationProjetPlafond`, 0,8) ; la caisse de la
+commune et le poste Chantiers paient ensemble par `SharedFund` (dans `Builder`). Rallonge : poste `BudgetItem.Supplements`
+(`BudgetRallonges`, 20 000, pôle CO), `Simulation.SetCommuneSupplement`, état dans `World.CommuneAid`
+(`Domain/Economy/CommuneAid.cs`) ; versée par `PayGrantsIfDue` sur le poste Rallonges, le manque pris sur la masse des
+dotations. Prêt : loi « Prêts aux communes » (domaine Monnaie, briques `pret-communes`, `-taux`, `-duree`, pôles LI/CO,
+modèle `prets-communes`), lue par `LawBook.CommuneLoanTermsOf` ; `Simulation.TryLendToCommune` (`Simulation.Aid.cs`,
+`CommuneLoanOutcome`), pris sur le poste Investissements, un prêt à la fois ; mensualité constante
+(`CommuneAid.MonthlyPaymentOf`) retenue sur la dotation (pas la rallonge) et rendue au poste Investissements. Interface :
+Construire (« Dotation de projet », visible quand elle sert), Économie → Budget (colonnes Rallonge et Prêt, section
+« Aider une commune »). Simulation inchangée (aucune aide sans le joueur).
+Accords entre communes (décidés et codés le 8 décembre 2026) : `CommuneAccord` et `AccordPrice` (Marché LI, Coûtant CO =
+prix ÷ (1 + marge), Don EG) dans `Domain/Economy/CommuneAccords.cs` ; `CommuneAccords.RunDaily` appelé dans
+`RunDailyCalculations` juste après les lignes entre communes (avant `Trade.RunDaily`) : prend au vendeur `commune:{A}`
+(`Market.TryDeliver`, recette versée par `PaySellers`), dans la capacité qui reste, ce que la caisse de B peut payer ;
+perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans son stock). `World.CommuneAccords`,
+`World.AccordDeliveries`. Signature `Simulation.TrySignAccord` (`Simulation.Accords.cs`, `AccordOutcome`) : coût
+`CommuneAccords.LegitimacyCostOf` (réglages du vote du budget, valeur d'un an au prix du marché), à crédit, dépense
+`CommuneAccord` ; `BreakAccord` gratuit. Lecture `GameView.AccordsOf`, `AccordCostOf`, `AccordProducts` ; actions
+`PlayerDesk.Accords.cs` ; interface `TransportPage.Accords.cs` (Communes → Transport).
 
 ## Carte & Géographie : état actuel (résumé)
 

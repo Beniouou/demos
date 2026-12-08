@@ -89,6 +89,12 @@ public sealed partial class Simulation
     /// plus. Si le trésor ne suffit pas, chacune reçoit la même part de ce qu'il a. Le trésor ne prend plus le relais d'une
     /// caisse communale vide.
     /// </summary>
+    /// <remarks>
+    /// Aide aux communes pauvres (décidé le 8 décembre 2026) : les rallonges du mois sont prises sur le poste Rallonges ;
+    /// s'il ne suffit pas, le reste est pris sur les dotations, ce qui réduit d'autant ce que reçoivent toutes les communes.
+    /// La mensualité d'un prêt est retenue sur la dotation de la commune (pas sur sa rallonge) et rendue au poste
+    /// Investissements ; une commune sans dotation ne rembourse rien ce mois-là.
+    /// </remarks>
     private void PayGrantsIfDue()
     {
         var budget = World.Budget;
@@ -102,15 +108,40 @@ public sealed partial class Simulation
         if (communes.Count == 0)
             return;
 
+        var aid = World.CommuneAid;
         var perResident = budget.Current[BudgetItem.Grants] / 12;
         var due = communes.ToDictionary(c => c.Id, c => perResident * World.Residents(c.Id));
         var wanted = due.Values.Sum();
         var envelope = World.EnvelopeOf(BudgetItem.Grants);
-        var paid = Math.Min(wanted, envelope.Balance);
-        if (paid <= 0 || !envelope.TrySpend(paid))
-            return;
+        var pot = Math.Max(0, Math.Min(wanted, envelope.Balance));
+
+        // Les rallonges : d'abord leur poste, puis ce qui manque est pris sur les dotations.
+        var supplements = communes
+            .Where(c => aid.SupplementOf(c.Id) is not null)
+            .ToDictionary(c => c.Id, c => aid.SupplementOf(c.Id)!.PerResidentPerYear / 12 * World.Residents(c.Id));
+        var supplementsWanted = supplements.Values.Sum();
+        var supplementEnvelope = World.EnvelopeOf(BudgetItem.Supplements);
+        var fromSupplements = Math.Max(0, Math.Min(supplementsWanted, supplementEnvelope.Balance));
+        if (fromSupplements > 0 && !supplementEnvelope.TrySpend(fromSupplements))
+            fromSupplements = 0;
+        var fromGrants = Math.Min(supplementsWanted - fromSupplements, pot);
+        var supplementShare = supplementsWanted > 0 ? (fromSupplements + fromGrants) / supplementsWanted : 0;
+
+        if (pot > 0 && !envelope.TrySpend(pot))
+            pot = fromGrants = 0;
+        var grants = pot - fromGrants;
 
         foreach (var (communeId, amount) in due)
-            World.CommuneFundOf(communeId).Deposit(amount * paid / wanted);
+        {
+            var grant = wanted > 0 ? amount * grants / wanted : 0;
+            var repaid = aid.Repay(communeId, grant);
+            if (repaid > 0)
+                World.EnvelopeOf(BudgetItem.Investment).Deposit(repaid);
+            var received = grant - repaid + supplements.GetValueOrDefault(communeId) * supplementShare;
+            if (received > 0)
+                World.CommuneFundOf(communeId).Deposit(received);
+        }
+        foreach (var communeId in supplements.Keys)
+            aid.CountSupplementMonth(communeId);
     }
 }

@@ -121,6 +121,112 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
 
         _funds = LegitimacyPage.Text();
         content.AddChild(_funds);
+
+        BuildAid(content);
+    }
+
+    // ---- Aider une commune pauvre (décidé le 8 décembre 2026) -------------------------------------------------------
+
+    private OptionButton _aidCommune = null!;
+    private SpinBox _supplementAmount = null!;
+    private SpinBox _supplementMonths = null!;
+    private Button _stopSupplement = null!;
+    private SpinBox _loanAmount = null!;
+    private Button _lend = null!;
+    private Label _loanTerms = null!;
+    private string _aidCommunesShown = "";
+
+    private void BuildAid(VBoxContainer content)
+    {
+        var title = LegitimacyPage.Text();
+        title.Text = SheetText.Section("Aider une commune", BudgetText.Aid);
+        content.AddChild(title);
+
+        var communeRow = new HBoxContainer();
+        communeRow.AddThemeConstantOverride("separation", 8);
+        communeRow.AddChild(new Label { Text = "Commune" });
+        _aidCommune = new OptionButton { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(200, 0) };
+        communeRow.AddChild(_aidCommune);
+        content.AddChild(communeRow);
+
+        var supplementRow = new HBoxContainer();
+        supplementRow.AddThemeConstantOverride("separation", 8);
+        supplementRow.AddChild(new Label { Text = "Rallonge" });
+        _supplementAmount = new SpinBox { MinValue = 0, MaxValue = 10_000, Step = 1, Suffix = "/hab./an", AllowGreater = true, CustomMinimumSize = new Vector2(150, 0) };
+        supplementRow.AddChild(_supplementAmount);
+        supplementRow.AddChild(new Label { Text = "pendant" });
+        _supplementMonths = new SpinBox { MinValue = 1, MaxValue = 120, Step = 1, Value = 6, Suffix = "mois", CustomMinimumSize = new Vector2(110, 0) };
+        supplementRow.AddChild(_supplementMonths);
+        var grant = new Button { Text = "Accorder la rallonge", FocusMode = FocusModeEnum.None };
+        grant.Pressed += () =>
+        {
+            if (AidCommune() is { } communeId)
+                Say(_desk.SetCommuneSupplement(communeId, _supplementAmount.Value, (int)_supplementMonths.Value));
+        };
+        supplementRow.AddChild(grant);
+        _stopSupplement = new Button { Text = "Arrêter", FocusMode = FocusModeEnum.None };
+        _stopSupplement.Pressed += () =>
+        {
+            if (AidCommune() is { } communeId)
+                Say(_desk.SetCommuneSupplement(communeId, 0, 0));
+        };
+        supplementRow.AddChild(_stopSupplement);
+        content.AddChild(supplementRow);
+
+        var loanRow = new HBoxContainer();
+        loanRow.AddThemeConstantOverride("separation", 8);
+        loanRow.AddChild(new Label { Text = "Prêt" });
+        _loanAmount = new SpinBox { MinValue = 0, MaxValue = 100_000, Step = 1_000, CustomMinimumSize = new Vector2(150, 0) };
+        loanRow.AddChild(_loanAmount);
+        _lend = new Button { Text = "Prêter", FocusMode = FocusModeEnum.None };
+        _lend.Pressed += () =>
+        {
+            if (AidCommune() is { } communeId)
+                Say(_desk.LendToCommune(communeId, _loanAmount.Value));
+        };
+        loanRow.AddChild(_lend);
+        _loanTerms = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        loanRow.AddChild(_loanTerms);
+        content.AddChild(loanRow);
+    }
+
+    private string? AidCommune() =>
+        _aidCommune.Selected >= 0 && _aidCommune.Selected < _aidCommune.ItemCount ? _aidCommune.GetItemMetadata(_aidCommune.Selected).AsString() : null;
+
+    private void RefreshAid(BudgetView budget)
+    {
+        var shown = string.Join(";", budget.Communes.Select(c => $"{c.CommuneId}={c.Name}"));
+        if (shown != _aidCommunesShown)
+        {
+            var selected = AidCommune();
+            _aidCommunesShown = shown;
+            _aidCommune.Clear();
+            foreach (var commune in budget.Communes)
+            {
+                _aidCommune.AddItem(commune.Name);
+                _aidCommune.SetItemMetadata(_aidCommune.ItemCount - 1, commune.CommuneId);
+                if (commune.CommuneId == selected)
+                    _aidCommune.Selected = _aidCommune.ItemCount - 1;
+            }
+            if (_aidCommune.Selected < 0 && _aidCommune.ItemCount > 0)
+                _aidCommune.Selected = 0;
+        }
+
+        var current = budget.Communes.FirstOrDefault(c => c.CommuneId == AidCommune());
+        _stopSupplement.Disabled = current?.Supplement is null;
+        if (budget.LoanTerms is { } terms)
+        {
+            _loanAmount.MaxValue = terms.Ceiling;
+            _lend.Disabled = current is null || current.Loan is not null;
+            _loanTerms.Text = current?.Loan is { } loan
+                ? $"Rembourse déjà {loan.Owed:N0} ({loan.MonthlyPayment:N0} par mois) : un prêt à la fois."
+                : $"Loi en vigueur : jusqu'à {terms.Ceiling:N0}, {terms.AnnualRate:P1} par an, sur {terms.Months} mois.";
+        }
+        else
+        {
+            _lend.Disabled = true;
+            _loanTerms.Text = "Il faut d'abord une loi « Prêts aux communes » (domaine Monnaie, pôle LI).";
+        }
     }
 
     // Godot recrée les nœuds C# par ce constructeur sans paramètre (rechargement des scripts).
@@ -159,6 +265,7 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
         _vote.Disabled = budget.Pending is not null || !budget.DraftChanged;
         _reset.Disabled = !budget.DraftChanged;
         _cancel.Visible = budget.Pending is not null;
+        RefreshAid(budget);
     }
 
     /// <summary>Une enveloppe, ou un montant par habitant pour les dotations.</summary>
@@ -223,17 +330,25 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
         var text = new StringBuilder(SheetText.Section("Caisses des communes", BudgetText.Funds));
         if (budget.Communes.Count == 0)
             return text.Append(SheetText.Muted("Aucune commune.")).ToString();
-        text.Append("[table=4]");
+        text.Append("[table=6]");
         text.Append(PopulationText.Cell("Commune", header: true));
         text.Append(PopulationText.Cell("Habitants", header: true));
         text.Append(PopulationText.Cell("Caisse", header: true));
         text.Append(PopulationText.Cell("Dotation du mois", header: true));
+        text.Append(PopulationText.Cell("Rallonge", header: true));
+        text.Append(PopulationText.Cell("Prêt (reste dû)", header: true));
         foreach (var commune in budget.Communes)
         {
             text.Append(PopulationText.Cell(SheetText.Escape(commune.Name)));
             text.Append(PopulationText.Cell($"{commune.Residents:N0}"));
             text.Append(PopulationText.Cell($"{commune.Fund:N0}"));
             text.Append(PopulationText.Cell($"{commune.MonthlyGrant:N0}"));
+            text.Append(PopulationText.Cell(commune.Supplement is { } supplement
+                ? $"{supplement.PerResidentPerYear:N0} /hab./an, {supplement.MonthsLeft} mois"
+                : "–"));
+            text.Append(PopulationText.Cell(commune.Loan is { } loan
+                ? $"{loan.Owed:N0} ({loan.MonthlyPayment:N0}/mois)"
+                : "–"));
         }
         text.Append("[/table]");
         return text.ToString();

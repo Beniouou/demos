@@ -278,6 +278,9 @@ public sealed class World
     /// <summary>L'enveloppe d'un poste du budget, vue comme une caisse : ce qui reste au poste et au trésor.</summary>
     public BudgetEnvelope EnvelopeOf(BudgetItem item) => new(Treasury, Budget, item);
 
+    /// <summary>L'aide de l'État aux communes pauvres : rallonges de dotation et prêts (décidé le 8 décembre 2026).</summary>
+    public CommuneAid CommuneAid { get; } = new();
+
     /// <summary>
     /// Caisse d'une commune : la dotation versée par l'État à sa fondation. Elle paie d'abord les salaires des
     /// bâtiments publics de la commune ; plus tard, elle pourra devenir un budget communal.
@@ -714,6 +717,12 @@ public sealed class World
 
     /// <summary>Les chargements partis hier vers une autre commune, qui arrivent au début de la journée.</summary>
     public List<Shipment> ShipmentsInTransit { get; } = [];
+
+    /// <summary>Les accords entre communes en vigueur, dans l'ordre de signature (décidé le 8 décembre 2026).</summary>
+    public List<CommuneAccord> CommuneAccords { get; } = [];
+
+    /// <summary>Ce que chaque accord a envoyé le dernier jour.</summary>
+    public IReadOnlyDictionary<string, double> AccordDeliveries { get; set; } = new Dictionary<string, double>();
 
     /// <summary>
     /// Les stocks gardés hors des bâtiments de stockage, avec la commune où ils sont (null si on ne la connaît plus) :

@@ -54,6 +54,9 @@ public partial class TransportPage : VBoxContainer, IMenuPage
         _roads.AddThemeConstantOverride("separation", 2);
         AddChild(_roads);
 
+        // Les accords entre communes (décidé le 8 décembre 2026), dans TransportPage.Accords.cs.
+        BuildAccords();
+
         _text = new HintText
         {
             BbcodeEnabled = true,
@@ -88,6 +91,7 @@ public partial class TransportPage : VBoxContainer, IMenuPage
         if (_wanted.Text != wanted)
             _wanted.Text = wanted;
         RefreshRoads(communeId);
+        RefreshAccords(communeId);
         var text = Describe();
         // Le texte n'est remis que s'il a changé : sinon la fiche remonterait en haut à chaque image.
         if (text != _text.Text)

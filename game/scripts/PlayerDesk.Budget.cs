@@ -25,6 +25,39 @@ public sealed partial class PlayerDesk
         };
     }
 
+    /// <summary>
+    /// Accorde, remplace ou arrête la rallonge de dotation d'une commune (décidé le 8 décembre 2026) : un montant par habitant
+    /// et par an, pendant quelques mois.
+    /// </summary>
+    public string SetCommuneSupplement(string communeId, double perResidentPerYear, int months)
+    {
+        var name = World.Structures.GetValueOrDefault(communeId)?.Name ?? communeId;
+        if (!Simulation.SetCommuneSupplement(communeId, perResidentPerYear, months))
+            return "Commune inconnue.";
+        return perResidentPerYear <= 0 || months <= 0
+            ? $"Rallonge de {name} arrêtée."
+            : $"Rallonge accordée à {name} : {perResidentPerYear:N0} par habitant et par an pendant {months} mois, versée le 1er de chaque mois "
+              + "sur le poste Rallonges (puis sur les dotations s'il ne suffit pas).";
+    }
+
+    /// <summary>L'État prête une somme à une commune, aux conditions de la loi « Prêts aux communes ».</summary>
+    public string LendToCommune(string communeId, double amount)
+    {
+        var name = World.Structures.GetValueOrDefault(communeId)?.Name ?? communeId;
+        var terms = Simulation.CommuneLoanTerms;
+        return Simulation.TryLendToCommune(communeId, amount) switch
+        {
+            CommuneLoanOutcome.Lent when World.CommuneAid.LoanOf(communeId) is { } loan =>
+                $"Prêt de {amount:N0} versé à {name} : {loan.MonthlyPayment:N0} par mois pendant {loan.Months} mois ({loan.AnnualRate:P1} par an), retenus sur sa dotation.",
+            CommuneLoanOutcome.NoLaw => "Il faut d'abord une loi « Prêts aux communes » (domaine Monnaie, pôle LI) qui fixe un plafond.",
+            CommuneLoanOutcome.InvalidAmount => "Choisissez la somme à prêter.",
+            CommuneLoanOutcome.AboveCeiling => $"La loi limite un prêt à {terms?.Ceiling:N0} par commune.",
+            CommuneLoanOutcome.AlreadyIndebted => $"{name} rembourse déjà un prêt : un seul à la fois.",
+            CommuneLoanOutcome.NotEnoughMoney => "Pas assez au poste Investissements (ou au trésor) pour ce prêt.",
+            _ => "Commune inconnue.",
+        };
+    }
+
     public string CancelBudgetVote()
     {
         var paid = World.Budget.Voted?.Paid ?? new Dictionary<Orientation, double>();

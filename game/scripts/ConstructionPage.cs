@@ -34,6 +34,16 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
     private int _size = 100;
     private OptionButton _owner = null!;
     private bool StateOwned => _owner.Selected == 1;
+    private HBoxContainer _grantRow = null!;
+    private SpinBox _grant = null!;
+
+    /// <summary>La part du chantier demandée à l'État, si la dotation de projet est proposée (sinon 0).</summary>
+    private double GrantShare => _grantRow.Visible ? _grant.Value / 100 : 0;
+
+    private const string GrantHint =
+        "Quand la caisse de la commune ne suffit pas à acheter les matériaux d'un chantier communal, l'État peut en payer une part\n"
+        + "sur le poste Chantiers (plafond réglable). Le bâtiment reste à la commune. Accorder la dotation ne coûte pas de légitimité :\n"
+        + "elle se paie au vote du budget, quand on augmente le poste Chantiers.";
 
     private const string OwnerHint =
         "La commune (par défaut) paie le chantier avec sa caisse et son stock, puis ses salaires, et touche ses ventes.\n"
@@ -91,6 +101,14 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         _owner.Selected = 0;
         ownerRow.AddChild(_owner);
         right.AddChild(ownerRow);
+        // La dotation de projet (décidé le 8 décembre 2026) : seulement quand la caisse de la commune ne suffit pas.
+        _grantRow = new HBoxContainer { Visible = false };
+        _grantRow.AddThemeConstantOverride("separation", 6);
+        _grantRow.AddChild(new Label { Text = "Dotation de projet", TooltipText = GrantHint, MouseFilter = MouseFilterEnum.Pass });
+        _grant = new SpinBox { MinValue = 0, MaxValue = 80, Step = 5, Suffix = "%", TooltipText = GrantHint, CustomMinimumSize = new Vector2(100, 0) };
+        _grant.ValueChanged += _ => _schema.Invalidate();
+        _grantRow.AddChild(_grant);
+        right.AddChild(_grantRow);
         _build = new Button { Text = "Lancer le chantier dans cette commune", FocusMode = FocusModeEnum.None };
         _build.Pressed += BuildSelected;
         right.AddChild(_build);
@@ -120,7 +138,13 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         var sizeText = $"{_size} %";
         if (_sizeLabel.Text != sizeText)
             _sizeLabel.Text = sizeText;
-        _schema.Refresh($"{SelectedCommune()}|{_size}|{StateOwned}|{_view.Today}|{string.Join(";", types.Select(t => t.Id))}");
+        var needsGrant = SelectedCommune() is { } here && SelectedType() is { } chosen && _view.NeedsProjectGrant(chosen, here, BuildingSize, StateOwned);
+        if (_grantRow.Visible != needsGrant)
+            _grantRow.Visible = needsGrant;
+        var maxGrant = System.Math.Round(_view.ProjectGrantMaxShare * 100);
+        if (System.Math.Abs(_grant.MaxValue - maxGrant) > 0.01)
+            _grant.MaxValue = maxGrant;
+        _schema.Refresh($"{SelectedCommune()}|{_size}|{StateOwned}|{GrantShare}|{_view.Today}|{string.Join(";", types.Select(t => t.Id))}");
         _build.Disabled = SelectedCommune() is null || !_schema.Selected!.StartsWith("type:");
         _build.Text = SelectedType() is { } typeId && _view.ExtractionZonesFor(typeId).Count > 0
             ? "Choisir l'emplacement sur la carte"
@@ -160,9 +184,10 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         var zones = _view.ExtractionZonesFor(typeId);
         var size = BuildingSize;
         var stateOwned = StateOwned;
+        var grant = GrantShare;
         if (zones.Count == 0)
         {
-            _message.Text = _desk.Build(typeId, communeId, size: size, stateOwned: StateOwned);
+            _message.Text = _desk.Build(typeId, communeId, size: size, stateOwned: StateOwned, projectGrantShare: grant);
             _message.Visible = true;
             return;
         }
@@ -179,7 +204,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
             position => _view.ExtractionSiteProblem(typeId, communeId, position, size),
             // Avant de poser : extraire au-delà du ressort de la commune peut trahir La Promesse (avertissement, jamais d'interdiction).
             position => PromiseWarning.Check(_map, _view.PromiseBreachesOfConstruction(typeId, null, communeId, position), "Poser",
-                "poser ce bâtiment ici", () => _report(_desk.Build(typeId, communeId, position, size, stateOwned)))));
+                "poser ce bâtiment ici", () => _report(_desk.Build(typeId, communeId, position, size, stateOwned, grant)))));
     }
 
     // ---- Le catalogue ----------------------------------------------------------------------------------------------
@@ -236,7 +261,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         text.Append(SheetText.Section("Coût"));
         text.AppendLine($"{SheetText.Escape(sized.MaterialsText)} à {_size} % de la taille, {type.Days} jours de chantier");
 
-        if (SelectedCommune() is { } communeId && _view.PlanConstruction(type.Id, communeId, BuildingSize, StateOwned) is { } plan)
+        if (SelectedCommune() is { } communeId && _view.PlanConstruction(type.Id, communeId, BuildingSize, StateOwned, GrantShare) is { } plan)
         {
             // D'où viennent les matériaux : ici, puis la commune la plus proche qui en a (décidé le 20 novembre 2026).
             text.Append(SheetText.Section("D'où viennent les matériaux"));
@@ -246,8 +271,12 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
             var verdict = plan.Feasible ? "Le chantier peut être lancé."
                 : plan.Missing > 0.5 ? "Pas assez de matériaux, ici comme dans les communes avec lesquelles elle échange."
                 : StateOwned ? "Pas assez d'argent au trésor et au poste Chantiers pour acheter les matériaux."
-                : "Pas assez d'argent dans la caisse de la commune pour acheter les matériaux.";
+                : GrantShare > 0 ? "Même avec la dotation de projet, la caisse de la commune ou le poste Chantiers ne suffit pas."
+                : "Pas assez d'argent dans la caisse de la commune pour acheter les matériaux : demandez une dotation de projet sous la fiche.";
             text.AppendLine($"[color=#{(plan.Feasible ? UiTheme.Accent : UiTheme.Danger).ToHtml(false)}]{verdict}[/color]");
+            if (GrantShare > 0)
+                text.AppendLine(SheetText.Muted($"Dotation de projet : l'État paie {plan.Money * GrantShare:N0} ({GrantShare:P0} des achats), "
+                    + $"la commune {plan.Money * (1 - GrantShare):N0}."));
         }
 
         text.Append(SheetText.Section("Ce qu'il apporte"));

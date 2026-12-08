@@ -13,7 +13,10 @@ public sealed record BudgetLineView(
     double Projected, double Draft, double Cost);
 
 /// <summary>La caisse d'une commune, ses habitants et ce qu'elle reçoit chaque mois en dotation.</summary>
-public sealed record CommuneFundView(string CommuneId, string Name, double Residents, double Fund, double MonthlyGrant);
+/// <param name="Supplement">Sa rallonge de dotation en cours (décidé le 8 décembre 2026), ou null.</param>
+/// <param name="Loan">Le prêt qu'elle rembourse, ou null.</param>
+public sealed record CommuneFundView(string CommuneId, string Name, double Residents, double Fund, double MonthlyGrant,
+    CommuneSupplement? Supplement = null, CommuneLoan? Loan = null);
 
 /// <summary>Le budget de l'État, en lecture (décidé le 25 novembre 2026).</summary>
 /// <param name="CountedSince">Le jour depuis lequel les dépenses de l'année sont comptées.</param>
@@ -28,7 +31,8 @@ public sealed record BudgetView(
     bool DraftChanged,
     IReadOnlyDictionary<BudgetItem, double>? Pending,
     IReadOnlyDictionary<Orientation, double> PendingPaid,
-    IReadOnlyList<CommuneFundView> Communes);
+    IReadOnlyList<CommuneFundView> Communes,
+    LoanTerms? LoanTerms = null);
 
 public sealed partial class GameView
 {
@@ -60,7 +64,7 @@ public sealed partial class GameView
 
         var monthly = budget.Current[BudgetItem.Grants] / 12;
         var funds = communes.Select(c => new CommuneFundView(c.Id, c.Name, residents[c.Id], World.CommuneFundBalanceOf(c.Id),
-            monthly * residents[c.Id])).ToList();
+            monthly * residents[c.Id], World.CommuneAid.SupplementOf(c.Id), World.CommuneAid.LoanOf(c.Id))).ToList();
 
         return new BudgetView(
             World.Treasury.Balance,
@@ -72,6 +76,7 @@ public sealed partial class GameView
             !budget.Draft.SameAs(budget.Current),
             budget.Voted is { } voted ? BudgetItems.All.ToDictionary(i => i, i => voted.Plan[i]) : null,
             budget.Voted?.Paid ?? new Dictionary<Orientation, double>(),
-            funds);
+            funds,
+            simulation.CommuneLoanTerms);
     }
 }

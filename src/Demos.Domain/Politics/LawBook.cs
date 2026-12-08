@@ -21,6 +21,15 @@ public static class Bricks
     public const string Extension = "extension";
     public const string Clearing = "defrichement";
     public const string UnemploymentBenefit = "allocation-chomage";
+
+    /// <summary>Prêts aux communes (décidé le 8 décembre 2026) : le plafond par commune ; 0 (sans loi) : pas de prêt.</summary>
+    public const string CommuneLoanCeiling = "pret-communes";
+
+    /// <summary>Prêts aux communes : le taux annuel.</summary>
+    public const string CommuneLoanRate = "pret-communes-taux";
+
+    /// <summary>Prêts aux communes : la durée du remboursement, en mois.</summary>
+    public const string CommuneLoanMonths = "pret-communes-duree";
 }
 
 /// <summary>
@@ -156,6 +165,26 @@ public sealed class LawBook(
     public bool AllowsExtension(string structureId) =>
         Catalogue.BrickOf(Bricks.Extension) is not { } brick
         || (LegislatedValue(Bricks.Extension, structureId, subject => subject.Kind == SubjectKind.Everyone) ?? brick.Default) >= 0.5;
+
+    /// <summary>
+    /// Les conditions des prêts aux communes votées dans cette structure (d'ordinaire l'État), ou null sans loi qui ouvre
+    /// les prêts (décidé le 8 décembre 2026 : il faut la loi « Prêts aux communes », au pôle LI). Le taux et la durée non
+    /// votés prennent leur valeur par défaut.
+    /// </summary>
+    public LoanTerms? CommuneLoanTermsOf(string structureId)
+    {
+        static bool Everyone(LawSubject subject) => subject.Kind == SubjectKind.Everyone;
+        if (Catalogue.BrickOf(Bricks.CommuneLoanCeiling) is null)
+            return null;
+        var ceiling = LegislatedValue(Bricks.CommuneLoanCeiling, structureId, Everyone) ?? 0;
+        if (ceiling <= 0)
+            return null;
+
+        double ValueOf(string brickId, double fallback) =>
+            LegislatedValue(brickId, structureId, Everyone) ?? Catalogue.BrickOf(brickId)?.Default ?? fallback;
+        return new LoanTerms(ceiling, Math.Max(0, ValueOf(Bricks.CommuneLoanRate, 0.05)),
+            Math.Max(1, (int)Math.Round(ValueOf(Bricks.CommuneLoanMonths, 24))));
+    }
 
     /// <summary>
     /// Le coût en légitimité d'une fondation, par rapport au coût de base : 1 − le défrichement voté (brique

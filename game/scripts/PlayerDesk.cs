@@ -194,7 +194,8 @@ public sealed partial class PlayerDesk(Simulation simulation)
     /// Lance le chantier d'un bâtiment public dans une commune. Son coût est payé tout de suite (réserve de chantier,
     /// stock de l'État, puis achat avec le trésor) ; le bâtiment arrive à la fin du chantier.
     /// </summary>
-    public string Build(string typeId, string communeId, Demos.Domain.Map.Point2D? position = null, double size = 1, bool stateOwned = false)
+    public string Build(string typeId, string communeId, Demos.Domain.Map.Point2D? position = null, double size = 1, bool stateOwned = false,
+        double projectGrantShare = 0)
     {
         if (!World.BuildingTypes.TryGetValue(typeId, out var type) || type.Construction is not { } cost
             || BuildableTypes().All(t => t.Id != typeId))
@@ -207,12 +208,17 @@ public sealed partial class PlayerDesk(Simulation simulation)
         var building = type.Build($"{typeId}-{number}", communeId) with { StateOwned = stateOwned };
         // La taille choisie, l'emplacement sur la carte, la place sur la zone et l'origine des matériaux : la simulation
         // vérifie tout et dit ce qui manque (décidé le 20 novembre 2026).
-        var outcome = simulation.Build(building, PaymentMode.StockFirst, position, size);
+        // La dotation de projet (décidé le 8 décembre 2026) n'est prise que si la caisse de la commune ne suffit pas seule.
+        var grant = !stateOwned && projectGrantShare > 0 && simulation.NeedsProjectGrant(type, communeId, size)
+            ? System.Math.Min(projectGrantShare, Simulation.ProjectGrantMaxShare)
+            : 0;
+        var outcome = simulation.Build(building, PaymentMode.StockFirst, position, size, grant);
         if (outcome is { Started: true, Plan: { } plan })
         {
             var sized = type.Sized(building, size);
             var what = sized.JobCapacity > 0 ? $", {sized.JobCapacity:N0} emplois" : sized.HousingPlaces > 0 ? $", {sized.HousingPlaces:N0} places" : "";
-            return $"Chantier lancé : {World.DisplayNameOf(building)}{what}, {cost.Days + plan.TravelDays} jours. Matériaux : {new GameView(simulation).DescribePlan(plan)}.";
+            var paidByState = grant > 0 ? $" Dotation de projet : l'État paie {plan.Money * grant:N0} ({grant:P0} des achats)." : "";
+            return $"Chantier lancé : {World.DisplayNameOf(building)}{what}, {cost.Days + plan.TravelDays} jours. Matériaux : {new GameView(simulation).DescribePlan(plan)}.{paidByState}";
         }
 
         return outcome.Plan is { } refused

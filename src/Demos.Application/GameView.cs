@@ -439,8 +439,21 @@ public sealed partial class GameView(Simulation simulation)
     /// D'où viendraient les matériaux d'un chantier de ce type dans cette commune, à cette taille, sans rien dépenser ;
     /// payé par la commune (par défaut) ou par l'État (<paramref name="stateOwned"/>).
     /// </summary>
-    public ConstructionPlan? PlanConstruction(string typeId, string communeId, double size, bool stateOwned = false) =>
-        World.BuildingTypes.TryGetValue(typeId, out var type) && type.CanBeBuilt ? simulation.PlanConstruction(type, communeId, size, stateOwned: stateOwned) : null;
+    public ConstructionPlan? PlanConstruction(string typeId, string communeId, double size, bool stateOwned = false, double projectGrantShare = 0) =>
+        World.BuildingTypes.TryGetValue(typeId, out var type) && type.CanBeBuilt
+            ? simulation.PlanConstruction(type, communeId, size, stateOwned: stateOwned, projectGrantShare: projectGrantShare)
+            : null;
+
+    /// <summary>
+    /// Vrai si une dotation de projet peut aider ce chantier (décidé le 8 décembre 2026) : chantier communal dont la caisse
+    /// de la commune ne peut pas payer seule les matériaux à acheter.
+    /// </summary>
+    public bool NeedsProjectGrant(string typeId, string communeId, double size, bool stateOwned = false) =>
+        World.BuildingTypes.TryGetValue(typeId, out var type) && type.CanBeBuilt
+        && simulation.NeedsProjectGrant(type, communeId, size, stateOwned: stateOwned);
+
+    /// <summary>La plus grande part d'un chantier communal que l'État peut payer par une dotation de projet.</summary>
+    public double ProjectGrantMaxShare => Simulation.ProjectGrantMaxShare;
 
     /// <summary>
     /// D'où viennent les matériaux d'un chantier, en une ligne : « 220 matériaux : 40 en réserve, 180 pris à Première

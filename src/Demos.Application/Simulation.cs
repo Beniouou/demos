@@ -86,7 +86,13 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// <see cref="PlanConstruction"/>) : le chantier commence à leur arrivée. Un bâtiment d'extraction se pose sur une
     /// zone qui convient et qui a encore la place pour ses emplois (<see cref="World.ZoneProblem"/>).
     /// </summary>
-    public ConstructionOutcome Build(Structure structure, PaymentMode mode, Point2D? position = null, double size = 1)
+    /// <remarks>
+    /// Dotation de projet (décidé le 8 décembre 2026) : pour un chantier communal dont la caisse de la commune ne suffit
+    /// pas, l'État paie la part <paramref name="projectGrantShare"/> de ce qu'il faut acheter (au plus
+    /// <see cref="ProjectGrantMaxShare"/>), sur le poste Chantiers. Quand la caisse suffit seule, la dotation n'est pas prise.
+    /// </remarks>
+    public ConstructionOutcome Build(Structure structure, PaymentMode mode, Point2D? position = null, double size = 1,
+        double projectGrantShare = 0)
     {
         if (World.IsIdTaken(structure.Id)
             || structure.TypeId is not { } typeId
@@ -111,7 +117,8 @@ public sealed partial class Simulation(World world, GameClock clock)
                 return new ConstructionOutcome(false, null, problem);
         }
 
-        var builder = BuilderOf(communeId, structure.StateOwned);
+        var share = ProjectGrantShareFor(type, communeId, size, mode, structure.StateOwned, projectGrantShare);
+        var builder = BuilderOf(communeId, structure.StateOwned, share);
         var plan = PlanMaterials(type.ConstructionMaterials(size), communeId, mode, builder);
         if (!plan.Feasible)
             return new ConstructionOutcome(false, plan, plan.Missing > 1e-6
@@ -142,28 +149,87 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// le stock de l'État, puis en achetant au prix du marché, d'abord au stock de la commune.
     /// </remarks>
     public ConstructionPlan PlanConstruction(BuildingType type, string communeId, double size = 1, PaymentMode mode = PaymentMode.StockFirst,
-        bool stateOwned = false) =>
-        PlanMaterials(type.ConstructionMaterials(size), communeId, mode, BuilderOf(communeId, stateOwned));
+        bool stateOwned = false, double projectGrantShare = 0) =>
+        PlanMaterials(type.ConstructionMaterials(size), communeId, mode,
+            BuilderOf(communeId, stateOwned, ProjectGrantShareFor(type, communeId, size, mode, stateOwned, projectGrantShare)));
+
+    /// <summary>La plus grande part d'un chantier communal que l'État peut payer par une dotation de projet (réglage).</summary>
+    public static double ProjectGrantMaxShare => Math.Clamp(Balance.Current.ProjectGrantMaxShare, 0, 1);
+
+    /// <summary>
+    /// Vrai si une dotation de projet peut aider ce chantier (décidé le 8 décembre 2026) : un chantier communal, dont les
+    /// matériaux se trouvent, mais que la caisse de la commune ne peut pas payer seule.
+    /// </summary>
+    public bool NeedsProjectGrant(BuildingType type, string communeId, double size = 1, PaymentMode mode = PaymentMode.StockFirst,
+        bool stateOwned = false)
+    {
+        if (stateOwned || ProjectGrantMaxShare <= 0)
+            return false;
+        var alone = PlanMaterials(type.ConstructionMaterials(size), communeId, mode, BuilderOf(communeId, false));
+        return !alone.Feasible && alone.Missing <= 1e-6;
+    }
+
+    /// <summary>La part de la dotation de projet retenue : bornée par le plafond, et nulle si elle n'est pas nécessaire.</summary>
+    private double ProjectGrantShareFor(BuildingType type, string communeId, double size, PaymentMode mode, bool stateOwned, double wanted) =>
+        wanted > 0 && NeedsProjectGrant(type, communeId, size, mode, stateOwned) ? Math.Min(wanted, ProjectGrantMaxShare) : 0;
 
     /// <summary>
     /// Qui paie un chantier : l'État (avec sa caisse, d'ordinaire le poste Chantiers) ou une commune (avec sa caisse) ; il
-    /// prend gratuitement dans son propre stock.
+    /// prend gratuitement dans son propre stock. <paramref name="GrantShare"/> : la part payée par une dotation de projet.
     /// </summary>
-    private sealed record Builder(bool StateRun, string? CommuneId, Treasury Fund)
+    private sealed record Builder(bool StateRun, string? CommuneId, Treasury Fund, double GrantShare = 0)
     {
         /// <summary>Le stock que ce payeur possède dans une commune (null : aucun).</summary>
         public string? OwnSellerIn(string communeId) =>
             StateRun ? Market.StateSellerId(communeId) : CommuneId == communeId ? Market.CommuneSellerId(communeId) : null;
     }
 
-    /// <summary>Le payeur du chantier d'un bâtiment de cette commune, selon son propriétaire.</summary>
-    private Builder BuilderOf(string communeId, bool stateOwned) =>
-        stateOwned ? new Builder(true, null, World.EnvelopeOf(BudgetItem.Construction)) : new Builder(false, communeId, World.CommuneFundOf(communeId));
+    /// <summary>
+    /// Le payeur du chantier d'un bâtiment de cette commune, selon son propriétaire ; avec une dotation de projet, la caisse
+    /// de la commune et le poste Chantiers paient chacun leur part.
+    /// </summary>
+    private Builder BuilderOf(string communeId, bool stateOwned, double grantShare = 0) =>
+        stateOwned ? new Builder(true, null, World.EnvelopeOf(BudgetItem.Construction))
+        : grantShare > 0 ? new Builder(false, communeId, new SharedFund(World.CommuneFundOf(communeId), World.EnvelopeOf(BudgetItem.Construction), grantShare), grantShare)
+        : new Builder(false, communeId, World.CommuneFundOf(communeId));
 
     /// <summary>Le refus d'un chantier faute d'argent, selon qui le paie.</summary>
-    private string MoneyProblem(ConstructionPlan plan, Builder builder, string communeId) => builder.StateRun
-        ? $"il faut {plan.Money:N0} au trésor et au poste Chantiers du budget pour acheter les matériaux"
-        : $"il faut {plan.Money:N0} dans la caisse de {World.Structures.GetValueOrDefault(communeId)?.Name ?? communeId} pour acheter les matériaux";
+    private string MoneyProblem(ConstructionPlan plan, Builder builder, string communeId)
+    {
+        var commune = World.Structures.GetValueOrDefault(communeId)?.Name ?? communeId;
+        if (builder.StateRun)
+            return $"il faut {plan.Money:N0} au trésor et au poste Chantiers du budget pour acheter les matériaux";
+        if (builder.GrantShare > 0)
+            return $"il faut {plan.Money * (1 - builder.GrantShare):N0} dans la caisse de {commune} et {plan.Money * builder.GrantShare:N0} au poste Chantiers "
+                + "(dotation de projet) pour acheter les matériaux";
+        return $"il faut {plan.Money:N0} dans la caisse de {commune} pour acheter les matériaux";
+    }
+
+    /// <summary>
+    /// Deux caisses qui paient ensemble, chacune sa part : la commune et l'État pour un chantier aidé par une dotation de
+    /// projet. On ne dépense que si chacune a sa part.
+    /// </summary>
+    private sealed class SharedFund(Treasury first, Treasury second, double secondShare) : Treasury
+    {
+        public override double Balance =>
+            Math.Min(secondShare >= 1 ? double.PositiveInfinity : first.Balance / (1 - secondShare),
+                secondShare <= 0 ? double.PositiveInfinity : second.Balance / secondShare);
+
+        public override void Deposit(double amount)
+        {
+            first.Deposit(amount * (1 - secondShare));
+            second.Deposit(amount * secondShare);
+        }
+
+        public override bool TrySpend(double amount)
+        {
+            if (amount > Balance + 1e-6)
+                return false;
+            first.TrySpend(Math.Min(amount * (1 - secondShare), first.Balance));
+            second.TrySpend(Math.Min(amount * secondShare, second.Balance));
+            return true;
+        }
+    }
 
     /// <summary>Le plan de ces matériaux pour un chantier de cette commune (chantier, déménagement, route).</summary>
     private ConstructionPlan PlanMaterials(IEnumerable<MaterialCost> materials, string communeId, PaymentMode mode, Builder builder)
@@ -1002,6 +1068,10 @@ public sealed partial class Simulation(World world, GameClock clock)
         Deliver(distantLines, World.Produced);
         if (World.SupplyLines.Count > 0)
             World.SupplyLineDeliveries = deliveries;
+        // Les accords entre communes (décidé le 8 décembre 2026) : après les lignes, avant les échanges automatiques du soir.
+        if (World.CommuneAccords.Count > 0 || World.AccordDeliveries.Count > 0)
+            World.AccordDeliveries = CommuneAccords.RunDaily(World.CommuneAccords, World.MarketOf, World.CommuneFundOf, CanTrade,
+                TransportLossBetween, TravelDaysBetween, CapacityHolder, capacityLeft, World.ShipmentsInTransit.Add, World.RoadTraffic.Add);
         // Les réglages de vente : réserve hors vente et refus d'envoi, sur la production du jour.
         if (World.HasSupplySettings || World.AppliedSales.Count > 0)
             World.AppliedSales = SupplySettings.ApplySales(World.Structures, World.SupplySettingsOf, World.Produced, World.MarketOf, World.AppliedSales);

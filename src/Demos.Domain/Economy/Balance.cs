@@ -310,6 +310,17 @@ public sealed record BalanceSettings
     /// <summary>Budget de départ : investissements (fondations, rachats), par an (proposition).</summary>
     public double BudgetInvestment { get; init; } = 50_000;
 
+    /// <summary>
+    /// Budget de départ : rallonges de dotation aux communes, par an (décidé le 8 décembre 2026 ; montant en proposition).
+    /// </summary>
+    public double BudgetSupplements { get; init; } = 20_000;
+
+    /// <summary>
+    /// Dotation de projet (décidé le 8 décembre 2026) : la plus grande part d'un chantier communal que l'État peut payer
+    /// (proposition : 80 %).
+    /// </summary>
+    public double ProjectGrantMaxShare { get; init; } = 0.8;
+
     /// <summary>Vote du budget (proposition) : coût de base, dans son pôle, de chaque poste qui augmente.</summary>
     public double BudgetVoteBaseCost { get; init; } = 20;
 

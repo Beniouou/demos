@@ -34,6 +34,7 @@ public static class LegitimacyText
             LegitimacySpendingKind.BudgetVote => "Vote du budget de l'État",
             LegitimacySpendingKind.BudgetVoteCancelled => "Vote du budget annulé (rendu)",
             LegitimacySpendingKind.OwnerChange => $"Passage à l'État de {subject}",
+            LegitimacySpendingKind.CommuneAccord => $"Accord entre communes : {subject}",
             _ => $"Nationalisation de {subject}",
         };
     }

@@ -10,6 +10,7 @@ public static class BudgetText
         BudgetItem.Grants => "Dotations aux communes",
         BudgetItem.Construction => "Chantiers",
         BudgetItem.Roads => "Routes",
+        BudgetItem.Supplements => "Rallonges de dotation",
         _ => "Investissements",
     };
 
@@ -24,8 +25,17 @@ public static class BudgetText
             + "Une commune paie les salaires et le fonctionnement de ses bâtiments publics avec sa caisse seule : le trésor ne prend plus le relais.",
         BudgetItem.Construction => "Les matériaux achetés pour construire : chantiers, camp de base d'une commune, siège d'une préfecture. Enveloppe vide : aucun chantier ne démarre.",
         BudgetItem.Roads => "Construction et entretien des liaisons payées par l'État. Enveloppe vide : pas de route neuve, et une liaison non entretenue descend d'un niveau.",
-        _ => "La dotation de fondation d'une commune et le rachat d'une nationalisation. Enveloppe vide : l'action est refusée.",
+        BudgetItem.Supplements =>
+            "Les rallonges accordées à des communes pauvres (en bas de la page) : un supplément par habitant pendant quelques mois. "
+            + "Si le poste ne suffit pas, le reste est pris sur les dotations, ce qui réduit d'autant ce que reçoivent toutes les communes.",
+        _ => "La dotation de fondation d'une commune, le rachat d'une nationalisation et les prêts aux communes (remboursés par une retenue sur leur dotation). Enveloppe vide : l'action est refusée.",
     };
+
+    public const string Aid =
+        "Aider une commune pauvre (décidé le 8 décembre 2026). La rallonge ajoute un montant par habitant et par an à sa dotation pendant quelques mois, sur le poste Rallonges. "
+        + "Le prêt suit la loi « Prêts aux communes » (plafond, taux, durée) : il est pris sur le poste Investissements et remboursé par une retenue sur sa dotation, "
+        + "un seul à la fois. Accorder une aide ne coûte pas de légitimité : on la paie au vote du budget ou de la loi. "
+        + "Pour un chantier communal, la dotation de projet se demande dans Communes → Construire.";
 
     public const string Voted = "L'enveloppe de l'année, entière dès le 1er janvier. Ce qui n'est pas dépensé au 31 décembre est perdu pour le poste (le trésor le garde).";
 

@@ -18,8 +18,14 @@ public enum BudgetItem
     /// <summary>La construction et l'entretien des liaisons payées par l'État.</summary>
     Roads,
 
-    /// <summary>La dotation de fondation d'une commune et le rachat d'une nationalisation.</summary>
+    /// <summary>La dotation de fondation d'une commune, le rachat d'une nationalisation et les prêts aux communes.</summary>
     Investment,
+
+    /// <summary>
+    /// Les rallonges de dotation (décidé le 8 décembre 2026) : un supplément accordé à une commune pour quelques mois.
+    /// Si l'enveloppe ne suffit pas, le reste est pris sur les dotations de toutes les communes.
+    /// </summary>
+    Supplements,
 }
 
 public static class BudgetItems
@@ -58,6 +64,7 @@ public sealed class BudgetPlan
         [BudgetItem.Construction] = settings.BudgetConstruction,
         [BudgetItem.Roads] = settings.BudgetRoads,
         [BudgetItem.Investment] = settings.BudgetInvestment,
+        [BudgetItem.Supplements] = settings.BudgetSupplements,
     });
 
     public bool SameAs(BudgetPlan other) => BudgetItems.All.All(i => Math.Abs(this[i] - other[i]) < 0.005);

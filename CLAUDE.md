@@ -104,7 +104,11 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   étapes 2 et 3.
 - **Économie** (codé) : marchés par commune, chaînes par étapes de la journée, lignes d'approvisionnement, transport
   entre communes (durée, capacité), objets durables et outils, stocks, entreprises d'État, privées et SCOP, budget de
-  l'État, allocation chômage, loyers publics. Questions ouvertes : prix dynamiques (`SetPrice` volontairement non
+  l'État, allocation chômage, loyers publics. Codé le 8 décembre 2026 : aide aux communes pauvres (dotation de projet
+  plafonnée pour un chantier communal, rallonge de dotation sur le poste Rallonges, prêt aux communes par la loi
+  « Prêts aux communes » au pôle LI ; `Simulation.Aid.cs`, `CommuneAid`) et accords entre communes sur le stock
+  communal (prix du marché LI, coûtant CO, don EG, légitimité payée à la signature ; `CommuneAccords`,
+  `Simulation.Accords.cs`, Communes → Transport). Questions ouvertes : prix dynamiques (`SetPrice` volontairement non
   branché), usage du trésor, coût du transport.
 - **Chaînes de haut niveau** : plan et validation dans la carte des chaînes (`chaines.bat`, `ChainServer`), lot 1
   passé au jeu le 1er décembre 2026. Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit.

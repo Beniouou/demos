@@ -22,6 +22,9 @@ public enum LegitimacySpendingKind
 
     /// <summary>Un bâtiment communal passé à l'État (décidé le 8 décembre 2026).</summary>
     OwnerChange,
+
+    /// <summary>La signature d'un accord entre communes (décidé le 8 décembre 2026).</summary>
+    CommuneAccord,
 }
 
 /// <summary>Une part du gain d'un jour : ce qu'un groupe a produit dans un pôle en acceptant une loi.</summary>
