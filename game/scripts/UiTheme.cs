@@ -40,17 +40,18 @@ public static class UiTheme
         return box;
     }
 
-    /// <summary>Une alerte de la bande : fond sombre teinté de rouge, trait rouge à gauche.</summary>
-    public static StyleBoxFlat AlertChip(bool hover)
+    /// <summary>La pastille d'un logo d'alerte : rouge sombre, bord rouge, coins arrondis (16 décembre 2026).</summary>
+    public static StyleBoxFlat AlertBadge(bool hover)
     {
         var box = new StyleBoxFlat
         {
-            BgColor = hover ? new Color("#4a2629") : new Color("#3a2224"),
+            BgColor = hover ? new Color("#7a2a2e") : new Color("#5a1f22"),
             BorderColor = Danger,
-            ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 2, ContentMarginBottom = 2,
-            CornerRadiusTopRight = 3, CornerRadiusBottomRight = 3,
+            ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 4, ContentMarginBottom = 4,
+            CornerRadiusTopLeft = 8, CornerRadiusTopRight = 8, CornerRadiusBottomLeft = 8, CornerRadiusBottomRight = 8,
+            ShadowColor = new Color(0, 0, 0, 0.5f), ShadowSize = 3,
         };
-        box.BorderWidthLeft = 3;
+        box.SetBorderWidthAll(2);
         return box;
     }
 

@@ -20,8 +20,12 @@ public enum StatusLinkKind
 
 public sealed record StatusLink(StatusLinkKind Kind, string? Id = null, string? Menu = null, string? Tab = null);
 
+/// <summary>Les sortes d'alertes, dans l'ordre des logos (un logo par sorte, avec le nombre de cas ; 16 décembre 2026).</summary>
+public enum AlertKind { Hunger, EmptyFund, BlockedLine, PoleDebt, PromiseGauge }
+
 /// <summary>Une alerte : un problème en cours, qui reste tant qu'il dure (sa clé le suit d'un relevé à l'autre).</summary>
-public sealed record NationAlert(string Key, string Text, string Tooltip, StatusLink Link);
+/// <param name="Pole">Pour une dette : le pôle (son insigne sert de logo).</param>
+public sealed record NationAlert(AlertKind Kind, string Key, string Text, string Tooltip, StatusLink Link, Orientation? Pole = null);
 
 /// <summary>Les sections de la liste du suivi, dans leur ordre.</summary>
 public enum TrackedSection { Construction, Laws, Budget, BlockedLines, Deadlines }
@@ -30,8 +34,8 @@ public enum TrackedSection { Construction, Laws, Budget, BlockedLines, Deadlines
 public sealed record TrackedItem(TrackedSection Section, string Text, string Tooltip, StatusLink? Link, double? Progress = null);
 
 /// <summary>
-/// L'état de la nation (décidé le 16 décembre 2026, Socle, « Lecture de la nation ») : les alertes de la bande sous la
-/// barre du haut et les lignes de la liste du suivi, lues dans la vue. Elles disent ce qui se passe, jamais quoi faire.
+/// L'état de la nation (décidé le 16 décembre 2026, Socle, « Lecture de la nation ») : les alertes (logos en haut à droite de la
+/// carte) et les lignes de la liste du suivi, lues dans la vue. Elles disent ce qui se passe, jamais quoi faire.
 /// Aucune règle du jeu ici : les seuils sont des seuils d'affichage.
 /// </summary>
 public static class NationStatus
@@ -55,7 +59,7 @@ public static class NationStatus
         {
             var stats = PopulationStats.Of([commune]);
             if (stats.Members > 0 && stats.NeedCells.TryGetValue((FoodNeed, null), out var food) && food.Coverage < HungerThreshold)
-                alerts.Add(new NationAlert($"faim:{commune.Id}", StatusText.Hunger(commune.Name, food.Coverage),
+                alerts.Add(new NationAlert(AlertKind.Hunger, $"faim:{commune.Id}", StatusText.Hunger(commune.Name, food.Coverage),
                     StatusText.HungerTooltip(commune.Name, food, HungerThreshold),
                     new StatusLink(StatusLinkKind.CommuneTab, commune.Id, Tab: "Habitants")));
         }
@@ -64,24 +68,24 @@ public static class NationStatus
         {
             var fund = view.CommuneFundOf(commune.Id);
             if (fund <= 0)
-                alerts.Add(new NationAlert($"caisse:{commune.Id}", StatusText.EmptyFund(commune.Name, fund), StatusText.EmptyFundTooltip,
+                alerts.Add(new NationAlert(AlertKind.EmptyFund, $"caisse:{commune.Id}", StatusText.EmptyFund(commune.Name, fund), StatusText.EmptyFundTooltip,
                     new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
         }
 
         foreach (var line in view.SupplyLines().Where(l => l.MissingLogistics))
-            alerts.Add(new NationAlert($"ligne:{line.Id}", StatusText.BlockedLine(line), StatusText.BlockedLineTooltip(line),
+            alerts.Add(new NationAlert(AlertKind.BlockedLine, $"ligne:{line.Id}", StatusText.BlockedLine(line), StatusText.BlockedLineTooltip(line),
                 new StatusLink(StatusLinkKind.Building, line.ClientId)));
 
         foreach (var pole in Orientation.All)
         {
             var stock = view.LegitimacyOf(pole);
             if (stock < 0)
-                alerts.Add(new NationAlert($"dette:{pole.Code}", StatusText.PoleInDebt(pole, stock), StatusText.PoleInDebtTooltip,
-                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Population", Tab: "Légitimité")));
+                alerts.Add(new NationAlert(AlertKind.PoleDebt, $"dette:{pole.Code}", StatusText.PoleInDebt(pole, stock), StatusText.PoleInDebtTooltip,
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Population", Tab: "Légitimité"), pole));
         }
 
         if (view.Promise() is { Torn: false } promise && promise.Gauge < promise.RuptureThreshold)
-            alerts.Add(new NationAlert("jauge", StatusText.GaugeBelow(promise.Gauge, promise.RuptureThreshold),
+            alerts.Add(new NationAlert(AlertKind.PromiseGauge, "jauge", StatusText.GaugeBelow(promise.Gauge, promise.RuptureThreshold),
                 StatusText.GaugeBelowTooltip(promise.MonthsBelowThreshold, promise.RuptureMonths),
                 new StatusLink(StatusLinkKind.MenuTab, Menu: "La Promesse", Tab: "Le texte signé")));
 

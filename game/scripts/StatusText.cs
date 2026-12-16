@@ -6,14 +6,39 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Les textes de l'état de la nation (décidé le 16 décembre 2026, Socle, « Lecture de la nation ») : bande d'alertes,
+/// Les textes de l'état de la nation (décidé le 16 décembre 2026, Socle, « Lecture de la nation ») : logos d'alerte,
 /// liste du suivi, modes de carte. Ils disent ce qui se passe, jamais quoi faire. Aucun calcul du jeu ici.
 /// </summary>
 public static class StatusText
 {
-    // ---- Bande d'alertes ----------------------------------------------------------------------------------------------
+    // ---- Logos d'alerte (en haut à droite de la carte, 16 décembre 2026) ---------------------------------------------
 
-    public const string NoAlert = "Aucune alerte";
+    /// <summary>La bulle d'un logo au survol : « Faim dans 3 communes ».</summary>
+    public static string KindSummary(AlertKind kind, int count) => kind switch
+    {
+        AlertKind.Hunger => $"Faim dans {Communes(count)}",
+        AlertKind.EmptyFund => count > 1 ? $"Caisse vide dans {Communes(count)}" : "Caisse vide dans une commune",
+        AlertKind.BlockedLine => count > 1 ? $"{count} lignes d'approvisionnement bloquées" : "Une ligne d'approvisionnement bloquée",
+        AlertKind.PoleDebt => count > 1 ? $"{count} pôles en dette" : "Un pôle en dette",
+        _ => "Jauge de La Promesse sous le seuil",
+    } + " (clic : le détail)";
+
+    /// <summary>Le titre de la bulle ouverte au clic.</summary>
+    public static string KindTitle(AlertKind kind) => kind switch
+    {
+        AlertKind.Hunger => "Faim",
+        AlertKind.EmptyFund => "Caisses vides",
+        AlertKind.BlockedLine => "Lignes bloquées",
+        AlertKind.PoleDebt => "Pôles en dette",
+        _ => "La Promesse",
+    };
+
+    /// <summary>Le signe provisoire de la jauge de La Promesse, tant que le menu La Promesse n'a pas d'icône.</summary>
+    public const string PromiseGlyph = "§";
+
+    public const string AlertOpen = "Voir";
+
+    private static string Communes(int count) => count > 1 ? $"{count} communes" : "une commune";
 
     /// <summary>« Faim à Première commune : 62 % ».</summary>
     public static string Hunger(string commune, double coverage) => $"Faim à {commune} : {coverage:P0}";

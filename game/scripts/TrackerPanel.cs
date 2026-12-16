@@ -6,42 +6,46 @@ namespace Demos.Game;
 
 /// <summary>
 /// La liste du suivi, à droite de la carte (décidé le 16 décembre 2026, Socle, « Lecture de la nation ») : chantiers, lois
-/// votées en attente du 1er du mois, budget voté, lignes bloquées, échéances. Repliable : repliée, il ne reste que son
-/// bouton ; elle se cache quand un menu est ouvert (la place manque en 1600 px). Un clic sur une ligne mène à son sujet.
+/// votées en attente du 1er du mois, budget voté, lignes bloquées, échéances. Repliable par son onglet (<see cref="Tab"/>),
+/// que le Hud pose sur le bord droit de la carte : repliée, la liste disparaît et la carte va jusqu'au bord, il ne reste que
+/// l'onglet (16 décembre 2026). Liste et onglet se cachent quand un menu est ouvert (la place manque en 1600 px). Un clic
+/// sur une ligne mène à son sujet.
 /// </summary>
-public partial class TrackerPanel : HBoxContainer
+public partial class TrackerPanel : PanelContainer
 {
     /// <summary>Largeur de la liste dépliée, en pixels.</summary>
     private const int Width = 250;
 
     public event System.Action<StatusLink>? Opened;
 
-    private Button _toggle = null!;
-    private PanelContainer _panel = null!;
+    /// <summary>L'onglet qui déplie et replie la liste, posé par le Hud sur le bord droit de la carte.</summary>
+    public Button Tab { get; }
+
+    /// <summary>Vrai quand la liste est dépliée (choix du joueur ; un menu ouvert la cache sans le changer).</summary>
+    public bool Expanded { get; private set; } = true;
+
     private VBoxContainer _list = null!;
     private List<string> _shown = [];
 
-    public override void _Ready()
+    public TrackerPanel()
     {
-        AddThemeConstantOverride("separation", 0);
-        MouseFilter = MouseFilterEnum.Ignore;
-
-        _toggle = new Button
+        Tab = new Button
         {
             Text = StatusText.TrackerHide,
             TooltipText = StatusText.TrackerToggleTooltip,
             FocusMode = FocusModeEnum.None,
-            SizeFlagsVertical = SizeFlags.ShrinkBegin,
         };
-        _toggle.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
-        _toggle.Pressed += Toggle;
-        AddChild(_toggle);
+        Tab.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
+        Tab.Pressed += Toggle;
+    }
 
-        _panel = new PanelContainer { CustomMinimumSize = new Vector2(Width, 0), SizeFlagsVertical = SizeFlags.ExpandFill };
-        _panel.AddThemeStyleboxOverride("panel", UiTheme.StatusPanel());
-        AddChild(_panel);
+    public override void _Ready()
+    {
+        CustomMinimumSize = new Vector2(Width, 0);
+        SizeFlagsVertical = SizeFlags.ExpandFill;
+        AddThemeStyleboxOverride("panel", UiTheme.StatusPanel());
         var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        _panel.AddChild(scroll);
+        AddChild(scroll);
         _list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _list.AddThemeConstantOverride("separation", 2);
         scroll.AddChild(_list);
@@ -49,8 +53,15 @@ public partial class TrackerPanel : HBoxContainer
 
     private void Toggle()
     {
-        _panel.Visible = !_panel.Visible;
-        _toggle.Text = _panel.Visible ? StatusText.TrackerHide : StatusText.TrackerShow;
+        Expanded = !Expanded;
+        Tab.Text = Expanded ? StatusText.TrackerHide : StatusText.TrackerShow;
+    }
+
+    /// <summary>Montre ou cache la liste et son onglet : la liste seulement si elle est dépliée et qu'aucun menu n'est ouvert.</summary>
+    public void Place(bool menuOpen)
+    {
+        Visible = Expanded && !menuOpen;
+        Tab.Visible = !menuOpen;
     }
 
     /// <summary>Montre les lignes, rangées par section ; la liste n'est refaite que si elle a changé.</summary>

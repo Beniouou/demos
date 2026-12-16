@@ -18,7 +18,7 @@ public partial class Hud : Control
     private Button _journalButton = null!;
     private JournalPopup _journalPopup = null!;
     private NotificationStack _notifications = null!;
-    private AlertStrip _alerts = null!;
+    private AlertBadges _alerts = null!;
     private TrackerPanel _tracker = null!;
     private Demos.Game.Map.MapModeBar _modeBar = null!;
     /// <summary>Le moment (en ms) du dernier relevé de l'état de la nation : au plus deux par seconde.</summary>
@@ -55,11 +55,6 @@ public partial class Hud : Control
         _journalButton.Pressed += () => _journalPopup.Open(_journalButton);
         TopBar.AddJournalButton(_journalButton);
 
-        // La bande d'alertes, sous la barre du haut (décidé le 16 décembre 2026, Socle, « Lecture de la nation »).
-        _alerts = new AlertStrip();
-        _alerts.Opened += Open;
-        layout.AddChild(_alerts);
-
         var middle = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         middle.AddThemeConstantOverride("separation", 0);
         layout.AddChild(middle);
@@ -86,6 +81,20 @@ public partial class Hud : Control
         _modeBar.Init(Map);
         Map.AddChild(_modeBar);
         _modeBar.Position = new Vector2(8, 8);
+        // Les alertes en logos, en haut à droite de la carte (16 décembre 2026, remplacent la bande sous la barre du haut).
+        // Dessous, l'onglet de la liste du suivi : repliée, il ne reste que lui et la carte va jusqu'au bord.
+        var corner = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        corner.AddThemeConstantOverride("separation", 6);
+        Map.AddChild(corner);
+        corner.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+        corner.GrowHorizontal = GrowDirection.Begin;
+        corner.OffsetRight = -8;
+        corner.OffsetTop = 8;
+        _alerts = new AlertBadges { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        _alerts.Opened += Open;
+        corner.AddChild(_alerts);
+        _tracker.Tab.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        corner.AddChild(_tracker.Tab);
 
         // Les notifications, par-dessus la carte, en bas à droite.
         _notifications = new NotificationStack();
@@ -113,13 +122,13 @@ public partial class Hud : Control
     }
 
     /// <summary>
-    /// L'état de la nation, à chaque image : la bande d'alertes, la liste du suivi et le mode de carte, relevés au plus deux
+    /// L'état de la nation, à chaque image : les logos d'alerte, la liste du suivi et le mode de carte, relevés au plus deux
     /// fois par seconde ou à chaque nouveau jour.
     /// </summary>
     public void RefreshStatus()
     {
         // Un menu ouvert prend la place : la liste du suivi se cache, pour que l'écran tienne en 1600 px.
-        _tracker.Visible = !Menu.IsOpen;
+        _tracker.Place(Menu.IsOpen);
         var now = Time.GetTicksMsec();
         if (_view.Today == _statusDay && now - _statusAt < 500)
             return;

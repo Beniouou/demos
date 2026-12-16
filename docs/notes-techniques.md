@@ -461,8 +461,12 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   donne les alertes (`NationAlert`, clé stable, `StatusLink`) et les lignes du suivi (`TrackedItem`, `TrackedSection`) ;
   textes dans `StatusText`. Alertes : faim (`NeedCells[("Food", null)].Coverage` sous `HungerThreshold` 0,8, proposition)
   → Communes → Habitants ; caisse de commune ≤ 0 → Économie → Budget ; ligne `MissingLogistics` → Unités de production du
-  client ; pôle sous 0 → Population → Légitimité ; jauge sous `RuptureThreshold` → La Promesse. `AlertStrip` (sous la
-  barre du haut, toujours visible, « Aucune alerte »), `TrackerPanel` (à droite de la carte, repliable, cachée quand un menu
+  client ; pôle sous 0 → Population → Légitimité ; jauge sous `RuptureThreshold` → La Promesse. `AlertBadges` (par-dessus la
+  carte en haut à droite, remplace le 16 décembre 2026 la bande de textes `AlertStrip` : un logo par sorte `AlertKind` sur
+  une pastille `UiTheme.AlertBadge`, nombre de cas, bulle `StatusText.KindSummary` au survol, au clic une `PopupPanel`
+  avec chaque cas et « Voir », pulsation quand un cas apparaît, rien quand tout va bien ; logos : pain, trésor,
+  logistique, insigne du pôle le plus endetté, « § » provisoire pour la jauge faute d'icône de La Promesse), `TrackerPanel` (à droite de la carte, repliable par son onglet `Tab`, posé avec les logos
+  d'alerte en haut à droite de la carte : repliée, la liste disparaît et il ne reste que l'onglet ; liste et onglet cachés quand un menu
   est ouvert car menu 1 222 px + carte 400 px dépassent déjà 1 600 px) : chantiers (barre de progression, clic : carte
   centrée et pulsation), lois votées (`VotedLawChanges`), budget voté (`Budget().Pending`), lignes bloquées, échéances
   (1er du mois, bilan de l'année, rallonges, prêts, mois avant la rupture du pacte). `Hud.RefreshStatus` (appelé par `Main`
