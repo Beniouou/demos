@@ -137,9 +137,9 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   **codé le 16 décembre 2026** : tendance sur 30 jours de chaque chiffre de la barre du haut (flèche, écart au survol,
   `TrendHistory`, `TrendText` ; habitants ajoutés ; la barre demande 1 527 px) et détail des entrées et sorties du trésor
   au survol (`TreasuryLedger`/`LedgerTreasury` dans `Demos.Application`, `GameView.TreasuryFlows`, sans effet sur la
-  partie) ; alertes en logos en haut à droite de la carte (`AlertBadges` : un logo par sorte avec le nombre de cas,
+  partie) ; alertes en logos (`AlertBadges` : un logo par sorte avec le nombre de cas,
   bulle au survol, détail et « Voir » au clic ; faim sous 80 %, caisse de commune à zéro, ligne bloquée, pôle en dette,
-  jauge sous le seuil) ; liste du suivi à droite de la carte (`TrackerPanel` ; un seul bouton « Suivi », en-tête de la liste ou, repliée, en haut à droite de la carte ; cachée quand un menu est ouvert) ;
+  jauge sous le seuil) ; liste du suivi par-dessus la carte (`TrackerPanel` : bouton « Suivi » toujours en haut à droite de la carte, logos d'alerte en colonne dessous, liste qui se déplie à gauche du bouton et se replie en glissant) ;
   modes de carte à un clic (`MapModeBar`, `MapModeLayer` : chômage, besoins, légitimité produite, propriétaire) ; calcul
   dans `NationStatus`, textes dans `StatusText`. Pas codé : bulles vers le glossaire, réglage des messages, communes
   épinglées, comparatif des communes, mode trafic (à trancher) ; ensuite un tableau politique façon Democracy (lecture

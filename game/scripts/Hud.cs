@@ -72,28 +72,23 @@ public partial class Hud : Control
         middle.AddChild(Menu);
         middle.AddChild(Map);
 
-        // La liste du suivi, repliable, à droite de la carte, et la barre des modes de carte, en haut à gauche de la carte
-        // (16 décembre 2026).
-        _tracker = new TrackerPanel();
-        _tracker.Opened += Open;
-        middle.AddChild(_tracker);
+        // La barre des modes de carte, en haut à gauche de la carte (16 décembre 2026).
         _modeBar = new Demos.Game.Map.MapModeBar();
         _modeBar.Init(Map);
         Map.AddChild(_modeBar);
         _modeBar.Position = new Vector2(8, 8);
-        // Les alertes en logos, en haut à droite de la carte (16 décembre 2026, remplacent la bande sous la barre du haut).
-        // Dessous, le bouton « Suivi » quand la liste est repliée (dépliée, il est l'en-tête de la liste).
-        var corner = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        corner.AddThemeConstantOverride("separation", 6);
-        Map.AddChild(corner);
-        corner.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
-        corner.GrowHorizontal = GrowDirection.Begin;
-        corner.OffsetRight = -8;
-        corner.OffsetTop = 8;
-        _alerts = new AlertBadges { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        // En haut à droite de la carte (16 décembre 2026) : le bouton « Suivi » tout en haut, les alertes en logos en colonne
+        // dessous ; la liste du suivi se déplie par-dessus la carte, à gauche du bouton.
+        _tracker = new TrackerPanel();
+        _tracker.Opened += Open;
+        Map.AddChild(_tracker);
+        _tracker.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+        _tracker.GrowHorizontal = GrowDirection.Begin;
+        _tracker.OffsetRight = -8;
+        _tracker.OffsetTop = 8;
+        _alerts = new AlertBadges();
         _alerts.Opened += Open;
-        corner.AddChild(_alerts);
-        _tracker.Attach(corner);
+        _tracker.AddBelow(_alerts);
 
         // Les notifications, par-dessus la carte, en bas à droite.
         _notifications = new NotificationStack();
@@ -126,7 +121,7 @@ public partial class Hud : Control
     /// </summary>
     public void RefreshStatus()
     {
-        // Un menu ouvert prend la place : la liste du suivi se cache, pour que l'écran tienne en 1600 px.
+        // Un menu ouvert rétrécit la carte : la liste du suivi se cache, son bouton reste.
         _tracker.Place(Menu.IsOpen);
         var now = Time.GetTicksMsec();
         if (_view.Today == _statusDay && now - _statusAt < 500)

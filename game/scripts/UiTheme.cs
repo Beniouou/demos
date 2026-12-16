@@ -40,6 +40,22 @@ public static class UiTheme
         return box;
     }
 
+    /// <summary>La liste du suivi dépliée par-dessus la carte : fond presque opaque, bord fin, coins arrondis (16 décembre 2026).</summary>
+    public static StyleBoxFlat TrackerOverlay()
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = new Color(Surface, 0.92f),
+            BorderColor = Border,
+            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 8, ContentMarginBottom = 8,
+            ShadowColor = new Color(0, 0, 0, 0.35f),
+            ShadowSize = 6,
+        };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(6);
+        return box;
+    }
+
     /// <summary>La pastille d'un logo d'alerte : rouge sombre, bord rouge, coins arrondis (16 décembre 2026).</summary>
     public static StyleBoxFlat AlertBadge(bool hover)
     {
