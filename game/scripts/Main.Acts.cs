@@ -4,19 +4,22 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Les trois actes dans la partie (décidé le 30 novembre 2026) : les messages de la recherche et du chantier dans la barre
-/// du bas, et les écrans plein écran (annonce de l'acte II, choix du Grand Œuvre, épilogue), qui mettent le jeu en pause.
+/// Les trois actes dans la partie (décidé le 30 novembre 2026) : les messages de la recherche et du chantier dans le
+/// journal et en notification, et les écrans plein écran (annonce de l'acte II, choix du Grand Œuvre, épilogue), qui mettent le jeu en pause.
 /// </summary>
 public partial class Main
 {
     private void ListenToActs()
     {
         _simulation.ExileEnded += () => ShowActScreen(ResearchAnnouncementScreen());
-        _simulation.ResearchStarted += () => _events.Add("L'Athanor est achevé : l'œuvre au blanc commence. Une question vous attend (Recherche → L'Athanor).");
-        _simulation.QuestionAsked += rank => _events.Add($"L'Athanor pose sa question {rank + 1} (Recherche → L'Athanor).");
-        _simulation.TrialCompleted += trial => _events.Add($"Épreuve faite : {trial.Text.ToLowerInvariant()}.");
+        _simulation.ResearchStarted += () => Note("L'Athanor est achevé : l'œuvre au blanc commence. Une question vous attend (Recherche → L'Athanor).",
+            EventWeight.Important, () => _hud.Menu.OpenMenu("Recherche"));
+        _simulation.QuestionAsked += rank => Note($"L'Athanor pose sa question {rank + 1} (Recherche → L'Athanor).",
+            EventWeight.Important, () => _hud.Menu.OpenMenu("Recherche"));
+        _simulation.TrialCompleted += trial => Note($"Épreuve faite : {trial.Text.ToLowerInvariant()}.", open: () => _hud.Menu.OpenMenu("Recherche"));
         _simulation.ResearchCompleted += ShowGreatWorkChoice;
-        _simulation.GreatWorkStageCompleted += stage => _events.Add($"Le Grand Œuvre : l'étape {stage + 1} est achevée.");
+        _simulation.GreatWorkStageCompleted += stage => Note($"Le Grand Œuvre : l'étape {stage + 1} est achevée.",
+            EventWeight.Important, () => _hud.Menu.OpenMenu("Grand Œuvre"));
         _simulation.GreatWorkCompleted += ShowEpilogue;
         AthanorPage.ChoiceRequested += ShowGreatWorkChoice;
         GreatWorkPage.EpilogueRequested += ShowEpilogue;
@@ -95,7 +98,7 @@ public partial class Main
     }
 
     private void ShowGreatWorkChoice() =>
-        ShowActScreen(new GreatWorkChoiceScreen(_view, _desk, message => _events.Add(message)));
+        ShowActScreen(new GreatWorkChoiceScreen(_view, _desk, message => Note(message)));
 
     private void ShowEpilogue()
     {

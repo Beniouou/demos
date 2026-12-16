@@ -118,10 +118,23 @@ public partial class TopBar : PanelContainer
         _resourcesButton.Pressed += ToggleResources;
         row.AddChild(_resourcesButton);
 
+        // La légitimité des six pôles, compacte (16 décembre 2026) : ni le mot « Légitimité » ni le code du pôle, que la bulle
+        // de chaque pastille donne (l'insigne dit le pôle), et des pastilles serrées, pour que la barre tienne en 1600 px avec
+        // le bouton du journal.
         row.AddChild(new VSeparator());
-        row.AddChild(UiTheme.Caption("Légitimité"));
+        var poles = new HBoxContainer { TooltipText = "Légitimité des six pôles", MouseFilter = MouseFilterEnum.Pass };
+        poles.AddThemeConstantOverride("separation", 6);
+        row.AddChild(poles);
         foreach (var pole in Orientation.All)
-            row.AddChild(LegitimacyChip(pole));
+            poles.AddChild(LegitimacyChip(pole));
+    }
+
+    /// <summary>Le bouton du journal (16 décembre 2026), juste après la date et la saison.</summary>
+    public void AddJournalButton(Button button)
+    {
+        var row = _season.GetParent();
+        row.AddChild(button);
+        row.MoveChild(button, _season.GetIndex() + 1);
     }
 
     public void Refresh(GameView view, bool paused, int speedIndex)
@@ -148,14 +161,14 @@ public partial class TopBar : PanelContainer
             _speeds[index].SetPressedNoSignal(index == speedIndex);
 
         foreach (var (pole, label) in _legitimacy)
-            label.Text = $"{pole.Code} {view.LegitimacyOf(pole):F0}";
+            label.Text = $"{view.LegitimacyOf(pole):F0}";
     }
 
-    /// <summary>Une pastille avec l'insigne du pôle et sa légitimité ; le nom complet s'affiche au survol.</summary>
+    /// <summary>Une pastille avec l'insigne du pôle et sa légitimité ; le code et le nom du pôle s'affichent au survol.</summary>
     private Control LegitimacyChip(Orientation pole)
     {
-        var chip = new HBoxContainer { TooltipText = $"Légitimité {WorldText.PoleName(pole)}", MouseFilter = MouseFilterEnum.Pass };
-        chip.AddThemeConstantOverride("separation", 4);
+        var chip = new HBoxContainer { TooltipText = $"Légitimité {pole.Code} ({WorldText.PoleName(pole)})", MouseFilter = MouseFilterEnum.Pass };
+        chip.AddThemeConstantOverride("separation", 3);
         var poleIcon = IconRegistry.GetPoleIcon(pole, 16);
         if (poleIcon != null)
         {
@@ -177,7 +190,7 @@ public partial class TopBar : PanelContainer
                 MouseFilter = MouseFilterEnum.Ignore,
             });
         }
-        var label = new Label { CustomMinimumSize = new Vector2(52, 0), MouseFilter = MouseFilterEnum.Ignore };
+        var label = new Label { MouseFilter = MouseFilterEnum.Ignore };
         chip.AddChild(label);
         _legitimacy[pole] = label;
         return chip;

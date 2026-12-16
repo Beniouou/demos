@@ -25,11 +25,15 @@ public partial class Main : Node
     private int _speedIndex;
     private double _pendingDays;
     private System.Collections.Generic.IReadOnlyList<Demos.Domain.Map.RoadChange>? _lastRoadChanges;
-    // Les messages des événements des journées jouées dans cette image, montrés ensemble dans la barre du bas.
-    private readonly System.Collections.Generic.List<string> _events = [];
-    // Le trésor et les habitants au 1er janvier, pour le bilan de l'année.
-    private double _yearStartTreasury;
-    private double _yearStartResidents;
+    // Les événements des journées jouées dans cette image : chacun dans le journal, les importants aussi en notification
+    // (décidé le 16 décembre 2026).
+    private readonly System.Collections.Generic.List<JournalEntry> _events = [];
+    // Les relevés du 1er du mois et du 1er janvier, pour la notification du mois et le bilan de l'année (MainReview.cs).
+    private PeriodSnapshot _monthStart = null!;
+    private PeriodSnapshot _yearStart = null!;
+    private bool _yearEnded;
+    // Les chantiers vus à l'image d'avant : un nouveau est un chantier lancé.
+    private System.Collections.Generic.HashSet<string> _knownSites = [];
 
     // Vrai une fois la partie créée, après l'écran « Nouvelle partie ».
     private bool _started;
@@ -115,9 +119,8 @@ public partial class Main : Node
         // La carte suit la commune du menu Communes (flèches, clic, bâtiment d'une autre commune).
         _hud.Menu.Focus.Changed += _hud.Map.CenterOnCommune;
 
-        // Fonder une commune : Structure → Création d'entité politique (aussi par la touche C ou le bouton Camp de base),
-        // puis la carte pour l'emplacement.
-        _hud.FoundCommunePressed += _hud.Menu.ShowCommuneCreation;
+        // Fonder une commune : Structure → Création d'entité politique (aussi par la touche C), puis la carte pour
+        // l'emplacement.
         _hud.Menu.CommuneSiteRequested += ChooseCommuneSite;
 
         // Au 1er du mois, des lois votées entrent en vigueur : le jeu se met en pause et les montre (règle des lois).
@@ -130,25 +133,34 @@ public partial class Main : Node
             enactedDialog.ShowEnacted(_view, enacted);
         };
 
-        // Les événements de la simulation : un message dans la barre du bas.
-        _yearStartTreasury = _view.TreasuryBalance;
-        _yearStartResidents = _view.TotalResidents;
-        _simulation.BuildingCompleted += building => _events.Add(EventText.BuildingCompleted(_view, building));
-        _simulation.BuildingMoved += building => _events.Add(EventText.BuildingMoved(_view, building));
-        _simulation.RoadCompleted += road => _events.Add(EventText.RoadCompleted(_view, road));
-        // La Promesse : une trahison dans la barre du bas ; le pacte déchiré met en pause et ouvre ses trois choix.
+        // Les événements de la simulation : le journal et, pour les importants, une notification
+        // (décidé le 16 décembre 2026, Socle « Retour au joueur »).
+        _monthStart = PeriodSnapshot.Take(_view);
+        _yearStart = _monthStart;
+        _knownSites = _view.ConstructionSites().Select(s => s.BuildingId).ToHashSet();
+        _simulation.BuildingCompleted += building =>
+        {
+            // La fin d'un chantier : le bâtiment pulse sur la carte, la notification l'ouvre au clic.
+            var id = building.Id;
+            _hud.Map.Pulse(id);
+            Note(EventText.BuildingCompleted(_view, building), EventWeight.Important, () => ShowBuilding(id));
+        };
+        _simulation.BuildingMoved += building =>
+        {
+            var id = building.Id;
+            Note(EventText.BuildingMoved(_view, building), open: () => ShowBuilding(id));
+        };
+        _simulation.RoadCompleted += road => Note(EventText.RoadCompleted(_view, road), open: () => _hud.Menu.ShowRoad(road.A, road.B));
+        // La Promesse : une trahison en notification ; le pacte déchiré met en pause et ouvre ses trois choix.
         _simulation.PromiseBetrayed += (engagement, cause) =>
-            _events.Add($"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.");
+            Note($"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.",
+                EventWeight.Important, () => _hud.Menu.OpenMenu("La Promesse"));
         _simulation.PactTorn += ShowPactTorn;
         ListenToActs();
-        _simulation.CompaniesNationalizedByLaw += taken => _events.Add(EventText.NationalizedByLaw(_view, taken));
-        _simulation.SeasonPassed += () => _events.Add(EventText.SeasonStarted(_view));
-        _simulation.YearPassed += () =>
-        {
-            _events.Add(EventText.YearEnded(_view, _view.Today.Year - 1, _yearStartTreasury, _yearStartResidents));
-            _yearStartTreasury = _view.TreasuryBalance;
-            _yearStartResidents = _view.TotalResidents;
-        };
+        _simulation.CompaniesNationalizedByLaw += taken => Note(EventText.NationalizedByLaw(_view, taken), EventWeight.Important);
+        _simulation.SeasonPassed += () => Note(EventText.SeasonStarted(_view));
+        // Le bilan de l'année vient après celui du mois de décembre, une fois la journée jouée (MainReview.cs).
+        _simulation.YearPassed += () => _yearEnded = true;
         _started = true;
 
         // L'arrivée en exil : le jeu est en pause, la fenêtre dit ce que les exilés ont et ce qui leur manque.
@@ -176,11 +188,12 @@ public partial class Main : Node
         var shown = System.Array.IndexOf(args, "--batiment");
         if (shown >= 0 && shown + 1 < args.Length)
             _hud.Menu.ShowBuilding(args[shown + 1]);
-        // « --jours <n> » : la partie avance de n jours dès le départ (essais, captures : les sentiers s'ouvrent au 1er du mois).
+        // « --jours <n> » : la partie avance de n jours dès le départ (essais, captures : les sentiers s'ouvrent au 1er du mois),
+        // jouées comme en partie (relevés, notifications, bilan de l'année).
         var days = System.Array.IndexOf(args, "--jours");
         if (days >= 0 && days + 1 < args.Length && int.TryParse(args[days + 1], out var count))
             for (var day = 0; day < count; day++)
-                _simulation.AdvanceDay();
+                PlayDay();
         // « --transport » : Communes → Transport de la première commune, avec ses sentiers (essais, captures).
         if (System.Array.IndexOf(args, "--transport") >= 0 && _view.Roads().FirstOrDefault() is { } road)
             _hud.Menu.ShowRoad(road.A, road.B);
@@ -258,27 +271,37 @@ public partial class Main : Node
             while (_pendingDays >= 1 && !_paused)
             {
                 _pendingDays -= 1;
-                _simulation.AdvanceDay();
-                // Les relevés des produits (Communes → Statistiques) et de la population (Population → Évolution) : chaque jour
-                // joué, tassés à un par mois au-delà d'un an (décidé le 21 novembre 2026).
-                _hud.Menu.ProductionHistory.Record(_view);
-                _hud.Menu.History.Record(_view);
-                // Le stock de légitimité (Population → Légitimité) : chaque jour, tassé à un par mois au-delà de 30 jours.
-                _hud.Menu.LegitimacyHistory.Record(_view);
-                ShowRoadChanges();
+                PlayDay();
             }
+        }
 
-            // Plusieurs événements le même jour (le 1er janvier : routes, saison, bilan) : tous sur la même ligne.
-            if (_events.Count > 0)
-            {
-                _hud.ShowMessage(string.Join("  ·  ", _events));
-                _events.Clear();
-            }
+        // Les chantiers lancés (menu Construire, carte, fondation…), même en pause.
+        NoteNewConstructionSites();
+        // Les événements de l'image (le 1er janvier : routes, saison, mois, année) : au journal, les importants en notification.
+        if (_events.Count > 0)
+        {
+            _hud.Report(_events.ToList());
+            _events.Clear();
         }
 
         _hud.TopBar.Refresh(_view, _paused, _speedIndex);
         _hud.Menu.Refresh();
         _hud.Map.Refresh(_view);
+    }
+
+    /// <summary>Une journée jouée : la simulation avance, puis les relevés et le retour au joueur.</summary>
+    private void PlayDay()
+    {
+        _simulation.AdvanceDay();
+        // Les relevés des produits (Communes → Statistiques) et de la population (Population → Évolution) : chaque jour
+        // joué, tassés à un par mois au-delà d'un an (décidé le 21 novembre 2026).
+        _hud.Menu.ProductionHistory.Record(_view);
+        _hud.Menu.History.Record(_view);
+        // Le stock de légitimité (Population → Légitimité) : chaque jour, tassé à un par mois au-delà de 30 jours.
+        _hud.Menu.LegitimacyHistory.Record(_view);
+        ShowRoadChanges();
+        // La fin du mois et de l'année (Main.Review.cs) : le bilan de l'année met le jeu en pause.
+        ReviewPeriods();
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -305,7 +328,7 @@ public partial class Main : Node
     }
 
     /// <summary>
-    /// Après un bilan des routes (1er du mois, 1er janvier), ce qui a changé s'affiche dans la barre du bas. La simulation
+    /// Après un bilan des routes (1er du mois, 1er janvier), ce qui a changé va au journal. La simulation
     /// remplace sa liste à chaque bilan : une autre liste, non vide, est un nouveau bilan à montrer.
     /// </summary>
     private void ShowRoadChanges()
@@ -315,12 +338,12 @@ public partial class Main : Node
             return;
         _lastRoadChanges = changes;
         if (changes.Count > 0)
-            _events.Add(RoadText.Message(_view, changes));
+            Note(RoadText.Message(_view, changes), open: () => _hud.Menu.OpenTab("Communes", 2));
     }
 
     /// <summary>
     /// La fenêtre de fondation est remplie : le menu se ferme et la carte passe en mode pose. Un clic sur un emplacement
-    /// permis fonde la commune ; le résultat s'affiche dans la barre du bas.
+    /// permis fonde la commune ; le résultat s'affiche en notification.
     /// </summary>
     private void ChooseCommuneSite(string name, string payingCommuneId, Orientation pole)
     {

@@ -425,6 +425,25 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   `YearPassed` (bilan : trésor et habitants depuis le 1er janvier) et le bilan des routes ; les messages d'une même image
   vont ensemble dans la barre du bas (textes dans `EventText.cs` ; le message entier au survol). La charte de fondation
   (`GameView.CharterOf`) s'affiche dans la fiche d'une commune, avec son effet sur les migrations en bulle d'aide.
+- Retour au joueur (codé le 16 décembre 2026, Socle « Retour au joueur ») : `Main` range chaque événement en
+  `JournalEntry` (date, texte, `EventWeight`, action au clic, `Bar`) par `Note(...)` (`Main.Review.cs`) ; `Hud.Report`
+  les met dans `EventJournal` (`Hud.Journal`, 500 au plus) et, les importants, dans `NotificationStack` (en bas à droite,
+  4 au plus, 7 s réelles, un clic ouvre le sujet). Bouton « Journal (n) » de la barre du haut, après la date
+  (`TopBar.AddJournalButton`) → `JournalPopup` (daté, le plus récent en haut, « Voir »). La barre du bas (dernier message,
+  bouton « Camp de base ») est retirée le 16 décembre 2026 : `Hud.ShowMessage` (résultat d'une action menu fermé : pose sur
+  la carte, fondation, placement annulé, refondation) donne une notification neutre (`EventWeight.Action`), hors du journal ;
+  la touche C ouvre toujours la création de commune. Pour que la barre du haut tienne en 1600 px avec le journal, la
+  légitimité y est compacte : ni le mot « Légitimité » ni le code du pôle (insigne et chiffre ; code et nom dans la bulle). Importants : chantier terminé (ouvre le bâtiment, centre la carte, le fait pulser :
+  `Main.ShowBuilding`), trahison, nationalisation par la loi, Athanor et étapes du Grand Œuvre, fin de mois, bilan de l'année.
+  Chantier lancé : `Main.NoteNewConstructionSites` compare `GameView.ConstructionSites()` d'une image à l'autre (journal ; le
+  détail des matériaux est dans la notification de l'action). Fin de mois : `PeriodSnapshot` (trésor, caisses, habitants, emplois, chômeurs,
+  adhésion, légitimité, jauge) relevé au 1er du mois, texte `ReviewText.MonthEnded` (caisse de la commune du menu Communes),
+  sans pause. Fin d'année : `YearPassed` lève un drapeau, le bilan vient après celui du mois (`Main.ReviewPeriods`), met en
+  pause et ouvre `YearReviewDialog` (début et fin de l'année, écart en vert ou rouge, boutons Budget, Population, Légitimité,
+  La Promesse). Les relevés de départ se reprennent après la première journée (avant, ni emplois ni adhésion). Journée jouée
+  factorisée dans `Main.PlayDay` (aussi pour `--jours <n>`, qui déclenche donc notifications et bilan : `--jours 366`
+  montre le bilan de l'an 1900). Carte : `ConstructionSiteView.WorkDays`/`Progress`, arc doré et « (chantier, 12 j) » dans
+  `ProductionLayer` (bâtiments posés seulement) ; `MapCanvas.Pulse.cs` (`Pulse`, `CenterOnStructure`).
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

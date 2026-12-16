@@ -483,14 +483,20 @@ public sealed partial class GameView(Simulation simulation)
             + (plan.Missing > 0.5 ? $", il en manque {plan.Missing:N0}" : "");
     }
 
-    /// <summary>Les chantiers en cours : le bâtiment, son type, sa commune et les jours qu'il reste.</summary>
+    /// <summary>
+    /// Les chantiers en cours : le bâtiment, son type, sa commune, les jours qu'il reste et la durée des travaux (celle du
+    /// type ; tant que les matériaux sont en route, il reste plus de jours que cette durée et la progression est nulle).
+    /// </summary>
     public IReadOnlyList<ConstructionSiteView> ConstructionSites() => World.ConstructionSites
         .Select(site => new ConstructionSiteView(
             site.Building.Id,
             World.DisplayNameOf(site.Building),
             site.Building.TypeId,
             World.CommuneOf(site.Building),
-            site.DaysLeft))
+            site.DaysLeft,
+            site.Building.TypeId is { } typeId && World.BuildingTypes.TryGetValue(typeId, out var type) && type.Construction is { } cost
+                ? cost.Days
+                : site.DaysLeft))
         .ToList();
 
     /// <summary>Position géographique d'une commune par son identifiant, ou null si non géoréférencée.</summary>
@@ -811,8 +817,15 @@ public sealed record CommuneView(
     IReadOnlyDictionary<string, double> CommuneStock,
     IReadOnlyList<SocialClassView> Classes);
 
-/// <summary>Un chantier en cours : le bâtiment à venir, son type, sa commune et les jours qu'il reste.</summary>
-public sealed record ConstructionSiteView(string BuildingId, string Name, string? TypeId, string? CommuneId, int DaysLeft);
+/// <summary>
+/// Un chantier en cours : le bâtiment à venir, son type, sa commune, les jours qu'il reste et la durée des travaux du type
+/// (16 décembre 2026 : progression sur la carte).
+/// </summary>
+public sealed record ConstructionSiteView(string BuildingId, string Name, string? TypeId, string? CommuneId, int DaysLeft, int WorkDays)
+{
+    /// <summary>La part des travaux faite, de 0 à 1 (0 tant que les matériaux sont en route).</summary>
+    public double Progress => WorkDays <= 0 ? 0 : System.Math.Clamp(1 - (double)DaysLeft / WorkDays, 0, 1);
+}
 
 /// <summary>
 /// Un groupe local (une classe dans sa commune) vu par le joueur, à un instant donné : son rang, le multiplicateur de

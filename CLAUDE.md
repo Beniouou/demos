@@ -86,7 +86,7 @@ va dans `docs/notes-techniques.md` (« Historique des références de simulation
   Le chantier de la carte se coordonne avec l'agent Gemini dans `coordination-carte.md` (à côté du dépôt, règles dans
   `GEMINI.md`).
 
-## État du projet (résumé au 8 décembre 2026)
+## État du projet (résumé au 16 décembre 2026)
 
 Détail de chaque point, avec les classes et les réglages : `docs/notes-techniques.md`, à lire **par section** (recherche),
 jamais en entier. Suivi par thème et points en attente : document Claude Docs « Demos — Suivi du projet »
@@ -126,7 +126,13 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   `Simulation.Ownership.cs`) : bâtiments publics communaux par défaut, propriétaire choisi à la construction, passage
   à l'État payé en légitimité CO comme un rachat de nationalisation (retour gratuit) ; le propriétaire paie salaires et
   chantiers et touche les ventes ; l'État achète au prix du marché au stock de la commune ce qui lui manque. Reste :
-  couleurs du propriétaire sur la carte et dans les listes (tout bâtiment public y est encore à l'État).
+  couleurs du propriétaire sur la carte et dans les listes (tout bâtiment public y est encore à l'État). Codé le
+  16 décembre 2026 (Socle, « Retour au joueur ») : journal daté des événements (bouton « Journal » de la barre du haut,
+  `EventJournal`, `JournalPopup`) et notifications pour les plus importants et pour le résultat des actions
+  (`NotificationStack`) ; plus de barre du bas ni de bouton « Camp de base » (la touche C reste) ; chantier lancé noté au
+  journal, chantier suivi sur la carte (jours restants, arc de progression, bâtiment qui pulse à la fin,
+  `MapCanvas.Pulse.cs`) ; notification de fin de mois sans pause ; pause et fenêtre « Bilan de l'an N » au 1er janvier
+  (`YearReviewDialog`, `PeriodSnapshot`, `Main.Review.cs`).
 
 ## Où trouver quoi
 

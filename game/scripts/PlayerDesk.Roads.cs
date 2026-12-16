@@ -2,7 +2,7 @@ namespace Demos.Game;
 
 /// <summary>
 /// Le bureau du joueur, faire d'un sentier une route (décidé le 5 décembre 2026) : la simulation vérifie la liaison, prend
-/// les matériaux et lance le chantier ; la réponse dit ce qui s'est passé, pour la barre du bas et la page Transport.
+/// les matériaux et lance le chantier ; la réponse dit ce qui s'est passé, pour une notification et la page Transport.
 /// </summary>
 public sealed partial class PlayerDesk
 {

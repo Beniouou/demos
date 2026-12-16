@@ -174,7 +174,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
 
     /// <summary>
     /// Lance le chantier ; pour un bâtiment d'extraction, ferme le menu et passe la carte en mode placement : le chantier
-    /// est lancé au clic sur un emplacement permis, et son résultat s'affiche dans la barre du bas.
+    /// est lancé au clic sur un emplacement permis, et son résultat s'affiche en notification.
     /// </summary>
     private void BuildSelected()
     {

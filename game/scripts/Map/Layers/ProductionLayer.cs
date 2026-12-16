@@ -62,7 +62,10 @@ public sealed class ProductionLayer : MapLayer
             if (c.Zoom >= MedallionZoom && IconRegistry.GetBuildingIcon(info.TypeId, null, 48) is { } icon)
                 DrawMedallion(c.Pen, center, radius, color, icon, info);
             else if (info.Building)
+            {
                 c.Pen.DrawArc(center, radius, 0, Mathf.Tau, 24, color, 2f, antialiased: true);
+                DrawProgress(c.Pen, center, radius + 2.5f, info.Progress);
+            }
             else
             {
                 c.Pen.DrawCircle(center, radius + 1.5f, Colors.White);
@@ -86,6 +89,7 @@ public sealed class ProductionLayer : MapLayer
             // Le cercle en pointillé : douze traits.
             for (var k = 0; k < 12; k++)
                 pen.DrawArc(center, radius + 2.5f, k * Mathf.Tau / 12, (k + 0.55f) * Mathf.Tau / 12, 4, zone, 3f, antialiased: true);
+            DrawProgress(pen, center, radius + 6f, info.Progress);
         }
         else
             pen.DrawArc(center, radius + 2.5f, 0, Mathf.Tau, 40, zone, 3f, antialiased: true);
@@ -118,11 +122,27 @@ public sealed class ProductionLayer : MapLayer
         var buildings = MapData.ExtractionBuildings(c.GameView);
         foreach (var (id, worldPos) in positions)
             if (buildings.TryGetValue(id, out var info))
-                DrawName(c.Pen, c.Font, c.ToScreen(new Vector2((float)worldPos.X, (float)worldPos.Y)), IconRadius(c.Zoom), info.Name, info.Building);
+                DrawName(c.Pen, c.Font, c.ToScreen(new Vector2((float)worldPos.X, (float)worldPos.Y)), IconRadius(c.Zoom), info);
     }
 
-    /// <summary>Le nom d'un bâtiment, à droite de son icône (« (chantier) » pendant le chantier).</summary>
-    public static void DrawName(CanvasItem pen, Font font, Vector2 center, float radius, string name, bool building) =>
-        pen.DrawString(font, center + new Vector2(radius + 3, 4), building ? $"{name} (chantier)" : name,
+    /// <summary>
+    /// Le nom d'un bâtiment, à droite de son icône ; pendant le chantier, les jours qu'il reste (« (chantier, 12 j) »,
+    /// 16 décembre 2026).
+    /// </summary>
+    public static void DrawName(CanvasItem pen, Font font, Vector2 center, float radius, ExtractionBuildingInfo info) =>
+        pen.DrawString(font, center + new Vector2(radius + 3, 4), info.Building ? $"{info.Name} (chantier, {info.DaysLeft} j)" : info.Name,
             HorizontalAlignment.Left, -1, 11, MapPalette.InkText);
+
+    /// <summary>
+    /// La progression d'un chantier (décidé le 16 décembre 2026) : un arc doré qui part du haut et fait le tour dans le sens
+    /// des aiguilles d'une montre à mesure que les travaux avancent, sur un cercle gris qui montre le tour complet.
+    /// </summary>
+    private static void DrawProgress(CanvasItem pen, Vector2 center, float radius, double progress)
+    {
+        pen.DrawArc(center, radius, 0, Mathf.Tau, 40, new Color(0, 0, 0, 0.35f), 3f, antialiased: true);
+        if (progress <= 0)
+            return;
+        var start = -Mathf.Pi / 2;
+        pen.DrawArc(center, radius, start, start + (float)progress * Mathf.Tau, 40, UiTheme.Accent, 3f, antialiased: true);
+    }
 }

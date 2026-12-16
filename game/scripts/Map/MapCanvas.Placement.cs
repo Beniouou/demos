@@ -80,7 +80,7 @@ public partial class MapCanvas
 
         var worldPos = positions[hovered];
         ProductionLayer.DrawName(this, font, _camera.ToScreen(new Vector2((float)worldPos.X, (float)worldPos.Y)),
-            ProductionLayer.IconRadius(_camera.Zoom), info.Name, info.Building);
+            ProductionLayer.IconRadius(_camera.Zoom), info);
     }
 
     /// <summary>Les zones qui conviennent surlignées, la portée de la commune, et le curseur vert ou rouge sous la souris.</summary>

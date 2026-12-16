@@ -8,7 +8,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Les messages des événements de la simulation pour la barre du bas : chantier terminé, entreprises nationalisées par
+/// Les messages des événements de la simulation pour le journal et les notifications : chantier terminé, entreprises nationalisées par
 /// la loi, nouvelle saison, bilan de l'année ; et la charte de fondation d'une commune.
 /// </summary>
 public static class EventText

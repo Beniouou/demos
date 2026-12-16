@@ -4,20 +4,27 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Écran de jeu du joueur : barre du haut, menus à gauche, place de la carte au centre, et en bas le dernier message
-/// et les constructions de démonstration. N'affiche que l'état de la partie ; les décisions passent par le bureau du joueur, les constructions de démonstration remontent à <see cref="Main"/>.
+/// Écran de jeu du joueur : barre du haut (avec le bouton du journal), menus à gauche, carte au centre, et par-dessus la
+/// carte, en bas à droite, les notifications. N'affiche que l'état de la partie ; les décisions passent par le bureau du
+/// joueur. La barre du bas (dernier message, bouton « Camp de base ») est retirée le 16 décembre 2026 : les événements vont
+/// au journal et aux notifications, le résultat d'une action en notification.
 /// </summary>
 public partial class Hud : Control
 {
-    public event System.Action? FoundCommunePressed;
-
     public TopBar TopBar { get; private set; } = null!;
     public MainMenu Menu { get; private set; } = null!;
     public Demos.Game.Map.MapCanvas Map { get; private set; } = null!;
-    private Label _message = null!;
+    private GameView _view = null!;
+    private Button _journalButton = null!;
+    private JournalPopup _journalPopup = null!;
+    private NotificationStack _notifications = null!;
+
+    /// <summary>Le journal des événements de la partie (décidé le 16 décembre 2026).</summary>
+    public EventJournal Journal { get; } = new();
 
     public void Init(GameView view, PlayerDesk desk, string[] speedLabels, string? mapName = null)
     {
+        _view = view;
         Theme = UiTheme.Create();
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
@@ -31,6 +38,16 @@ public partial class Hud : Control
         TopBar = new TopBar();
         TopBar.Init(speedLabels);
         layout.AddChild(TopBar);
+
+        // Le journal, dans la barre du haut après la date (décidé le 16 décembre 2026).
+        _journalButton = new Button
+        {
+            Text = "Journal",
+            TooltipText = "Les événements de la partie, datés ; « Voir » mène à leur sujet",
+            FocusMode = FocusModeEnum.None,
+        };
+        _journalButton.Pressed += () => _journalPopup.Open(_journalButton);
+        TopBar.AddJournalButton(_journalButton);
 
         var middle = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         middle.AddThemeConstantOverride("separation", 0);
@@ -49,41 +66,41 @@ public partial class Hud : Control
         middle.AddChild(Menu);
         middle.AddChild(Map);
 
-        layout.AddChild(BuildBottomBar());
+        // Les notifications, par-dessus la carte, en bas à droite.
+        _notifications = new NotificationStack();
+        AddChild(_notifications);
+        _notifications.PlaceBottomRight(12);
+
+        _journalPopup = new JournalPopup();
+        _journalPopup.Init(Journal);
+        AddChild(_journalPopup);
+        Journal.Changed += UpdateJournalButton;
     }
 
-    /// <summary>Le dernier message ; coupé s'il est trop long pour la barre, il se lit en entier au survol.</summary>
+    /// <summary>
+    /// Les événements de la partie d'une image : chacun dans le journal, et les importants aussi en notification (décidé le
+    /// 16 décembre 2026).
+    /// </summary>
+    public void Report(System.Collections.Generic.IReadOnlyList<JournalEntry> entries)
+    {
+        foreach (var entry in entries)
+        {
+            Journal.Add(entry);
+            if (entry.Weight == EventWeight.Important)
+                _notifications.Show(entry);
+        }
+    }
+
+    private void UpdateJournalButton() =>
+        _journalButton.Text = Journal.Unread > 0 ? $"Journal ({Journal.Unread})" : "Journal";
+
+    /// <summary>
+    /// Le résultat d'une action du joueur menu fermé (pose sur la carte, fondation, placement annulé…) : une notification au
+    /// style neutre, qui ne va pas au journal (ce n'est pas un événement de la partie).
+    /// </summary>
     public void ShowMessage(string message)
     {
-        _message.Text = message;
-        _message.TooltipText = message;
-    }
-
-    private Control BuildBottomBar()
-    {
-        var bar = new PanelContainer();
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
-        bar.AddChild(row);
-
-        _message = new Label
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            // Pour la bulle du message entier au survol (un Label ignore la souris par défaut).
-            MouseFilter = MouseFilterEnum.Pass,
-        };
-        row.AddChild(_message);
-
-        row.AddChild(UiTheme.Caption("Démonstration :"));
-        row.AddChild(ActionButton("Camp de base", "Touche C : fonde une nouvelle commune", () => FoundCommunePressed?.Invoke()));
-        return bar;
-    }
-
-    private static Button ActionButton(string text, string tooltip, System.Action pressed)
-    {
-        var button = new Button { Text = text, TooltipText = tooltip, FocusMode = FocusModeEnum.None };
-        button.Pressed += pressed;
-        return button;
+        if (!string.IsNullOrWhiteSpace(message))
+            _notifications.Show(new JournalEntry(_view.Today, message, EventWeight.Action));
     }
 }

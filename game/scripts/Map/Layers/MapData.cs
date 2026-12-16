@@ -305,13 +305,15 @@ public sealed class MapData
             Visit(root, null);
         foreach (var site in view.ConstructionSites())
             buildings[site.BuildingId] = new(site.Name, site.CommuneId, ExtractionSites.ZonesFor(site.TypeId, null).FirstOrDefault(), true,
-                site.TypeId, false);
+                site.TypeId, false, site.Progress, site.DaysLeft);
         return buildings;
     }
 }
 
 /// <summary>
 /// Un bâtiment d'extraction sur la carte : son nom, sa commune, la sorte de zone où il est posé (sa couleur), s'il est en
-/// chantier, son type (son logo) et s'il déménage (29 novembre 2026).
+/// chantier, son type (son logo) et s'il déménage (29 novembre 2026) ; en chantier, la part des travaux faite et les jours
+/// qu'il reste (16 décembre 2026).
 /// </summary>
-public sealed record ExtractionBuildingInfo(string Name, string? CommuneId, string? Kind, bool Building, string? TypeId, bool Moving);
+public sealed record ExtractionBuildingInfo(string Name, string? CommuneId, string? Kind, bool Building, string? TypeId, bool Moving,
+    double Progress = 0, int DaysLeft = 0);

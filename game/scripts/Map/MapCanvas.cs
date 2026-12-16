@@ -405,6 +405,9 @@ public partial class MapCanvas : Control
 
         // Mode placement d'un bâtiment d'extraction (MapCanvas.Placement.cs)
         DrawPlacement(font);
+
+        // La fin d'un chantier : le bâtiment pulse (MapCanvas.Pulse.cs)
+        DrawPulses();
     }
 
     private void DrawHoverCartouche(Font font)

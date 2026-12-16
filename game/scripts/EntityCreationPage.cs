@@ -96,7 +96,7 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
     // Godot recrée les nœuds C# par ce constructeur sans paramètre (rechargement des scripts).
     public EntityCreationPage() { }
 
-    /// <summary>Montre le formulaire de la commune (touche C, bouton « Camp de base »).</summary>
+    /// <summary>Montre le formulaire de la commune (touche C).</summary>
     public void ShowCommune()
     {
         _communeChoice.ButtonPressed = true;

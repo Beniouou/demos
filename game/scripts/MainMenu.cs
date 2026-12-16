@@ -58,7 +58,7 @@ public partial class MainMenu : HBoxContainer
     /// <summary>La commune du menu Communes, gardée d'un onglet à l'autre et quand le menu se ferme.</summary>
     public CommuneFocus Focus { get; } = new();
 
-    /// <summary>Un message pour la barre du bas (le résultat d'une action finie menu fermé, comme un placement sur la carte).</summary>
+    /// <summary>Un message en notification (le résultat d'une action finie menu fermé, comme un placement sur la carte).</summary>
     public event System.Action<string>? Message;
 
     /// <summary>
@@ -67,7 +67,7 @@ public partial class MainMenu : HBoxContainer
     /// </summary>
     public event System.Action<string, string, Demos.Domain.Politics.Orientation>? CommuneSiteRequested;
 
-    /// <summary>Ouvre Structure → Création d'entité politique sur le formulaire de la commune (touche C, bouton Camp de base).</summary>
+    /// <summary>Ouvre Structure → Création d'entité politique sur le formulaire de la commune (touche C).</summary>
     public void ShowCommuneCreation()
     {
         var structure = System.Array.FindIndex(_menus, m => m.Title == "Structure");

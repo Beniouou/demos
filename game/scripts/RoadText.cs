@@ -8,7 +8,7 @@ namespace Demos.Game;
 
 /// <summary>
 /// Les mots des routes : le nom d'un niveau, une liaison, et les messages du bilan (sentier ouvert, route,
-/// entretien payé ou impayé), pour la barre du bas et la page Communes → Transport.
+/// entretien payé ou impayé), pour le journal et la page Communes → Transport.
 /// </summary>
 public static class RoadText
 {
@@ -54,7 +54,7 @@ public static class RoadText
         return lines;
     }
 
-    /// <summary>Le message de la barre du bas : tous les changements du bilan, sur une ligne.</summary>
+    /// <summary>Le message du journal : tous les changements du bilan, sur une ligne.</summary>
     public static string Message(GameView view, IReadOnlyList<RoadChange> changes) =>
         "Routes : " + string.Join(" ", Lines(view, changes));
 
