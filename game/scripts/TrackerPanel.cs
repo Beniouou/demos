@@ -6,10 +6,10 @@ namespace Demos.Game;
 
 /// <summary>
 /// La liste du suivi, à droite de la carte (décidé le 16 décembre 2026, Socle, « Lecture de la nation ») : chantiers, lois
-/// votées en attente du 1er du mois, budget voté, lignes bloquées, échéances. Repliable par son onglet (<see cref="Tab"/>),
-/// que le Hud pose sur le bord droit de la carte : repliée, la liste disparaît et la carte va jusqu'au bord, il ne reste que
-/// l'onglet (16 décembre 2026). Liste et onglet se cachent quand un menu est ouvert (la place manque en 1600 px). Un clic
-/// sur une ligne mène à son sujet.
+/// votées en attente du 1er du mois, budget voté, lignes bloquées, échéances. Un seul bouton « Suivi » (<see cref="Tab"/>,
+/// 16 décembre 2026) : dépliée, il est l'en-tête de la liste ; repliée, la liste disparaît, la carte va jusqu'au bord et le
+/// bouton passe en haut à droite de la carte, sous les logos d'alerte (le coin que le Hud donne par <see cref="Attach"/>).
+/// Liste et bouton se cachent quand un menu est ouvert (la place manque en 1600 px). Un clic sur une ligne mène à son sujet.
 /// </summary>
 public partial class TrackerPanel : PanelContainer
 {
@@ -18,13 +18,15 @@ public partial class TrackerPanel : PanelContainer
 
     public event System.Action<StatusLink>? Opened;
 
-    /// <summary>L'onglet qui déplie et replie la liste, posé par le Hud sur le bord droit de la carte.</summary>
+    /// <summary>Le bouton qui déplie et replie la liste : en-tête de la liste dépliée, ou dans le coin de la carte repliée.</summary>
     public Button Tab { get; }
 
     /// <summary>Vrai quand la liste est dépliée (choix du joueur ; un menu ouvert la cache sans le changer).</summary>
     public bool Expanded { get; private set; } = true;
 
-    private VBoxContainer _list = null!;
+    private readonly HBoxContainer _header;
+    private readonly VBoxContainer _list;
+    private Container? _corner;
     private List<string> _shown = [];
 
     public TrackerPanel()
@@ -37,27 +39,43 @@ public partial class TrackerPanel : PanelContainer
         };
         Tab.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
         Tab.Pressed += Toggle;
-    }
 
-    public override void _Ready()
-    {
         CustomMinimumSize = new Vector2(Width, 0);
         SizeFlagsVertical = SizeFlags.ExpandFill;
         AddThemeStyleboxOverride("panel", UiTheme.StatusPanel());
-        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        AddChild(scroll);
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 6);
+        AddChild(column);
+        _header = new HBoxContainer();
+        column.AddChild(_header);
+        _header.AddChild(Tab);
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+        };
+        column.AddChild(scroll);
         _list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _list.AddThemeConstantOverride("separation", 2);
         scroll.AddChild(_list);
     }
 
+    /// <summary>Le coin de la carte où le bouton va quand la liste est repliée.</summary>
+    public void Attach(Container corner) => _corner = corner;
+
     private void Toggle()
     {
         Expanded = !Expanded;
         Tab.Text = Expanded ? StatusText.TrackerHide : StatusText.TrackerShow;
+        Container? home = Expanded ? _header : _corner;
+        if (home is null || Tab.GetParent() == home)
+            return;
+        Tab.GetParent()?.RemoveChild(Tab);
+        home.AddChild(Tab);
+        Tab.SizeFlagsHorizontal = Expanded ? SizeFlags.ShrinkBegin : SizeFlags.ShrinkEnd;
     }
 
-    /// <summary>Montre ou cache la liste et son onglet : la liste seulement si elle est dépliée et qu'aucun menu n'est ouvert.</summary>
+    /// <summary>Montre ou cache la liste et son bouton : la liste seulement si elle est dépliée et qu'aucun menu n'est ouvert.</summary>
     public void Place(bool menuOpen)
     {
         Visible = Expanded && !menuOpen;
@@ -73,13 +91,16 @@ public partial class TrackerPanel : PanelContainer
         _shown = shown;
 
         foreach (var child in _list.GetChildren())
+        {
+            _list.RemoveChild(child);
             child.QueueFree();
-        _list.AddChild(UiTheme.Title(StatusText.TrackerTitle));
+        }
         if (items.Count == 0)
             _list.AddChild(UiTheme.Caption(StatusText.TrackerEmpty));
         foreach (var section in items.GroupBy(i => i.Section).OrderBy(g => g.Key))
         {
-            _list.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+            if (_list.GetChildCount() > 0)
+                _list.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
             _list.AddChild(UiTheme.Section(StatusText.Section(section.Key)));
             foreach (var item in section)
                 _list.AddChild(Line(item));

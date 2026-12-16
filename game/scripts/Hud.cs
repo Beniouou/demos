@@ -82,7 +82,7 @@ public partial class Hud : Control
         Map.AddChild(_modeBar);
         _modeBar.Position = new Vector2(8, 8);
         // Les alertes en logos, en haut à droite de la carte (16 décembre 2026, remplacent la bande sous la barre du haut).
-        // Dessous, l'onglet de la liste du suivi : repliée, il ne reste que lui et la carte va jusqu'au bord.
+        // Dessous, le bouton « Suivi » quand la liste est repliée (dépliée, il est l'en-tête de la liste).
         var corner = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         corner.AddThemeConstantOverride("separation", 6);
         Map.AddChild(corner);
@@ -93,8 +93,7 @@ public partial class Hud : Control
         _alerts = new AlertBadges { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
         _alerts.Opened += Open;
         corner.AddChild(_alerts);
-        _tracker.Tab.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
-        corner.AddChild(_tracker.Tab);
+        _tracker.Attach(corner);
 
         // Les notifications, par-dessus la carte, en bas à droite.
         _notifications = new NotificationStack();

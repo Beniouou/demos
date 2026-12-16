@@ -465,8 +465,8 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   carte en haut à droite, remplace le 16 décembre 2026 la bande de textes `AlertStrip` : un logo par sorte `AlertKind` sur
   une pastille `UiTheme.AlertBadge`, nombre de cas, bulle `StatusText.KindSummary` au survol, au clic une `PopupPanel`
   avec chaque cas et « Voir », pulsation quand un cas apparaît, rien quand tout va bien ; logos : pain, trésor,
-  logistique, insigne du pôle le plus endetté, « § » provisoire pour la jauge faute d'icône de La Promesse), `TrackerPanel` (à droite de la carte, repliable par son onglet `Tab`, posé avec les logos
-  d'alerte en haut à droite de la carte : repliée, la liste disparaît et il ne reste que l'onglet ; liste et onglet cachés quand un menu
+  logistique, insigne du pôle le plus endetté, « § » provisoire pour la jauge faute d'icône de La Promesse), `TrackerPanel` (à droite de la carte, un seul bouton « Suivi » `Tab` : dépliée, en-tête de la
+  liste ; repliée, la liste disparaît et le bouton passe sous les logos d'alerte en haut à droite de la carte, `Attach` ; liste et onglet cachés quand un menu
   est ouvert car menu 1 222 px + carte 400 px dépassent déjà 1 600 px) : chantiers (barre de progression, clic : carte
   centrée et pulsation), lois votées (`VotedLawChanges`), budget voté (`Budget().Pending`), lignes bloquées, échéances
   (1er du mois, bilan de l'année, rallonges, prêts, mois avant la rupture du pacte). `Hud.RefreshStatus` (appelé par `Main`

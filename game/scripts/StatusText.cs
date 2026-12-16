@@ -76,7 +76,6 @@ public static class StatusText
 
     // ---- Liste du suivi -----------------------------------------------------------------------------------------------
 
-    public const string TrackerTitle = "Suivi";
     public const string TrackerShow = "◂ Suivi";
     public const string TrackerHide = "Suivi ▸";
     public const string TrackerToggleTooltip = "Déplier ou replier la liste du suivi";

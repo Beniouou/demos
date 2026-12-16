@@ -139,7 +139,7 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   au survol (`TreasuryLedger`/`LedgerTreasury` dans `Demos.Application`, `GameView.TreasuryFlows`, sans effet sur la
   partie) ; alertes en logos en haut à droite de la carte (`AlertBadges` : un logo par sorte avec le nombre de cas,
   bulle au survol, détail et « Voir » au clic ; faim sous 80 %, caisse de commune à zéro, ligne bloquée, pôle en dette,
-  jauge sous le seuil) ; liste du suivi à droite de la carte (`TrackerPanel` ; repliée, il ne reste que son onglet sur le bord de la carte ; cachée quand un menu est ouvert) ;
+  jauge sous le seuil) ; liste du suivi à droite de la carte (`TrackerPanel` ; un seul bouton « Suivi », en-tête de la liste ou, repliée, en haut à droite de la carte ; cachée quand un menu est ouvert) ;
   modes de carte à un clic (`MapModeBar`, `MapModeLayer` : chômage, besoins, légitimité produite, propriétaire) ; calcul
   dans `NationStatus`, textes dans `StatusText`. Pas codé : bulles vers le glossaire, réglage des messages, communes
   épinglées, comparatif des communes, mode trafic (à trancher) ; ensuite un tableau politique façon Democracy (lecture
