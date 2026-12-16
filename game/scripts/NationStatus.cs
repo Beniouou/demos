@@ -1,0 +1,141 @@
+using System.Collections.Generic;
+using System.Linq;
+using Demos.Application;
+using Orientation = Demos.Domain.Politics.Orientation;
+
+namespace Demos.Game;
+
+/// <summary>Où mène un clic sur une alerte ou une ligne du suivi.</summary>
+public enum StatusLinkKind
+{
+    /// <summary>Un onglet du menu Communes, sur la commune <see cref="StatusLink.Id"/>.</summary>
+    CommuneTab,
+    /// <summary>Un onglet d'un menu (<see cref="StatusLink.Menu"/>, <see cref="StatusLink.Tab"/>).</summary>
+    MenuTab,
+    /// <summary>Communes → Unités de production sur un bâtiment.</summary>
+    Building,
+    /// <summary>Un chantier : la carte se centre sur lui et le fait pulser.</summary>
+    Site,
+}
+
+public sealed record StatusLink(StatusLinkKind Kind, string? Id = null, string? Menu = null, string? Tab = null);
+
+/// <summary>Une alerte : un problème en cours, qui reste tant qu'il dure (sa clé le suit d'un relevé à l'autre).</summary>
+public sealed record NationAlert(string Key, string Text, string Tooltip, StatusLink Link);
+
+/// <summary>Les sections de la liste du suivi, dans leur ordre.</summary>
+public enum TrackedSection { Construction, Laws, Budget, BlockedLines, Deadlines }
+
+/// <summary>Une ligne de la liste du suivi.</summary>
+public sealed record TrackedItem(TrackedSection Section, string Text, string Tooltip, StatusLink? Link, double? Progress = null);
+
+/// <summary>
+/// L'état de la nation (décidé le 16 décembre 2026, Socle, « Lecture de la nation ») : les alertes de la bande sous la
+/// barre du haut et les lignes de la liste du suivi, lues dans la vue. Elles disent ce qui se passe, jamais quoi faire.
+/// Aucune règle du jeu ici : les seuils sont des seuils d'affichage.
+/// </summary>
+public static class NationStatus
+{
+    /// <summary>Le besoin « Se nourrir » (identifiant de <c>besoins.json</c>).</summary>
+    public const string FoodNeed = "Food";
+
+    /// <summary>Sous cette part couverte du besoin « Se nourrir », une commune a faim (proposition, 16 décembre 2026).</summary>
+    public const double HungerThreshold = 0.8;
+
+    /// <summary>
+    /// Les alertes retenues le 16 décembre 2026 : faim dans une commune, caisse de commune à zéro, ligne bloquée, pôle en
+    /// dette, jauge de La Promesse sous le seuil.
+    /// </summary>
+    public static IReadOnlyList<NationAlert> Alerts(GameView view)
+    {
+        var alerts = new List<NationAlert>();
+        var communes = view.Communes();
+
+        foreach (var commune in communes)
+        {
+            var stats = PopulationStats.Of([commune]);
+            if (stats.Members > 0 && stats.NeedCells.TryGetValue((FoodNeed, null), out var food) && food.Coverage < HungerThreshold)
+                alerts.Add(new NationAlert($"faim:{commune.Id}", StatusText.Hunger(commune.Name, food.Coverage),
+                    StatusText.HungerTooltip(commune.Name, food, HungerThreshold),
+                    new StatusLink(StatusLinkKind.CommuneTab, commune.Id, Tab: "Habitants")));
+        }
+
+        foreach (var commune in view.CommuneNames())
+        {
+            var fund = view.CommuneFundOf(commune.Id);
+            if (fund <= 0)
+                alerts.Add(new NationAlert($"caisse:{commune.Id}", StatusText.EmptyFund(commune.Name, fund), StatusText.EmptyFundTooltip,
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
+        }
+
+        foreach (var line in view.SupplyLines().Where(l => l.MissingLogistics))
+            alerts.Add(new NationAlert($"ligne:{line.Id}", StatusText.BlockedLine(line), StatusText.BlockedLineTooltip(line),
+                new StatusLink(StatusLinkKind.Building, line.ClientId)));
+
+        foreach (var pole in Orientation.All)
+        {
+            var stock = view.LegitimacyOf(pole);
+            if (stock < 0)
+                alerts.Add(new NationAlert($"dette:{pole.Code}", StatusText.PoleInDebt(pole, stock), StatusText.PoleInDebtTooltip,
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Population", Tab: "Légitimité")));
+        }
+
+        if (view.Promise() is { Torn: false } promise && promise.Gauge < promise.RuptureThreshold)
+            alerts.Add(new NationAlert("jauge", StatusText.GaugeBelow(promise.Gauge, promise.RuptureThreshold),
+                StatusText.GaugeBelowTooltip(promise.MonthsBelowThreshold, promise.RuptureMonths),
+                new StatusLink(StatusLinkKind.MenuTab, Menu: "La Promesse", Tab: "Le texte signé")));
+
+        return alerts;
+    }
+
+    /// <summary>
+    /// La liste du suivi : chantiers, lois votées en attente du 1er du mois, budget voté, lignes bloquées, échéances.
+    /// </summary>
+    public static IReadOnlyList<TrackedItem> Tracked(GameView view)
+    {
+        var items = new List<TrackedItem>();
+        var communeNames = view.CommuneNames().ToDictionary(c => c.Id, c => c.Name);
+        var nextMonth = new System.DateOnly(view.Today.Year, view.Today.Month, 1).AddMonths(1);
+
+        foreach (var site in view.ConstructionSites().OrderBy(s => s.DaysLeft))
+        {
+            var commune = site.CommuneId is { } id ? communeNames.GetValueOrDefault(id) : null;
+            items.Add(new TrackedItem(TrackedSection.Construction, StatusText.Site(site), StatusText.SiteTooltip(site, commune),
+                new StatusLink(StatusLinkKind.Site, site.BuildingId), site.Progress));
+        }
+
+        foreach (var law in view.VotedLawChanges())
+            items.Add(new TrackedItem(TrackedSection.Laws, StatusText.VotedLaw(law), StatusText.EntersInForce(nextMonth),
+                new StatusLink(StatusLinkKind.MenuTab, Menu: "Lois", Tab: "Éditeur de lois")));
+
+        var budget = view.Budget();
+        if (budget.Pending is not null)
+            items.Add(new TrackedItem(TrackedSection.Budget, StatusText.PendingBudget, StatusText.EntersInForce(nextMonth),
+                new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
+
+        foreach (var line in view.SupplyLines().Where(l => l.MissingLogistics))
+            items.Add(new TrackedItem(TrackedSection.BlockedLines, StatusText.BlockedLineShort(line), StatusText.BlockedLineTooltip(line),
+                new StatusLink(StatusLinkKind.Building, line.ClientId)));
+
+        // Les échéances : ce que le calendrier apporte (1er du mois, bilan de l'année), les aides qui finissent, la jauge.
+        if (view.VotedLawChanges().Count > 0 || budget.Pending is not null)
+            items.Add(new TrackedItem(TrackedSection.Deadlines, StatusText.MonthStart(nextMonth, view.Today), StatusText.MonthStartTooltip, null));
+        var newYear = new System.DateOnly(view.Today.Year + 1, 1, 1);
+        items.Add(new TrackedItem(TrackedSection.Deadlines, StatusText.YearReview(newYear, view.Today), StatusText.YearReviewTooltip, null));
+        foreach (var commune in budget.Communes)
+        {
+            if (commune.Supplement is { } supplement)
+                items.Add(new TrackedItem(TrackedSection.Deadlines, StatusText.SupplementEnds(commune.Name, supplement.MonthsLeft), StatusText.SupplementTooltip,
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
+            if (commune.Loan is { } loan)
+                items.Add(new TrackedItem(TrackedSection.Deadlines, StatusText.LoanOwed(commune.Name, loan.Owed), StatusText.LoanTooltip(loan),
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
+        }
+        if (view.Promise() is { Torn: false, MonthsBelowThreshold: > 0 } promise)
+            items.Add(new TrackedItem(TrackedSection.Deadlines, StatusText.PactCountdown(promise.RuptureMonths - promise.MonthsBelowThreshold),
+                StatusText.GaugeBelowTooltip(promise.MonthsBelowThreshold, promise.RuptureMonths),
+                new StatusLink(StatusLinkKind.MenuTab, Menu: "La Promesse", Tab: "Le texte signé")));
+
+        return items;
+    }
+}

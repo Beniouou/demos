@@ -197,6 +197,10 @@ public partial class Main : Node
         // « --transport » : Communes → Transport de la première commune, avec ses sentiers (essais, captures).
         if (System.Array.IndexOf(args, "--transport") >= 0 && _view.Roads().FirstOrDefault() is { } road)
             _hud.Menu.ShowRoad(road.A, road.B);
+        // « --mode <nom> » : ce mode de carte dès le départ (essais, captures).
+        var mode = System.Array.IndexOf(args, "--mode");
+        if (mode >= 0 && mode + 1 < args.Length)
+            _hud.SelectMapMode(args[mode + 1]);
         TryActsTestArgs(args);
     }
 
@@ -287,6 +291,8 @@ public partial class Main : Node
         _hud.TopBar.Refresh(_view, _paused, _speedIndex);
         _hud.Menu.Refresh();
         _hud.Map.Refresh(_view);
+        // L'état de la nation : bande d'alertes, liste du suivi, mode de carte (16 décembre 2026).
+        _hud.RefreshStatus();
     }
 
     /// <summary>Une journée jouée : la simulation avance, puis les relevés et le retour au joueur.</summary>
@@ -299,6 +305,8 @@ public partial class Main : Node
         _hud.Menu.History.Record(_view);
         // Le stock de légitimité (Population → Légitimité) : chaque jour, tassé à un par mois au-delà de 30 jours.
         _hud.Menu.LegitimacyHistory.Record(_view);
+        // Les chiffres de la barre du haut, pour leurs tendances sur 30 jours (16 décembre 2026).
+        _hud.TopBar.Trends.Record(_view);
         ShowRoadChanges();
         // La fin du mois et de l'année (Main.Review.cs) : le bilan de l'année met le jeu en pause.
         ReviewPeriods();

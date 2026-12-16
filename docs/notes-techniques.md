@@ -444,6 +444,34 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   factorisée dans `Main.PlayDay` (aussi pour `--jours <n>`, qui déclenche donc notifications et bilan : `--jours 366`
   montre le bilan de l'an 1900). Carte : `ConstructionSiteView.WorkDays`/`Progress`, arc doré et « (chantier, 12 j) » dans
   `ProductionLayer` (bâtiments posés seulement) ; `MapCanvas.Pulse.cs` (`Pulse`, `CenterOnStructure`).
+- Lecture de la nation, étape 1 (codé le 16 décembre 2026, Socle « Lecture de la nation » ; alertes et modes décidés le
+  même jour). **Tendances** : `TrendHistory` (`TopBar.Trends`, relevé par `Main.PlayDay` et au début de la partie, gardé
+  30 jours) donne l'écart de chaque chiffre avec le plus ancien relevé ; `TopBar` met une flèche (`UiTheme.TrendArrow`,
+  `ShowTrend` : ▲ vert, ▼ rouge, – stable sous 1 % et une demi-unité, `TrendText.DirectionOf`) après le trésor, la caisse,
+  les habitants (nouveaux, icône du menu Population) et chaque pôle, et l'écart dans la bulle (`TrendText`), recalculés une
+  fois par jour, au changement de commune ou à un mouvement du trésor en pause. Le mot « Trésor » ne s'écrit que sans
+  icône ; la barre demande 1 527 px. **Détail du trésor** : `World.Treasury` est un `LedgerTreasury` (Demos.Application,
+  `TreasuryLedger.cs`) qui note chaque mouvement sous un motif (`TreasuryFlow`) dans `TreasuryLedger` (30 jours, rien avant
+  la première journée) ; `Simulation` ouvre le motif par `Counting` (`using`) : bâtiments de l'État pour toute la journée
+  de travail (salaires, matières, lignes, énergie, outils, charrettes, loyers, école), impôts, allocation chômage, puis
+  « Autres » ; ventes de l'État, TVA et vente de bâtiment par `Under(flow)` ; chaque enveloppe du budget
+  (`World.EnvelopeOf`) passe par `Treasury.Under(TreasuryLedger.FlowOf(item))`. Lecture : `GameView.TreasuryFlows()`
+  (`TreasuryFlowsView`). Sans effet sur la partie (référence 3 ans inchangée : 118 891) ; test
+  `TreasuryLedgerTests` (entrées − sorties = écart du trésor). **État de la nation** : `NationStatus` (lecture seule)
+  donne les alertes (`NationAlert`, clé stable, `StatusLink`) et les lignes du suivi (`TrackedItem`, `TrackedSection`) ;
+  textes dans `StatusText`. Alertes : faim (`NeedCells[("Food", null)].Coverage` sous `HungerThreshold` 0,8, proposition)
+  → Communes → Habitants ; caisse de commune ≤ 0 → Économie → Budget ; ligne `MissingLogistics` → Unités de production du
+  client ; pôle sous 0 → Population → Légitimité ; jauge sous `RuptureThreshold` → La Promesse. `AlertStrip` (sous la
+  barre du haut, toujours visible, « Aucune alerte »), `TrackerPanel` (à droite de la carte, repliable, cachée quand un menu
+  est ouvert car menu 1 222 px + carte 400 px dépassent déjà 1 600 px) : chantiers (barre de progression, clic : carte
+  centrée et pulsation), lois votées (`VotedLawChanges`), budget voté (`Budget().Pending`), lignes bloquées, échéances
+  (1er du mois, bilan de l'année, rallonges, prêts, mois avant la rupture du pacte). `Hud.RefreshStatus` (appelé par `Main`
+  à chaque image) relève au plus deux fois par seconde ; `Hud.Open(StatusLink)` ; `MainMenu.OpenTab(menu, titre)` et
+  `ShowCommuneTab`. **Modes de carte** : `MapMode`, `MapModes` (noms, bulles, teintes, légendes), `MapModeBar` (en haut à
+  gauche de la carte, un seul mode, légende), `MapCanvas.Modes.cs` (`SetMode`, `RefreshMode` : chiffres refaits une fois
+  par jour), calque `MapModeLayer` (sous les communes ; ressort coloré `UiTheme.ModeColor` et chiffre écrit ; propriétaire :
+  cercle autour des bâtiments posés, anneau des parts par commune, `UiTheme.OwnerColor` avec la couleur de la commune
+  `CommuneOwned`). Essai : `-- --mode Chômage`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

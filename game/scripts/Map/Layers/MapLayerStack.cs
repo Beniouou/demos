@@ -48,6 +48,8 @@ public sealed class MapLayerStack
             new TransportLayer(),
             new PoliticsLayer(),
             new DepositsLayer(),
+            // Le mode de carte à un clic (16 décembre 2026), sous les communes pour que leurs blasons restent dessus.
+            new MapModeLayer(),
             new CommunesLayer(),
             new ProductionLayer(),
             new AtmosphereLayer(),

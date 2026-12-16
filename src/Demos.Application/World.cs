@@ -265,7 +265,7 @@ public sealed class World
     public PromiseDefinition? Promise => PromiseState is { Torn: false } state ? state.Promise : null;
 
     /// <summary>Ressources financières du joueur.</summary>
-    public Treasury Treasury { get; } = new();
+    public LedgerTreasury Treasury { get; } = new();
 
     /// <summary>
     /// Le budget de l'État (décidé le 25 novembre 2026) : l'enveloppe de chaque poste. Il part du budget de départ des
@@ -276,7 +276,7 @@ public sealed class World
     private StateBudget? _budget;
 
     /// <summary>L'enveloppe d'un poste du budget, vue comme une caisse : ce qui reste au poste et au trésor.</summary>
-    public BudgetEnvelope EnvelopeOf(BudgetItem item) => new(Treasury, Budget, item);
+    public BudgetEnvelope EnvelopeOf(BudgetItem item) => new(Treasury.Under(TreasuryLedger.FlowOf(item)), Budget, item);
 
     /// <summary>L'aide de l'État aux communes pauvres : rallonges de dotation et prêts (décidé le 8 décembre 2026).</summary>
     public CommuneAid CommuneAid { get; } = new();

@@ -45,6 +45,8 @@ public sealed partial class Simulation(World world, GameClock clock)
     public void AdvanceDay()
     {
         var change = Clock.AdvanceDay();
+        // Le relevé des mouvements du trésor (détail au survol de la barre du haut), sans effet sur la partie.
+        World.Treasury.Ledger.BeginDay(Clock.Today);
 
         // Au changement de mois, les lois votées entrent en vigueur, puis les entreprises licencient ou réembauchent,
         // avant la journée de travail.
@@ -499,7 +501,7 @@ public sealed partial class Simulation(World world, GameClock clock)
             return SaleOutcome.NotEnoughLegitimacy;
 
         buyer.Wealth -= price;
-        World.Treasury.Deposit(price);
+        World.Treasury.Under(TreasuryFlow.BuildingSales).Deposit(price);
         World.UpdateStructure(building with { Ownership = Privatization.OwnershipFor(buyer), OwnerClassId = buyer.Id });
         World.Wages.Forget(building.Id);
         NotePromiseAct(EngagementAct.Sale, $"vente de {World.DisplayNameOf(building)}",
@@ -1005,6 +1007,8 @@ public sealed partial class Simulation(World world, GameClock clock)
     // Les décisions du joueur et les événements restent à écrire.
     private void RunDailyCalculations()
     {
+        // Le relevé du trésor : jusqu'aux ventes, l'argent du trésor va et vient par les bâtiments de l'État.
+        using var stateBuildings = World.Treasury.Counting(TreasuryFlow.StateBuildings);
         var communeIds = World.Communes.Select(c => c.Id).ToList();
         // Charge et efficacité de chaque entité politique, d'après les habitants et les bâtiments du matin.
         World.UpdateExtension();
@@ -1131,11 +1135,14 @@ public sealed partial class Simulation(World world, GameClock clock)
 
         PaySellers();
         Companies.PayDividends(World.Structures, World.ClassesById, World.CompanyFundOf, World.PriceOf, b => fundsAtDayStart.GetValueOrDefault(b.Id));
-        Taxation.CollectDaily(World.Classes, World.StateTaxRate, World.CommuneTaxRateOf, World.Treasury, World.CommuneFundOf, laws.TaxFactorOf,
-            World.StateCollectionIn, World.CommuneCollectionIn);
+        using (World.Treasury.Counting(TreasuryFlow.Taxes))
+            Taxation.CollectDaily(World.Classes, World.StateTaxRate, World.CommuneTaxRateOf, World.Treasury, World.CommuneFundOf, laws.TaxFactorOf,
+                World.StateCollectionIn, World.CommuneCollectionIn);
         // L'allocation chômage (décidé le 29 novembre 2026) : une commune paie sur sa caisse, l'État et une préfecture sur le trésor.
-        UnemploymentBenefit.PayDaily(World.Classes, laws.UnemploymentBenefitOf,
-            payerId => World.Structures.TryGetValue(payerId, out var payer) && payer.IsCommune ? World.CommuneFundOf(payerId) : World.Treasury);
+        using (World.Treasury.Counting(TreasuryFlow.Unemployment))
+            UnemploymentBenefit.PayDaily(World.Classes, laws.UnemploymentBenefitOf,
+                payerId => World.Structures.TryGetValue(payerId, out var payer) && payer.IsCommune ? World.CommuneFundOf(payerId) : World.Treasury);
+        using var other = World.Treasury.Counting(TreasuryFlow.Other);
         World.Legitimacy.Ledger.BeginDay(Clock.Today);
         LawEffects.ApplyDaily(World.Classes, laws, World.Legitimacy);
         Storage.ApplyDaily(communeIds, World.Structures, World.Products, World.MarketOf);
@@ -1173,7 +1180,7 @@ public sealed partial class Simulation(World world, GameClock clock)
                 if (Market.CommuneOfCommuneSeller(sellerId) is { } communeId)
                     World.CommuneFundOf(communeId).Deposit(amount);
                 else if (Market.CommuneOfStateSeller(sellerId) is not null)
-                    World.Treasury.Deposit(amount);
+                    World.Treasury.Under(TreasuryFlow.StateSales).Deposit(amount);
                 // Une entreprise touche ses ventes dans sa caisse ; si elle est devenue publique entre-temps, elles
                 // vont à la caisse de sa commune.
                 else if (Market.BuildingOfCompanySeller(sellerId) is { } buildingId && World.Structures.TryGetValue(buildingId, out var building))
@@ -1186,7 +1193,7 @@ public sealed partial class Simulation(World world, GameClock clock)
                         var valueAdded = amount * Taxation.ValueAddedShare(building, World.PriceOf) * building.Rules.CompanyTaxFactor;
                         var toState = valueAdded * Balance.Current.VatStateRate;
                         var toCommune = commune is null ? 0 : valueAdded * Balance.Current.VatCommuneRate;
-                        World.Treasury.Deposit(toState);
+                        World.Treasury.Under(TreasuryFlow.Vat).Deposit(toState);
                         if (commune is not null)
                             World.CommuneFundOf(commune).Deposit(toCommune);
                         World.CompanyFundOf(building).Deposit(amount - toState - toCommune);

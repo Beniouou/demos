@@ -18,6 +18,12 @@ public partial class Hud : Control
     private Button _journalButton = null!;
     private JournalPopup _journalPopup = null!;
     private NotificationStack _notifications = null!;
+    private AlertStrip _alerts = null!;
+    private TrackerPanel _tracker = null!;
+    private Demos.Game.Map.MapModeBar _modeBar = null!;
+    /// <summary>Le moment (en ms) du dernier relevé de l'état de la nation : au plus deux par seconde.</summary>
+    private ulong _statusAt;
+    private System.DateOnly _statusDay;
 
     /// <summary>Le journal des événements de la partie (décidé le 16 décembre 2026).</summary>
     public EventJournal Journal { get; } = new();
@@ -49,6 +55,11 @@ public partial class Hud : Control
         _journalButton.Pressed += () => _journalPopup.Open(_journalButton);
         TopBar.AddJournalButton(_journalButton);
 
+        // La bande d'alertes, sous la barre du haut (décidé le 16 décembre 2026, Socle, « Lecture de la nation »).
+        _alerts = new AlertStrip();
+        _alerts.Opened += Open;
+        layout.AddChild(_alerts);
+
         var middle = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         middle.AddThemeConstantOverride("separation", 0);
         layout.AddChild(middle);
@@ -65,6 +76,16 @@ public partial class Hud : Control
         Menu.Message += ShowMessage;
         middle.AddChild(Menu);
         middle.AddChild(Map);
+
+        // La liste du suivi, repliable, à droite de la carte, et la barre des modes de carte, en haut à gauche de la carte
+        // (16 décembre 2026).
+        _tracker = new TrackerPanel();
+        _tracker.Opened += Open;
+        middle.AddChild(_tracker);
+        _modeBar = new Demos.Game.Map.MapModeBar();
+        _modeBar.Init(Map);
+        Map.AddChild(_modeBar);
+        _modeBar.Position = new Vector2(8, 8);
 
         // Les notifications, par-dessus la carte, en bas à droite.
         _notifications = new NotificationStack();
@@ -88,6 +109,48 @@ public partial class Hud : Control
             Journal.Add(entry);
             if (entry.Weight == EventWeight.Important)
                 _notifications.Show(entry);
+        }
+    }
+
+    /// <summary>
+    /// L'état de la nation, à chaque image : la bande d'alertes, la liste du suivi et le mode de carte, relevés au plus deux
+    /// fois par seconde ou à chaque nouveau jour.
+    /// </summary>
+    public void RefreshStatus()
+    {
+        // Un menu ouvert prend la place : la liste du suivi se cache, pour que l'écran tienne en 1600 px.
+        _tracker.Visible = !Menu.IsOpen;
+        var now = Time.GetTicksMsec();
+        if (_view.Today == _statusDay && now - _statusAt < 500)
+            return;
+        _statusAt = now;
+        _statusDay = _view.Today;
+        _alerts.Show(NationStatus.Alerts(_view));
+        _tracker.Show(NationStatus.Tracked(_view));
+        Map.RefreshMode(_view);
+    }
+
+    /// <summary>Choisit un mode de carte par son nom (essais : « --mode Chômage »).</summary>
+    public void SelectMapMode(string name) => _modeBar.Select(name);
+
+    /// <summary>Ouvre le sujet d'une alerte ou d'une ligne du suivi.</summary>
+    private void Open(StatusLink link)
+    {
+        switch (link.Kind)
+        {
+            case StatusLinkKind.CommuneTab when link.Id is { } communeId:
+                Menu.ShowCommuneTab(communeId, link.Tab ?? "");
+                break;
+            case StatusLinkKind.MenuTab when link.Menu is { } menu:
+                Menu.OpenTab(menu, link.Tab ?? "");
+                break;
+            case StatusLinkKind.Building when link.Id is { } buildingId:
+                Menu.ShowBuilding(buildingId);
+                break;
+            case StatusLinkKind.Site when link.Id is { } siteId:
+                Map.CenterOnStructure(siteId);
+                Map.Pulse(siteId);
+                break;
         }
     }
 

@@ -132,7 +132,17 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   (`NotificationStack`) ; plus de barre du bas ni de bouton « Camp de base » (la touche C reste) ; chantier lancé noté au
   journal, chantier suivi sur la carte (jours restants, arc de progression, bâtiment qui pulse à la fin,
   `MapCanvas.Pulse.cs`) ; notification de fin de mois sans pause ; pause et fenêtre « Bilan de l'an N » au 1er janvier
-  (`YearReviewDialog`, `PeriodSnapshot`, `Main.Review.cs`).
+  (`YearReviewDialog`, `PeriodSnapshot`, `Main.Review.cs`). Lecture de la nation (Socle, ordre décidé le 16 décembre
+  2026 après une analyse de Paradox, Total War, Civilization, Democracy… : https://claude.ai/artifact/GuTwZJwV1zFHbtPdDJETmX),
+  **codé le 16 décembre 2026** : tendance sur 30 jours de chaque chiffre de la barre du haut (flèche, écart au survol,
+  `TrendHistory`, `TrendText` ; habitants ajoutés ; la barre demande 1 527 px) et détail des entrées et sorties du trésor
+  au survol (`TreasuryLedger`/`LedgerTreasury` dans `Demos.Application`, `GameView.TreasuryFlows`, sans effet sur la
+  partie) ; bande d'alertes (`AlertStrip` : faim sous 80 %, caisse de commune à zéro, ligne bloquée, pôle en dette, jauge
+  sous le seuil) ; liste du suivi repliable à droite de la carte (`TrackerPanel`, cachée quand un menu est ouvert) ;
+  modes de carte à un clic (`MapModeBar`, `MapModeLayer` : chômage, besoins, légitimité produite, propriétaire) ; calcul
+  dans `NationStatus`, textes dans `StatusText`. Pas codé : bulles vers le glossaire, réglage des messages, communes
+  épinglées, comparatif des communes, mode trafic (à trancher) ; ensuite un tableau politique façon Democracy (lecture
+  seule) ; plus tard des menus rangés par domaine.
 
 ## Où trouver quoi
 

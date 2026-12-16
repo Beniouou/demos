@@ -20,6 +20,67 @@ public static class UiTheme
     public static readonly Color Muted = new("#9aa1ad");
     public static readonly Color Accent = new("#d9a441");
     public static readonly Color Danger = new("#e5484d");
+    /// <summary>Une tendance qui monte (flèches de la barre du haut) ; une qui baisse prend <see cref="Danger"/>.</summary>
+    public static readonly Color Rising = new("#46a758");
+
+    /// <summary>La flèche courte d'une tendance : petite, pour que la barre du haut tienne en 1600 px.</summary>
+    public static Label TrendArrow()
+    {
+        var label = new Label { MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
+        label.AddThemeFontSizeOverride("font_size", FontSize - 4);
+        return label;
+    }
+
+    /// <summary>Le fond de la bande d'alertes et de la liste du suivi (16 décembre 2026).</summary>
+    public static StyleBoxFlat StatusPanel()
+    {
+        var box = new StyleBoxFlat { BgColor = Surface, BorderColor = Border, ContentMarginLeft = 8, ContentMarginRight = 8,
+            ContentMarginTop = 3, ContentMarginBottom = 3 };
+        box.BorderWidthBottom = 1;
+        return box;
+    }
+
+    /// <summary>Une alerte de la bande : fond sombre teinté de rouge, trait rouge à gauche.</summary>
+    public static StyleBoxFlat AlertChip(bool hover)
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = hover ? new Color("#4a2629") : new Color("#3a2224"),
+            BorderColor = Danger,
+            ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 2, ContentMarginBottom = 2,
+            CornerRadiusTopRight = 3, CornerRadiusBottomRight = 3,
+        };
+        box.BorderWidthLeft = 3;
+        return box;
+    }
+
+    /// <summary>La couleur d'un mode de carte pour une part de 0 à 1 : du pâle au franc, dans la teinte du mode.</summary>
+    public static Color ModeColor(Color hue, double share) =>
+        new Color("#e9e4d6").Lerp(hue, (float)System.Math.Clamp(share, 0, 1));
+
+    // Les teintes des modes de carte : rouge pour le chômage, vert pour les besoins, or pour la légitimité.
+    public static readonly Color ModeUnemployment = new("#c0392b");
+    public static readonly Color ModeNeeds = new("#2e8b57");
+    public static readonly Color ModeLegitimacy = new("#b8860b");
+
+    /// <summary>La couleur d'un bâtiment de la commune (public communal) : distincte de l'État (rouge), du privé et des SCOP.</summary>
+    public static readonly Color CommuneOwned = new("#2f8f83");
+
+    /// <summary>La couleur du propriétaire réel : État, commune, SCOP ou privé (mode de carte Propriétaire).</summary>
+    public static Color OwnerColor(Ownership ownership, bool stateOwned) =>
+        ownership == Ownership.Public && !stateOwned ? CommuneOwned : OwnershipColor(ownership);
+
+    /// <summary>Montre une tendance sur sa flèche : verte si elle monte, rouge si elle baisse, discrète si stable ou inconnue.</summary>
+    public static void ShowTrend(Label arrow, TrendText.Direction? direction)
+    {
+        arrow.Text = direction is { } d ? TrendText.Arrow(d) : "";
+        arrow.AddThemeColorOverride("font_color", direction switch
+        {
+            TrendText.Direction.Up => Rising,
+            TrendText.Direction.Down => Danger,
+            _ => Muted,
+        });
+    }
 
     // Couleurs des pôles idéologiques, reprises du schéma de fonctionnement.
     private static readonly Dictionary<string, Color> PoleColors = new()

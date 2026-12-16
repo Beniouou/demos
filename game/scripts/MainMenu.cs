@@ -341,6 +341,22 @@ public partial class MainMenu : HBoxContainer
             Toggle(menu);
     }
 
+    /// <summary>Ouvre un menu sur l'onglet de ce titre (alertes et liste du suivi, 16 décembre 2026).</summary>
+    public void OpenTab(string title, string tabTitle)
+    {
+        var menu = System.Array.FindIndex(_menus, m => m.Title == title);
+        if (menu < 0)
+            return;
+        OpenTab(title, System.Math.Max(0, System.Array.FindIndex(_menus[menu].Pages, p => p.Title == tabTitle)));
+    }
+
+    /// <summary>Ouvre un onglet du menu Communes sur une commune (alerte de faim, 16 décembre 2026).</summary>
+    public void ShowCommuneTab(string communeId, string tabTitle)
+    {
+        Focus.Select(communeId);
+        OpenTab(CommunesMenu, tabTitle);
+    }
+
     /// <summary>Ouvre un menu sur l'un de ses onglets (le rang de l'onglet).</summary>
     public void OpenTab(string title, int tab)
     {

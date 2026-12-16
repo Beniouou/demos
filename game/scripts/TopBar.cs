@@ -8,7 +8,9 @@ namespace Demos.Game;
 
 /// <summary>
 /// Barre du haut, toujours visible : date et saison, pause et vitesses, trésor de l'État, caisse de la commune choisie et
-/// bouton « Ressources » (ses stocks par propriétaire, au clic ; décidé le 8 décembre 2026), légitimité des six pôles.
+/// bouton « Ressources » (ses stocks par propriétaire, au clic ; décidé le 8 décembre 2026), habitants, légitimité des six
+/// pôles. Chaque chiffre a sa flèche de tendance sur 30 jours, le chiffre de l'écart au survol, et le trésor le détail de
+/// ses entrées et sorties (décidé le 16 décembre 2026, Socle, « Lecture de la nation »).
 /// </summary>
 public partial class TopBar : PanelContainer
 {
@@ -19,13 +21,28 @@ public partial class TopBar : PanelContainer
     private readonly List<Button> _speeds = [];
     private Label _date = null!;
     private Label _season = null!;
+    private Control _treasuryBox = null!;
     private Label _treasury = null!;
+    private Label _treasuryTrend = null!;
+    private Control _fundBox = null!;
     private Label _communeName = null!;
     private Label _communeFund = null!;
+    private Label _fundTrend = null!;
     private Button _resourcesButton = null!;
+    private Control _residentsBox = null!;
+    private Label _residents = null!;
+    private Label _residentsTrend = null!;
     private ResourcesPopup? _resources;
     private CommuneFocus? _focus;
     private readonly Dictionary<Orientation, Label> _legitimacy = [];
+    private readonly Dictionary<Orientation, Label> _legitimacyTrend = [];
+    private readonly Dictionary<Orientation, Control> _legitimacyChip = [];
+
+    /// <summary>Le jour et la commune des tendances affichées : elles ne se recalculent que quand l'un d'eux change.</summary>
+    private (System.DateOnly Day, string? Commune, int Records) _trendKey;
+
+    /// <summary>Le relevé des chiffres de la barre sur 30 jours, pour leurs tendances (pris par <see cref="Main"/> chaque jour joué).</summary>
+    public TrendHistory Trends { get; } = new();
 
     /// <summary>Branche la caisse et le volet des ressources sur la commune choisie (celle du menu Communes).</summary>
     public void AttachResources(GameView view, CommuneFocus focus)
@@ -34,6 +51,8 @@ public partial class TopBar : PanelContainer
         _resources = new ResourcesPopup(view, focus);
         AddChild(_resources);
         _resourcesButton.Disabled = false;
+        // Le premier relevé des tendances : celui du début de la partie.
+        Trends.Record(view);
     }
 
     /// <summary>Ouvre le volet sous le bouton, ou le ferme s'il est ouvert.</summary>
@@ -86,28 +105,25 @@ public partial class TopBar : PanelContainer
 
         row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
+        // Le trésor : pour tenir en 1600 px avec les flèches, le mot « Trésor » ne s'écrit que sans icône (il est dans la bulle).
+        _treasuryBox = Group(row);
         var treasuryIcon = IconRegistry.GetResourceIcon("tresor", 18);
-        if (treasuryIcon != null)
-        {
-            row.AddChild(new TextureRect
-            {
-                Texture = treasuryIcon,
-                CustomMinimumSize = new Vector2(treasuryIcon.GetWidth(), treasuryIcon.GetHeight()),
-                SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                MouseFilter = MouseFilterEnum.Ignore,
-            });
-        }
-        row.AddChild(UiTheme.Caption("Trésor"));
+        _treasuryBox.AddChild(treasuryIcon != null ? Icon(treasuryIcon) : UiTheme.Caption("Trésor"));
         _treasury = UiTheme.Title("");
-        row.AddChild(_treasury);
+        _treasuryBox.AddChild(_treasury);
+        _treasuryTrend = UiTheme.TrendArrow();
+        _treasuryBox.AddChild(_treasuryTrend);
 
         // La caisse de la commune choisie, à côté du trésor, et le volet des stocks, déroulé au clic seulement (décidé le
         // 8 décembre 2026).
         row.AddChild(new VSeparator());
+        _fundBox = Group(row);
         _communeName = UiTheme.Caption("Caisse");
-        row.AddChild(_communeName);
+        _fundBox.AddChild(_communeName);
         _communeFund = UiTheme.Title("");
-        row.AddChild(_communeFund);
+        _fundBox.AddChild(_communeFund);
+        _fundTrend = UiTheme.TrendArrow();
+        _fundBox.AddChild(_fundTrend);
         _resourcesButton = new Button
         {
             Text = "Ressources ▾",
@@ -118,9 +134,19 @@ public partial class TopBar : PanelContainer
         _resourcesButton.Pressed += ToggleResources;
         row.AddChild(_resourcesButton);
 
+        // Les habitants de la nation (16 décembre 2026), pour leur tendance.
+        row.AddChild(new VSeparator());
+        _residentsBox = Group(row);
+        var residentsIcon = IconRegistry.GetMenuIcon("Population", 18);
+        _residentsBox.AddChild(residentsIcon != null ? Icon(residentsIcon) : UiTheme.Caption("Habitants"));
+        _residents = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        _residentsBox.AddChild(_residents);
+        _residentsTrend = UiTheme.TrendArrow();
+        _residentsBox.AddChild(_residentsTrend);
+
         // La légitimité des six pôles, compacte (16 décembre 2026) : ni le mot « Légitimité » ni le code du pôle, que la bulle
         // de chaque pastille donne (l'insigne dit le pôle), et des pastilles serrées, pour que la barre tienne en 1600 px avec
-        // le bouton du journal.
+        // le bouton du journal et les flèches.
         row.AddChild(new VSeparator());
         var poles = new HBoxContainer { TooltipText = "Légitimité des six pôles", MouseFilter = MouseFilterEnum.Pass };
         poles.AddThemeConstantOverride("separation", 6);
@@ -156,30 +182,85 @@ public partial class TopBar : PanelContainer
             _communeFund.Text = $"{fund:N0}";
             _communeFund.AddThemeColorOverride("font_color", fund < 0 ? UiTheme.Danger : UiTheme.Text);
         }
+        _residents.Text = $"{view.TotalResidents:N0}";
 
         for (var index = 0; index < _speeds.Count; index++)
             _speeds[index].SetPressedNoSignal(index == speedIndex);
 
         foreach (var (pole, label) in _legitimacy)
             label.Text = $"{view.LegitimacyOf(pole):F0}";
+
+        // Les tendances et les bulles changent au plus une fois par jour (ou quand on choisit une autre commune), et à
+        // chaque action qui touche au trésor en pause : le relevé du trésor compte ses mouvements.
+        var flows = view.TreasuryFlows();
+        var key = (view.Today, commune.Id, flows.Flows.Count + (int)flows.Out + (int)flows.In);
+        if (key != _trendKey)
+        {
+            _trendKey = key;
+            RefreshTrends(view, commune.Id, commune.Name, flows);
+        }
     }
 
-    /// <summary>Une pastille avec l'insigne du pôle et sa légitimité ; le code et le nom du pôle s'affichent au survol.</summary>
+    /// <summary>Les flèches et les bulles : l'écart de chaque chiffre avec le plus ancien relevé des 30 derniers jours.</summary>
+    private void RefreshTrends(GameView view, string? communeId, string? communeName, TreasuryFlowsView flows)
+    {
+        var days = Trends.SpanDays(view.Today);
+
+        var treasury = view.TreasuryBalance;
+        var treasuryChange = Trends.TreasuryChange(treasury);
+        UiTheme.ShowTrend(_treasuryTrend, Direction(treasuryChange, treasury));
+        _treasuryBox.TooltipText = TrendText.Treasury(treasury, treasuryChange, days, flows);
+
+        if (communeId is not null)
+        {
+            var fund = view.CommuneFundOf(communeId);
+            var fundChange = Trends.CommuneFundChange(communeId, fund);
+            UiTheme.ShowTrend(_fundTrend, Direction(fundChange, fund));
+            _fundBox.TooltipText = TrendText.CommuneFund(communeName ?? communeId, fund, fundChange, days);
+        }
+
+        var residents = view.TotalResidents;
+        var residentsChange = Trends.ResidentsChange(residents);
+        UiTheme.ShowTrend(_residentsTrend, Direction(residentsChange, residents));
+        _residentsBox.TooltipText = TrendText.Residents(residents, residentsChange, days);
+
+        foreach (var pole in Orientation.All)
+        {
+            var stock = view.LegitimacyOf(pole);
+            var change = Trends.LegitimacyChange(pole, stock);
+            UiTheme.ShowTrend(_legitimacyTrend[pole], Direction(change, stock));
+            _legitimacyChip[pole].TooltipText = TrendText.Legitimacy(pole.Code, WorldText.PoleName(pole), stock, change, days);
+        }
+    }
+
+    private static TrendText.Direction? Direction(double? change, double now) =>
+        change is { } value ? TrendText.DirectionOf(value, now) : null;
+
+    /// <summary>Un groupe serré (icône, chiffre, flèche) qui porte une bulle.</summary>
+    private static Control Group(HBoxContainer row)
+    {
+        var box = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass };
+        box.AddThemeConstantOverride("separation", 3);
+        row.AddChild(box);
+        return box;
+    }
+
+    private static TextureRect Icon(Texture2D texture) => new()
+    {
+        Texture = texture,
+        CustomMinimumSize = new Vector2(texture.GetWidth(), texture.GetHeight()),
+        SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        MouseFilter = MouseFilterEnum.Ignore,
+    };
+
+    /// <summary>Une pastille avec l'insigne du pôle, sa légitimité et sa flèche ; le code, le nom et l'écart s'affichent au survol.</summary>
     private Control LegitimacyChip(Orientation pole)
     {
         var chip = new HBoxContainer { TooltipText = $"Légitimité {pole.Code} ({WorldText.PoleName(pole)})", MouseFilter = MouseFilterEnum.Pass };
-        chip.AddThemeConstantOverride("separation", 3);
+        chip.AddThemeConstantOverride("separation", 2);
         var poleIcon = IconRegistry.GetPoleIcon(pole, 16);
         if (poleIcon != null)
-        {
-            chip.AddChild(new TextureRect
-            {
-                Texture = poleIcon,
-                CustomMinimumSize = new Vector2(poleIcon.GetWidth(), poleIcon.GetHeight()),
-                SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                MouseFilter = MouseFilterEnum.Ignore,
-            });
-        }
+            chip.AddChild(Icon(poleIcon));
         else
         {
             chip.AddChild(new ColorRect
@@ -193,6 +274,10 @@ public partial class TopBar : PanelContainer
         var label = new Label { MouseFilter = MouseFilterEnum.Ignore };
         chip.AddChild(label);
         _legitimacy[pole] = label;
+        var arrow = UiTheme.TrendArrow();
+        chip.AddChild(arrow);
+        _legitimacyTrend[pole] = arrow;
+        _legitimacyChip[pole] = chip;
         return chip;
     }
 }
