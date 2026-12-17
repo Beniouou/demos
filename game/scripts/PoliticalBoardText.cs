@@ -30,8 +30,9 @@ public static class PoliticalBoardText
     public const string See = "Voir";
 
     public const string Legend =
-        "vert : le groupe accepte la loi · rouge : il la rejette · couleur du pôle : légitimité produite sur 30 jours · "
-        + "pointillés : pôle qui paie la hausse d'un poste du budget · vers les besoins : le moins couvert du groupe";
+        "La flèche va de ce qui agit vers ce qui en reçoit l'effet. vert : le groupe accepte la loi · rouge : il la rejette · "
+        + "couleur du pôle : légitimité produite sur 30 jours · pointillés : le pôle paie la hausse d'un poste du budget · "
+        + "trait sans flèche : besoin le moins couvert du groupe";
 
     public static string ScopeTooltip =>
         "Toute la nation, ou une seule commune : ses groupes, les lois qui s'y appliquent (et leur efficacité là), la légitimité que ses groupes produisent.";

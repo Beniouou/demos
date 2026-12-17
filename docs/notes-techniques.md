@@ -547,7 +547,10 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   au changement de jour, de commune ou du nombre de lois), `PoliticalBoardCanvas` (Godot dessine quatre colonnes : lois
   rangées par domaine à 25 % de la largeur, groupes à 31 %, pôles puis besoins à 65 %, budget puis trésor à 85 % ; hauteur
   des lignes ajustée au nombre ; liens en courbes de Bézier, pâles par défaut, seuls ceux de l'élément actif vifs ;
-  épaisseur selon la valeur dans sa sorte ; budget → pôle en pointillés ; bulle `PoliticalBoardText.Tooltip`),
+  épaisseur selon la valeur dans sa sorte ; budget → pôle en pointillés ; bulle `PoliticalBoardText.Tooltip` ; pointes de
+  flèche, `Arrowhead`, ajoutées le 17 décembre 2026 : de ce qui agit vers ce qui en reçoit l'effet, loi → groupe, loi →
+  pôle, groupe → pôle, et du pôle vers le poste du budget dont il paie la hausse ; groupe – besoin sans flèche, simple
+  indication),
   `PoliticalBoardText` (textes, fiche, destination de « Voir »). Essai : `-- --menu Lois --onglet "Tableau politique"
   --tableau pole:CO` (choisit un élément à la première ouverture). Vérifié en 1600 × 900 (bac à sable, 30 jours : rien
   choisi, un groupe, le pôle CO).

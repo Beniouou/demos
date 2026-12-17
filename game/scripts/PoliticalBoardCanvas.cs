@@ -325,7 +325,33 @@ public partial class PoliticalBoardCanvas : Control
             {
                 DrawPolyline(points, color with { A = alpha }, width, true);
             }
+
+            // Le sens de l'influence (17 décembre 2026) : la loi et le groupe agissent sur la cible ; le pôle paie la hausse
+            // du poste du budget, donc la flèche va du pôle au poste ; le besoin le moins couvert n'est qu'une indication.
+            switch (link.Kind)
+            {
+                case BoardLinkKind.BudgetPole:
+                    Arrowhead(points[1], points[0], color with { A = lit ? 0.95f : alpha * 1.5f }, width);
+                    break;
+                case BoardLinkKind.GroupNeed:
+                    break;
+                default:
+                    Arrowhead(points[^2], points[^1], color with { A = lit ? 0.95f : alpha * 1.5f }, width);
+                    break;
+            }
         }
+    }
+
+    /// <summary>Une pointe de flèche pleine en <paramref name="tip"/>, dans la direction <paramref name="from"/> → <paramref name="tip"/>.</summary>
+    private void Arrowhead(Vector2 from, Vector2 tip, Color color, float width)
+    {
+        var direction = (tip - from).Normalized();
+        if (direction == Vector2.Zero)
+            return;
+        var length = 7 + width * 1.5f;
+        var back = tip - direction * length;
+        var side = new Vector2(-direction.Y, direction.X) * length * 0.5f;
+        DrawColoredPolygon([tip, back + side, back - side], color);
     }
 
     private static Demos.Domain.Politics.Orientation Pole(PoliticalBoardView board, string node) =>
