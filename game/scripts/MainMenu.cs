@@ -181,6 +181,13 @@ public partial class MainMenu : HBoxContainer
         {
             var menu = index;
             var title = _menus[index].Title;
+            // Journal et Aide tout en bas de la colonne, sous un filet (17 décembre 2026) : ils informent, ils n'agissent pas
+            // sur la partie.
+            if (title == JournalMenu)
+            {
+                buttons.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+                buttons.AddChild(new HSeparator());
+            }
             var icon = IconRegistry.GetMenuIcon(title, 24);
             var button = new Button
             {

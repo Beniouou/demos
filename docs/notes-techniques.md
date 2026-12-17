@@ -429,7 +429,8 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
 - Retour au joueur (codé le 16 décembre 2026, Socle « Retour au joueur ») : `Main` range chaque événement en
   `JournalEntry` (date, texte, `EventWeight`, action au clic, `Bar`) par `Note(...)` (`Main.Review.cs`) ; `Hud.Report`
   les met dans `EventJournal` (`Hud.Journal`, 500 au plus) et, les importants, dans `NotificationStack` (en bas à droite,
-  4 au plus, 7 s réelles, un clic ouvre le sujet). Menu « Journal » en bas de la colonne de gauche, avant l'Aide (17 décembre 2026 ; avant, un
+  4 au plus, 7 s réelles, un clic ouvre le sujet). Menu « Journal » en bas de la colonne de gauche, avant l'Aide, tous deux poussés tout en bas sous un filet pour les séparer des
+  menus de jeu (17 décembre 2026 ; avant, un
   bouton de la barre du haut et une fenêtre `JournalPopup`, retirés) : bouton « Journal (n) » (`MainMenu.SetJournalUnread`),
   onglets « Événements » (`JournalPage` : daté, le plus récent en haut, « Voir » ; marqué lu tant qu'il est affiché) et
   « Réglage des messages ». La barre du bas (dernier message,
