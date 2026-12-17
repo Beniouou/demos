@@ -48,6 +48,7 @@ public partial class MainMenu : HBoxContainer
     private MapCanvas _map = null!;
 
     private const string CommunesMenu = "Communes";
+    private const string JournalMenu = "Journal";
 
     // Au-dessus des onglets du menu Communes : ◀, le nom de la commune choisie, ▶.
     private HBoxContainer _communeBar = null!;
@@ -86,7 +87,7 @@ public partial class MainMenu : HBoxContainer
     // Le mot que le glossaire montre à son ouverture (un mot lié cliqué), puis null.
     private string? _glossaryId;
 
-    public void Init(GameView view, PlayerDesk desk, MapCanvas map, MessageSettings messages, TrendHistory trends)
+    public void Init(GameView view, PlayerDesk desk, MapCanvas map, MessageSettings messages, TrendHistory trends, EventJournal journal)
     {
         _view = view;
         _map = map;
@@ -151,12 +152,18 @@ public partial class MainMenu : HBoxContainer
                 new("Impôts", () => new RevenuePage(view, desk)),
                 new("Stocks", () => new StocksPage(view)),
             ], Wide: true),
-            // Le glossaire (mots liés des fiches) et le réglage des messages (17 décembre 2026).
+            // Le journal des événements et le réglage des messages, en bas de la colonne avant l'Aide (17 décembre 2026 ;
+            // avant, un bouton de la barre du haut).
+            new(JournalMenu,
+            [
+                new("Événements", () => new JournalPage(journal)),
+                new("Réglage des messages", () => new MessageSettingsPage(messages)),
+            ]),
+            // Le glossaire, dont les mots liés des fiches ouvrent la page (17 décembre 2026).
             new("Aide",
             [
                 Text("Commandes", () => HelpText),
                 new("Glossaire", () => new GlossaryPage(_glossaryId)),
-                new("Messages", () => new MessageSettingsPage(messages)),
             ]),
         ];
 
@@ -365,6 +372,14 @@ public partial class MainMenu : HBoxContainer
         OpenTab(title, System.Math.Max(0, System.Array.FindIndex(_menus[menu].Pages, p => p.Title == tabTitle)));
     }
 
+    /// <summary>Le bouton du Journal montre le nombre d'événements non lus : « Journal (3) ».</summary>
+    public void SetJournalUnread(int unread)
+    {
+        var index = System.Array.FindIndex(_menus, m => m.Title == JournalMenu);
+        if (index >= 0)
+            _buttons[index].Text = unread > 0 ? $"  {JournalMenu} ({unread})" : $"  {JournalMenu}";
+    }
+
     /// <summary>Ouvre Aide → Glossaire sur un mot (un mot lié cliqué dans une fiche, 17 décembre 2026).</summary>
     public void ShowGlossary(string id)
     {
@@ -458,7 +473,7 @@ public partial class MainMenu : HBoxContainer
         "Stocks" => IconRegistry.GetMenuIcon("Ressources", 16),
         "Budget" => IconRegistry.GetTreasuryIcon(16),
         "Impôts" => IconRegistry.GetMenuIcon("Lois", 16),
-        "Commandes" or "Glossaire" or "Messages" => IconRegistry.GetMenuIcon("Aide", 16),
+        "Commandes" or "Glossaire" => IconRegistry.GetMenuIcon("Aide", 16),
         "Comparatif des communes" => IconRegistry.GetMenuIcon("Population", 16),
         _ => null,
     };

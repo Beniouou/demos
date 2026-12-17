@@ -33,7 +33,7 @@ public enum MessageChoice
 
 /// <summary>
 /// Le réglage des messages (décidé le 17 décembre 2026) : pour chaque catégorie, « Notification + Journal », « Journal
-/// seulement » ou « Rien » (Aide → Messages). Il ne dure que la partie. Par défaut, tout est en « Notification + Journal »
+/// seulement » ou « Rien » (Journal → Réglage des messages). Il ne dure que la partie. Par défaut, tout est en « Notification + Journal »
 /// sauf les routes (journal seulement, comme avant). Un message déjà donné en notification par l'action du joueur (chantier
 /// lancé) ne se répète pas. Le bilan de l'année met toujours le jeu en pause (règle décidée le 16 décembre 2026) : seul son
 /// message se règle. Sans Godot (testé dans Demos.Tests) ; aucune règle du jeu ici.

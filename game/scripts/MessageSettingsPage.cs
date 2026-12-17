@@ -3,7 +3,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Aide → Messages (décidé le 17 décembre 2026, Socle « Lecture de la nation ») : pour chaque catégorie d'événements, une
+/// Journal → Réglage des messages (décidé le 17 décembre 2026, Socle « Lecture de la nation ») : pour chaque catégorie d'événements, une
 /// liste « Notification + Journal », « Journal seulement » ou « Rien ». Le réglage ne dure que la partie
 /// (<see cref="MessageSettings"/>).
 /// </summary>
@@ -21,7 +21,7 @@ public partial class MessageSettingsPage : ScrollContainer, IMenuPage
         content.AddChild(UiTheme.Section("Où vont les messages de la partie"));
         var intro = new Label
         {
-            Text = "« Notification + Journal » : le message s'affiche en bas à droite et reste dans le Journal (barre du haut). " +
+            Text = "« Notification + Journal » : le message s'affiche en bas à droite et reste dans le Journal (onglet « Événements »). " +
                    "« Journal seulement » : il ne va qu'au Journal. « Rien » : il n'est pas gardé. Le réglage dure le temps de la partie.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = SizeFlags.ExpandFill,

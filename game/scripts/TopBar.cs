@@ -150,21 +150,13 @@ public partial class TopBar : PanelContainer
 
         // La légitimité des six pôles, compacte (16 décembre 2026) : ni le mot « Légitimité » ni le code du pôle, que la bulle
         // de chaque pastille donne (l'insigne dit le pôle), et des pastilles serrées, pour que la barre tienne en 1600 px avec
-        // le bouton du journal et les flèches.
+        // les flèches (le bouton du journal est passé dans la colonne de gauche le 17 décembre 2026).
         row.AddChild(new VSeparator());
         var poles = new HBoxContainer { TooltipText = "Légitimité des six pôles", MouseFilter = MouseFilterEnum.Pass };
         poles.AddThemeConstantOverride("separation", 6);
         row.AddChild(poles);
         foreach (var pole in Orientation.All)
             poles.AddChild(LegitimacyChip(pole));
-    }
-
-    /// <summary>Le bouton du journal (16 décembre 2026), juste après la date et la saison.</summary>
-    public void AddJournalButton(Button button)
-    {
-        var row = _season.GetParent();
-        row.AddChild(button);
-        row.MoveChild(button, _season.GetIndex() + 1);
     }
 
     public void Refresh(GameView view, bool paused, int speedIndex)

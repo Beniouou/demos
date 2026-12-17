@@ -429,8 +429,10 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
 - Retour au joueur (codé le 16 décembre 2026, Socle « Retour au joueur ») : `Main` range chaque événement en
   `JournalEntry` (date, texte, `EventWeight`, action au clic, `Bar`) par `Note(...)` (`Main.Review.cs`) ; `Hud.Report`
   les met dans `EventJournal` (`Hud.Journal`, 500 au plus) et, les importants, dans `NotificationStack` (en bas à droite,
-  4 au plus, 7 s réelles, un clic ouvre le sujet). Bouton « Journal (n) » de la barre du haut, après la date
-  (`TopBar.AddJournalButton`) → `JournalPopup` (daté, le plus récent en haut, « Voir »). La barre du bas (dernier message,
+  4 au plus, 7 s réelles, un clic ouvre le sujet). Menu « Journal » en bas de la colonne de gauche, avant l'Aide (17 décembre 2026 ; avant, un
+  bouton de la barre du haut et une fenêtre `JournalPopup`, retirés) : bouton « Journal (n) » (`MainMenu.SetJournalUnread`),
+  onglets « Événements » (`JournalPage` : daté, le plus récent en haut, « Voir » ; marqué lu tant qu'il est affiché) et
+  « Réglage des messages ». La barre du bas (dernier message,
   bouton « Camp de base ») est retirée le 16 décembre 2026 : `Hud.ShowMessage` (résultat d'une action menu fermé : pose sur
   la carte, fondation, placement annulé, refondation) donne une notification neutre (`EventWeight.Action`), hors du journal ;
   la touche C ouvre toujours la création de commune. Pour que la barre du haut tienne en 1600 px avec le journal, la
@@ -510,8 +512,8 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   `Hud` envoie à `MainMenu.ShowGlossary(id)` : Aide → Glossaire (`GlossaryPage` : liste à gauche, fiche à droite, mots
   voisins en liens). **Messages** : `MessageSettings` (`MessageCategory` : chantiers, lois et budget, routes, La Promesse et
   Grand Œuvre, bilans, résultat des actions ; `MessageChoice` : `NotifyAndJournal`, `JournalOnly`, `Nothing` ; routes en
-  journal seul par défaut, le reste en notification + journal ; pour la partie seulement), page Aide → Messages
-  (`MessageSettingsPage`). `JournalEntry` porte `Category` et `AlreadyShown` (chantier lancé : déjà dit par l'action) ;
+  journal seul par défaut, le reste en notification + journal ; pour la partie seulement), page Journal → Réglage des
+  messages (`MessageSettingsPage` ; d'abord dans Aide). `JournalEntry` porte `Category` et `AlreadyShown` (chantier lancé : déjà dit par l'action) ;
   `Main.Note(catégorie, …)` ; `Hud.Deliver` suit `MessageSettings.Route`. Changements : les événements ordinaires d'une
   catégorie en « Notification + Journal » (saison, bâtiment déplacé, épreuve) s'affichent aussi en notification, et le
   résultat d'une action va aussi au journal ; le bilan de l'année garde sa pause et sa fenêtre. **Comparatif** : Population →

@@ -14,7 +14,7 @@ public partial class Main
     private bool _periodsStarted;
 
     /// <summary>
-    /// Un événement de la partie, daté d'aujourd'hui, et sa catégorie : le réglage des messages (Aide → Messages, 17 décembre
+    /// Un événement de la partie, daté d'aujourd'hui, et sa catégorie : le réglage des messages (Journal → Réglage des messages, 17 décembre
     /// 2026) dit s'il va au journal et en notification.
     /// </summary>
     private void Note(MessageCategory category, string text, EventWeight weight = EventWeight.Normal, System.Action? open = null,

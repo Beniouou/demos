@@ -127,8 +127,8 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   à l'État payé en légitimité CO comme un rachat de nationalisation (retour gratuit) ; le propriétaire paie salaires et
   chantiers et touche les ventes ; l'État achète au prix du marché au stock de la commune ce qui lui manque. Reste :
   couleurs du propriétaire sur la carte et dans les listes (tout bâtiment public y est encore à l'État). Codé le
-  16 décembre 2026 (Socle, « Retour au joueur ») : journal daté des événements (bouton « Journal » de la barre du haut,
-  `EventJournal`, `JournalPopup`) et notifications pour les plus importants et pour le résultat des actions
+  16 décembre 2026 (Socle, « Retour au joueur ») : journal daté des événements (menu « Journal » de la colonne de gauche depuis le
+  17 décembre 2026, `EventJournal`, `JournalPage`) et notifications pour les plus importants et pour le résultat des actions
   (`NotificationStack`) ; plus de barre du bas ni de bouton « Camp de base » (la touche C reste) ; chantier lancé noté au
   journal, chantier suivi sur la carte (jours restants, arc de progression, bâtiment qui pulse à la fin,
   `MapCanvas.Pulse.cs`) ; notification de fin de mois sans pause ; pause et fenêtre « Bilan de l'an N » au 1er janvier
@@ -149,7 +149,7 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   dans `NationStatus`, textes dans `StatusText`. Fin de l'étape 1, **codée le 17 décembre 2026** : Aide → Glossaire
   (`GlossaryText`, `GlossaryPage` ; mots liés dans les fiches par `SheetText.Section(…, glossaryId)` ou
   `GlossaryText.Link`, clic → `HintText.GlossaryRequested` → `MainMenu.ShowGlossary` ; définitions ajoutées aux bulles de
-  la barre du haut), Aide → Messages (`MessageSettings` : six catégories, « Notification + Journal », « Journal
+  la barre du haut), Journal → Réglage des messages (`MessageSettings` : six catégories, « Notification + Journal », « Journal
   seulement » ou « Rien », pour la partie ; chaque `JournalEntry` a sa `MessageCategory`), Population → Comparatif des
   communes (`CommuneComparison`, `CommuneComparisonPage`, `ComparisonText`) et communes épinglées (`CommunePins`, en tête du
   comparatif et dans l'onglet « Suivi ») ; pas de mode trafic pour l'instant (décidé le 17 décembre 2026). Ensuite un

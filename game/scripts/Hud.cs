@@ -4,7 +4,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Écran de jeu du joueur : barre du haut (avec le bouton du journal), menus à gauche, carte au centre, et par-dessus la
+/// Écran de jeu du joueur : barre du haut, menus à gauche (dont le Journal, depuis le 17 décembre 2026), carte au centre, et par-dessus la
 /// carte, en bas à droite, les notifications. N'affiche que l'état de la partie ; les décisions passent par le bureau du
 /// joueur. La barre du bas (dernier message, bouton « Camp de base ») est retirée le 16 décembre 2026 : les événements vont
 /// au journal et aux notifications, le résultat d'une action en notification.
@@ -15,8 +15,6 @@ public partial class Hud : Control
     public MainMenu Menu { get; private set; } = null!;
     public Demos.Game.Map.MapCanvas Map { get; private set; } = null!;
     private GameView _view = null!;
-    private Button _journalButton = null!;
-    private JournalPopup _journalPopup = null!;
     private NotificationStack _notifications = null!;
     private TrackerPanel _tracker = null!;
 
@@ -30,7 +28,7 @@ public partial class Hud : Control
     /// <summary>Le journal des événements de la partie (décidé le 16 décembre 2026).</summary>
     public EventJournal Journal { get; } = new();
 
-    /// <summary>Le réglage des messages (Aide → Messages, 17 décembre 2026) : ce qui va au journal et en notification.</summary>
+    /// <summary>Le réglage des messages (Journal → Réglage des messages, 17 décembre 2026) : ce qui va au journal et en notification.</summary>
     public MessageSettings Messages { get; } = new();
 
     public void Init(GameView view, PlayerDesk desk, string[] speedLabels, string? mapName = null)
@@ -50,16 +48,6 @@ public partial class Hud : Control
         TopBar.Init(speedLabels);
         layout.AddChild(TopBar);
 
-        // Le journal, dans la barre du haut après la date (décidé le 16 décembre 2026).
-        _journalButton = new Button
-        {
-            Text = "Journal",
-            TooltipText = "Les événements de la partie, datés ; « Voir » mène à leur sujet",
-            FocusMode = FocusModeEnum.None,
-        };
-        _journalButton.Pressed += () => _journalPopup.Open(_journalButton);
-        TopBar.AddJournalButton(_journalButton);
-
         var middle = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         middle.AddThemeConstantOverride("separation", 0);
         layout.AddChild(middle);
@@ -72,7 +60,7 @@ public partial class Hud : Control
         Map.Init(view, mapName);
 
         Menu = new MainMenu();
-        Menu.Init(view, desk, Map, Messages, TopBar.Trends);
+        Menu.Init(view, desk, Map, Messages, TopBar.Trends, Journal);
         // Un mot lié au glossaire, cliqué dans une fiche : Aide → Glossaire sur ce mot (17 décembre 2026).
         HintText.GlossaryRequested += Menu.ShowGlossary;
         TreeExiting += () => HintText.GlossaryRequested -= Menu.ShowGlossary;
@@ -103,10 +91,8 @@ public partial class Hud : Control
         AddChild(_notifications);
         _notifications.PlaceBottomRight(12);
 
-        _journalPopup = new JournalPopup();
-        _journalPopup.Init(Journal);
-        AddChild(_journalPopup);
-        Journal.Changed += UpdateJournalButton;
+        // Le journal est un menu de la colonne de gauche (17 décembre 2026) : son bouton montre les événements non lus.
+        Journal.Changed += () => Menu.SetJournalUnread(Journal.Unread);
     }
 
     /// <summary>
@@ -189,9 +175,6 @@ public partial class Hud : Control
                 break;
         }
     }
-
-    private void UpdateJournalButton() =>
-        _journalButton.Text = Journal.Unread > 0 ? $"Journal ({Journal.Unread})" : "Journal";
 
     /// <summary>
     /// Le résultat d'une action du joueur menu fermé (pose sur la carte, fondation, placement annulé…) : une notification au
