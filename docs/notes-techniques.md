@@ -569,6 +569,10 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   (`PoliticalBoardCanvas.ShownLinks`, `CategoryKey`). Lien groupe → bâtiment en bleu par la droite de la colonne
   (`SideCurve`) ; loi → bâtiment et caisse du propriétaire (pointillés, sans flèche) seulement au survol ou au choix.
   « Voir » ouvre Communes → Unités de production. Essai `--tableau categorie:Production` ou `batiment:boulangerie`.
+- Schéma de la nation (17 décembre 2026, choix de l'utilisateur) : le tableau sort du menu Lois et devient un menu à lui
+  seul, juste sous Carte (`MainMenu.NationSchemeMenu`), en plein écran : `Menu.Full` cache la carte (`SetWide(wide, full)`,
+  `_map.Visible`) tant qu'il est ouvert. Pas encore d'icône pour son bouton. Cases un peu plus hautes (pôles 30, budget 42,
+  catégories jusqu'à 30, besoins jusqu'à 28). Essai : `-- --menu "Schéma de la nation" --tableau groupe:Ouvriers…`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

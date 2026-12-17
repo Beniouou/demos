@@ -6,7 +6,8 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Lois → Tableau politique (Lecture de la nation, étape 2, décidé et codé le 17 décembre 2026, Socle) : un seul écran,
+/// Schéma de la nation (Lecture de la nation, étape 2, décidé et codé le 17 décembre 2026, Socle ; ancien Lois → Tableau
+/// politique, menu à lui seul en plein écran depuis le même jour) : un seul écran,
 /// en lecture seule, avec les lois en vigueur, les groupes et leur adhésion, les pôles et leur légitimité, les besoins, le
 /// budget et le trésor, et les liens que les règles calculent entre eux (<see cref="GameView.PoliticalBoard"/>). En haut,
 /// le choix « Toute la nation » ou une commune ; au milieu le dessin (<see cref="PoliticalBoardCanvas"/>) ; en bas la fiche

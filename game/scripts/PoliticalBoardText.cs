@@ -7,7 +7,7 @@ using Demos.Domain.Economy;
 namespace Demos.Game;
 
 /// <summary>
-/// Les textes du tableau politique (Lois → Tableau politique, 17 décembre 2026) : titres, légende, bulles au survol et
+/// Les textes du tableau politique (menu Schéma de la nation, 17 décembre 2026) : titres, légende, bulles au survol et
 /// fiche de l'élément choisi. Ils disent ce que les règles calculent, jamais quoi faire (Socle, « Retour au joueur »).
 /// </summary>
 public static class PoliticalBoardText

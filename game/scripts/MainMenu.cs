@@ -21,8 +21,14 @@ public partial class MainMenu : HBoxContainer
     /// <summary>Un onglet : son titre et de quoi construire sa page à l'ouverture du menu.</summary>
     private sealed record Page(string Title, System.Func<Control> Create);
 
-    /// <summary>Un menu et ses onglets ; un menu large prend presque toute la place de la carte (deux colonnes).</summary>
-    private sealed record Menu(string Title, Page[] Pages, bool Wide = false);
+    /// <summary>
+    /// Un menu et ses onglets ; un menu large prend presque toute la place de la carte (deux colonnes), un menu en plein écran
+    /// toute la place : la carte est cachée tant qu'il est ouvert.
+    /// </summary>
+    private sealed record Menu(string Title, Page[] Pages, bool Wide = false, bool Full = false);
+
+    /// <summary>Le schéma de la nation (ancien Lois → Tableau politique), menu à lui seul en plein écran depuis le 17 décembre 2026.</summary>
+    public const string NationSchemeMenu = "Schéma de la nation";
 
     private const string HelpText =
         "Espace : pause ou reprise\n" +
@@ -97,6 +103,12 @@ public partial class MainMenu : HBoxContainer
             [
                 new("Filtres", () => new MapPage(map)),
             ]),
+            // Le schéma de la nation façon Democracy, en lecture seule (Lecture de la nation, étape 2, 17 décembre 2026) : un menu
+            // à lui seul, juste sous Carte, en plein écran pour la lisibilité (décidé le 17 décembre 2026).
+            new(NationSchemeMenu,
+            [
+                new(NationSchemeMenu, () => new PoliticalBoardPage(view, (menu, tab) => Callable.From(() => OpenTab(menu, tab)).CallDeferred())),
+            ], Wide: true, Full: true),
             // La Promesse (maquette du 27 novembre 2026) : le texte signé qui s'efface, la jauge, les blessures.
             new("La Promesse",
             [
@@ -104,8 +116,6 @@ public partial class MainMenu : HBoxContainer
             ], Wide: true),
             new("Lois",
             [
-                // Le tableau politique façon Democracy, en lecture seule (Lecture de la nation, étape 2, 17 décembre 2026).
-                new("Tableau politique", () => new PoliticalBoardPage(view, (menu, tab) => Callable.From(() => OpenTab(menu, tab)).CallDeferred())),
                 new("Code civil", () => new CivilCodePage(view, desk)),
                 new("Éditeur de lois", () => new LawCommissionPage(view, desk)),
             ], Wide: true),
@@ -263,9 +273,13 @@ public partial class MainMenu : HBoxContainer
         SetWide(false);
     }
 
-    /// <summary>Un menu large s'étend sur la place de la carte, dont il laisse un quart visible.</summary>
-    private void SetWide(bool wide)
+    /// <summary>
+    /// Un menu large s'étend sur la place de la carte, dont il laisse un quart visible ; un menu en plein écran la cache
+    /// (la carte revient à sa fermeture ou à l'ouverture d'un autre menu).
+    /// </summary>
+    private void SetWide(bool wide, bool full = false)
     {
+        _map.Visible = !full;
         SizeFlagsHorizontal = wide ? SizeFlags.ExpandFill : SizeFlags.Fill;
         SizeFlagsStretchRatio = wide ? 3 : 1;
         _panel.SizeFlagsHorizontal = wide ? SizeFlags.ExpandFill : SizeFlags.Fill;
@@ -429,7 +443,7 @@ public partial class MainMenu : HBoxContainer
         _buttons[menu].SetPressedNoSignal(true);
         _panelTitle.Text = _menus[menu].Title;
         _communeBar.Visible = _menus[menu].Title == CommunesMenu;
-        SetWide(_menus[menu].Wide);
+        SetWide(_menus[menu].Wide, _menus[menu].Full);
         BuildPages(_menus[menu]);
         _panel.Visible = true;
         // Le menu Communes s'ouvre sur sa commune (la dernière choisie) : la carte se centre sur elle, à l'image suivante,
@@ -469,7 +483,7 @@ public partial class MainMenu : HBoxContainer
     private static Texture2D? GetTabIcon(string title) => title switch
     {
         "Filtres" => IconRegistry.GetMenuIcon("Carte", 16),
-        "Code civil" or "Éditeur de lois" or "Tableau politique" => IconRegistry.GetMenuIcon("Lois", 16),
+        "Code civil" or "Éditeur de lois" => IconRegistry.GetMenuIcon("Lois", 16),
         "Gestion des entités politiques" or "Organisme" => IconRegistry.GetMenuIcon("Structure", 16),
         "Création d'entité politique" => IconRegistry.GetCategoryIcon("Administration", 16),
         "Besoins" or "Évolution" or "Habitants" => IconRegistry.GetMenuIcon("Population", 16),

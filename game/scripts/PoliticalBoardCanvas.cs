@@ -234,7 +234,7 @@ public partial class PoliticalBoardCanvas : Control
             y += groupHeight + Gap;
         }
         var buildingsTitle = y + 22;
-        var categoryHeight = board.Categories.Count == 0 ? 0 : System.Math.Clamp((bottom - buildingsTitle - 4) / board.Categories.Count - Gap, 16, 26);
+        var categoryHeight = board.Categories.Count == 0 ? 0 : System.Math.Clamp((bottom - buildingsTitle - 4) / board.Categories.Count - Gap, 16, 30);
         y = buildingsTitle + 6;
         foreach (var category in board.Categories)
         {
@@ -251,7 +251,7 @@ public partial class PoliticalBoardCanvas : Control
         }
 
         // Pôles en haut, besoins dessous.
-        const float poleHeight = 26;
+        const float poleHeight = 30;
         y = Header;
         foreach (var pole in board.Poles)
         {
@@ -259,7 +259,7 @@ public partial class PoliticalBoardCanvas : Control
             y += poleHeight + Gap;
         }
         var needsTitle = y + 22;
-        var needHeight = board.Needs.Count == 0 ? 0 : System.Math.Clamp((bottom - needsTitle - 4) / board.Needs.Count - Gap, 14, 24);
+        var needHeight = board.Needs.Count == 0 ? 0 : System.Math.Clamp((bottom - needsTitle - 4) / board.Needs.Count - Gap, 14, 28);
         y = needsTitle + 6;
         foreach (var need in board.Needs)
         {
@@ -268,7 +268,7 @@ public partial class PoliticalBoardCanvas : Control
         }
 
         // Budget en haut, trésor dessous.
-        const float budgetHeight = 38;
+        const float budgetHeight = 42;
         y = Header;
         foreach (var line in board.Budget)
         {
