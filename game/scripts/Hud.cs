@@ -30,6 +30,9 @@ public partial class Hud : Control
     /// <summary>Le journal des événements de la partie (décidé le 16 décembre 2026).</summary>
     public EventJournal Journal { get; } = new();
 
+    /// <summary>Le réglage des messages (Aide → Messages, 17 décembre 2026) : ce qui va au journal et en notification.</summary>
+    public MessageSettings Messages { get; } = new();
+
     public void Init(GameView view, PlayerDesk desk, string[] speedLabels, string? mapName = null)
     {
         _view = view;
@@ -69,7 +72,10 @@ public partial class Hud : Control
         Map.Init(view, mapName);
 
         Menu = new MainMenu();
-        Menu.Init(view, desk, Map);
+        Menu.Init(view, desk, Map, Messages, TopBar.Trends);
+        // Un mot lié au glossaire, cliqué dans une fiche : Aide → Glossaire sur ce mot (17 décembre 2026).
+        HintText.GlossaryRequested += Menu.ShowGlossary;
+        TreeExiting += () => HintText.GlossaryRequested -= Menu.ShowGlossary;
         Menu.Message += ShowMessage;
         middle.AddChild(Menu);
         middle.AddChild(Map);
@@ -104,17 +110,22 @@ public partial class Hud : Control
     }
 
     /// <summary>
-    /// Les événements de la partie d'une image : chacun dans le journal, et les importants aussi en notification (décidé le
-    /// 16 décembre 2026).
+    /// Les événements de la partie d'une image : au journal et en notification selon le réglage de leur catégorie
+    /// (<see cref="MessageSettings"/>, 17 décembre 2026).
     /// </summary>
     public void Report(System.Collections.Generic.IReadOnlyList<JournalEntry> entries)
     {
         foreach (var entry in entries)
-        {
+            Deliver(entry);
+    }
+
+    private void Deliver(JournalEntry entry)
+    {
+        var (journal, notify) = Messages.Route(entry);
+        if (journal)
             Journal.Add(entry);
-            if (entry.Weight == EventWeight.Important)
-                _notifications.Show(entry);
-        }
+        if (notify)
+            _notifications.Show(entry);
     }
 
     /// <summary>
@@ -149,7 +160,7 @@ public partial class Hud : Control
             return;
         _statusAt = now;
         _statusDay = _view.Today;
-        var (alerts, items) = WithSamples(NationStatus.Alerts(_view), NationStatus.Tracked(_view));
+        var (alerts, items) = WithSamples(NationStatus.Alerts(_view), NationStatus.Tracked(_view, Menu.Pins));
         _tracker.ShowAlerts(alerts);
         _tracker.Show(items);
         Map.RefreshMode(_view);
@@ -184,11 +195,11 @@ public partial class Hud : Control
 
     /// <summary>
     /// Le résultat d'une action du joueur menu fermé (pose sur la carte, fondation, placement annulé…) : une notification au
-    /// style neutre, qui ne va pas au journal (ce n'est pas un événement de la partie).
+    /// style neutre, et le journal, selon le réglage « Résultat de vos actions » (17 décembre 2026).
     /// </summary>
     public void ShowMessage(string message)
     {
         if (!string.IsNullOrWhiteSpace(message))
-            _notifications.Show(new JournalEntry(_view.Today, message, EventWeight.Action));
+            Deliver(new JournalEntry(_view.Today, message, EventWeight.Action, Category: MessageCategory.Actions));
     }
 }

@@ -12,13 +12,13 @@ public partial class Main
     private void ListenToActs()
     {
         _simulation.ExileEnded += () => ShowActScreen(ResearchAnnouncementScreen());
-        _simulation.ResearchStarted += () => Note("L'Athanor est achevé : l'œuvre au blanc commence. Une question vous attend (Recherche → L'Athanor).",
+        _simulation.ResearchStarted += () => Note(MessageCategory.PromiseAndWork, "L'Athanor est achevé : l'œuvre au blanc commence. Une question vous attend (Recherche → L'Athanor).",
             EventWeight.Important, () => _hud.Menu.OpenMenu("Recherche"));
-        _simulation.QuestionAsked += rank => Note($"L'Athanor pose sa question {rank + 1} (Recherche → L'Athanor).",
+        _simulation.QuestionAsked += rank => Note(MessageCategory.PromiseAndWork, $"L'Athanor pose sa question {rank + 1} (Recherche → L'Athanor).",
             EventWeight.Important, () => _hud.Menu.OpenMenu("Recherche"));
-        _simulation.TrialCompleted += trial => Note($"Épreuve faite : {trial.Text.ToLowerInvariant()}.", open: () => _hud.Menu.OpenMenu("Recherche"));
+        _simulation.TrialCompleted += trial => Note(MessageCategory.PromiseAndWork, $"Épreuve faite : {trial.Text.ToLowerInvariant()}.", open: () => _hud.Menu.OpenMenu("Recherche"));
         _simulation.ResearchCompleted += ShowGreatWorkChoice;
-        _simulation.GreatWorkStageCompleted += stage => Note($"Le Grand Œuvre : l'étape {stage + 1} est achevée.",
+        _simulation.GreatWorkStageCompleted += stage => Note(MessageCategory.PromiseAndWork, $"Le Grand Œuvre : l'étape {stage + 1} est achevée.",
             EventWeight.Important, () => _hud.Menu.OpenMenu("Grand Œuvre"));
         _simulation.GreatWorkCompleted += ShowEpilogue;
         AthanorPage.ChoiceRequested += ShowGreatWorkChoice;
@@ -98,7 +98,7 @@ public partial class Main
     }
 
     private void ShowGreatWorkChoice() =>
-        ShowActScreen(new GreatWorkChoiceScreen(_view, _desk, message => Note(message)));
+        ShowActScreen(new GreatWorkChoiceScreen(_view, _desk, message => Note(MessageCategory.PromiseAndWork, message)));
 
     private void ShowEpilogue()
     {

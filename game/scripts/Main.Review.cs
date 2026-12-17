@@ -13,9 +13,13 @@ public partial class Main
     private YearReviewDialog? _yearReview;
     private bool _periodsStarted;
 
-    /// <summary>Un événement de la partie, daté d'aujourd'hui, pour le journal et, s'il est important, une notification.</summary>
-    private void Note(string text, EventWeight weight = EventWeight.Normal, System.Action? open = null) =>
-        _events.Add(new JournalEntry(_view.Today, text, weight, open));
+    /// <summary>
+    /// Un événement de la partie, daté d'aujourd'hui, et sa catégorie : le réglage des messages (Aide → Messages, 17 décembre
+    /// 2026) dit s'il va au journal et en notification.
+    /// </summary>
+    private void Note(MessageCategory category, string text, EventWeight weight = EventWeight.Normal, System.Action? open = null,
+        bool alreadyShown = false) =>
+        _events.Add(new JournalEntry(_view.Today, text, weight, open, category, alreadyShown));
 
     /// <summary>Ouvre un bâtiment (Communes → Unités de production), centre la carte sur lui et le fait pulser.</summary>
     private void ShowBuilding(string buildingId)
@@ -38,14 +42,14 @@ public partial class Main
         {
             var communeId = site.CommuneId;
             var id = site.BuildingId;
-            Note(ReviewText.ConstructionStarted(site.Name, communeId is null ? null : _view.NameOf(communeId), site.DaysLeft),
+            Note(MessageCategory.Construction, ReviewText.ConstructionStarted(site.Name, communeId is null ? null : _view.NameOf(communeId), site.DaysLeft),
                 open: () =>
                 {
                     if (communeId is not null)
                         _hud.Menu.ShowCommune(communeId);
                     _hud.Map.CenterOnStructure(id);
                     _hud.Map.Pulse(id);
-                });
+                }, alreadyShown: true);
         }
         _knownSites = sites.Select(s => s.BuildingId).ToHashSet();
     }
@@ -73,7 +77,7 @@ public partial class Main
         {
             var now = PeriodSnapshot.Take(_view);
             var communeId = FocusedCommuneId();
-            Note(ReviewText.MonthEnded(_monthStart, now, communeId, communeId is null ? null : _view.NameOf(communeId)),
+            Note(MessageCategory.Reviews, ReviewText.MonthEnded(_monthStart, now, communeId, communeId is null ? null : _view.NameOf(communeId)),
                 EventWeight.Important, () => _hud.Menu.OpenTab("Économie", 0));
             _monthStart = now;
         }
@@ -84,7 +88,7 @@ public partial class Main
         var start = _yearStart;
         var end = _monthStart.Date == today ? _monthStart : PeriodSnapshot.Take(_view);
         _yearStart = end;
-        Note(EventText.YearEnded(_view, start.Date.Year, start.Treasury, start.Residents), EventWeight.Important,
+        Note(MessageCategory.Reviews, EventText.YearEnded(_view, start.Date.Year, start.Treasury, start.Residents), EventWeight.Important,
             () => YearReview().ShowReview(start, end));
         // Le bilan de l'année met le jeu en pause (décidé le 16 décembre 2026), comme les lois qui entrent en vigueur.
         _paused = true;

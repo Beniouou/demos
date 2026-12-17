@@ -80,7 +80,13 @@ public partial class MainMenu : HBoxContainer
             page.ShowCommune();
     }
 
-    public void Init(GameView view, PlayerDesk desk, MapCanvas map)
+    /// <summary>Les communes épinglées (Population → Comparatif des communes et onglet « Suivi », 17 décembre 2026).</summary>
+    public CommunePins Pins { get; } = new();
+
+    // Le mot que le glossaire montre à son ouverture (un mot lié cliqué), puis null.
+    private string? _glossaryId;
+
+    public void Init(GameView view, PlayerDesk desk, MapCanvas map, MessageSettings messages, TrendHistory trends)
     {
         _view = view;
         _map = map;
@@ -113,6 +119,9 @@ public partial class MainMenu : HBoxContainer
                 new("Groupes et attentes", () => new PopulationGroupsPage(view)),
                 new("Évolution", () => new PopulationHistoryPage(view, History)),
                 new("Légitimité", () => new LegitimacyPage(view, LegitimacyHistory)),
+                // Le comparatif de toutes les communes, avec les communes épinglées en tête (17 décembre 2026) ; un double-clic
+                // ouvre le menu Communes sur la commune.
+                new("Comparatif des communes", () => new CommuneComparisonPage(view, Pins, trends, Focus, ShowCommune)),
             ], Wide: true),
             // Le menu d'une commune (décidé le 20 novembre 2026) : tous ses onglets montrent la commune choisie au-dessus d'eux
             // (Focus), la même quand on change d'onglet.
@@ -142,7 +151,13 @@ public partial class MainMenu : HBoxContainer
                 new("Impôts", () => new RevenuePage(view, desk)),
                 new("Stocks", () => new StocksPage(view)),
             ], Wide: true),
-            new("Aide", [Text("Commandes", () => HelpText)]),
+            // Le glossaire (mots liés des fiches) et le réglage des messages (17 décembre 2026).
+            new("Aide",
+            [
+                Text("Commandes", () => HelpText),
+                new("Glossaire", () => new GlossaryPage(_glossaryId)),
+                new("Messages", () => new MessageSettingsPage(messages)),
+            ]),
         ];
 
         AddThemeConstantOverride("separation", 0);
@@ -350,6 +365,16 @@ public partial class MainMenu : HBoxContainer
         OpenTab(title, System.Math.Max(0, System.Array.FindIndex(_menus[menu].Pages, p => p.Title == tabTitle)));
     }
 
+    /// <summary>Ouvre Aide → Glossaire sur un mot (un mot lié cliqué dans une fiche, 17 décembre 2026).</summary>
+    public void ShowGlossary(string id)
+    {
+        _glossaryId = id;
+        OpenTab("Aide", "Glossaire");
+        _glossaryId = null;
+        if (_tabs.GetCurrentTabControl() is GlossaryPage page)
+            page.Show(id);
+    }
+
     /// <summary>Ouvre un onglet du menu Communes sur une commune (alerte de faim, 16 décembre 2026).</summary>
     public void ShowCommuneTab(string communeId, string tabTitle)
     {
@@ -433,7 +458,8 @@ public partial class MainMenu : HBoxContainer
         "Stocks" => IconRegistry.GetMenuIcon("Ressources", 16),
         "Budget" => IconRegistry.GetTreasuryIcon(16),
         "Impôts" => IconRegistry.GetMenuIcon("Lois", 16),
-        "Commandes" => IconRegistry.GetMenuIcon("Aide", 16),
+        "Commandes" or "Glossaire" or "Messages" => IconRegistry.GetMenuIcon("Aide", 16),
+        "Comparatif des communes" => IconRegistry.GetMenuIcon("Population", 16),
         _ => null,
     };
 

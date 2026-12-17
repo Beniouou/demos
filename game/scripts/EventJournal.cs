@@ -4,23 +4,31 @@ using System.Collections.Generic;
 namespace Demos.Game;
 
 /// <summary>
-/// Le poids d'un événement (décidé le 16 décembre 2026) : les ordinaires vont au journal seul, les importants aussi en
-/// notification.
+/// Le poids d'un événement (décidé le 16 décembre 2026) : les importants sont en couleur dans le journal et les
+/// notifications. Depuis le 17 décembre 2026, ce qui va au journal et en notification se règle par catégorie
+/// (<see cref="MessageSettings"/>).
 /// </summary>
 public enum EventWeight
 {
     Normal,
     Important,
 
-    /// <summary>Le résultat d'une action du joueur : une notification au style neutre, hors du journal.</summary>
+    /// <summary>Le résultat d'une action du joueur : une notification au style neutre.</summary>
     Action,
 }
 
 /// <summary>
 /// Un événement de la partie dans le journal : sa date de jeu, son texte, son poids, et ce qu'ouvre un clic dessus (le
-/// bâtiment, la commune, le bilan…), s'il mène quelque part.
+/// bâtiment, la commune, le bilan…), s'il mène quelque part ; sa catégorie pour le réglage des messages
+/// (17 décembre 2026), et s'il a déjà été dit en notification par l'action du joueur (chantier lancé).
 /// </summary>
-public sealed record JournalEntry(DateOnly Date, string Text, EventWeight Weight = EventWeight.Normal, Action? Open = null);
+public sealed record JournalEntry(
+    DateOnly Date,
+    string Text,
+    EventWeight Weight = EventWeight.Normal,
+    Action? Open = null,
+    MessageCategory Category = MessageCategory.Reviews,
+    bool AlreadyShown = false);
 
 /// <summary>
 /// Le journal des événements (décidé le 16 décembre 2026, Socle « Retour au joueur ») : tout ce que la partie a dit au

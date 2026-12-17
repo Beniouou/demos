@@ -143,22 +143,22 @@ public partial class Main : Node
             // La fin d'un chantier : le bâtiment pulse sur la carte, la notification l'ouvre au clic.
             var id = building.Id;
             _hud.Map.Pulse(id);
-            Note(EventText.BuildingCompleted(_view, building), EventWeight.Important, () => ShowBuilding(id));
+            Note(MessageCategory.Construction, EventText.BuildingCompleted(_view, building), EventWeight.Important, () => ShowBuilding(id));
         };
         _simulation.BuildingMoved += building =>
         {
             var id = building.Id;
-            Note(EventText.BuildingMoved(_view, building), open: () => ShowBuilding(id));
+            Note(MessageCategory.Construction, EventText.BuildingMoved(_view, building), open: () => ShowBuilding(id));
         };
-        _simulation.RoadCompleted += road => Note(EventText.RoadCompleted(_view, road), open: () => _hud.Menu.ShowRoad(road.A, road.B));
+        _simulation.RoadCompleted += road => Note(MessageCategory.Roads, EventText.RoadCompleted(_view, road), open: () => _hud.Menu.ShowRoad(road.A, road.B));
         // La Promesse : une trahison en notification ; le pacte déchiré met en pause et ouvre ses trois choix.
         _simulation.PromiseBetrayed += (engagement, cause) =>
-            Note($"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.",
+            Note(MessageCategory.PromiseAndWork, $"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.",
                 EventWeight.Important, () => _hud.Menu.OpenMenu("La Promesse"));
         _simulation.PactTorn += ShowPactTorn;
         ListenToActs();
-        _simulation.CompaniesNationalizedByLaw += taken => Note(EventText.NationalizedByLaw(_view, taken), EventWeight.Important);
-        _simulation.SeasonPassed += () => Note(EventText.SeasonStarted(_view));
+        _simulation.CompaniesNationalizedByLaw += taken => Note(MessageCategory.Laws, EventText.NationalizedByLaw(_view, taken), EventWeight.Important);
+        _simulation.SeasonPassed += () => Note(MessageCategory.Reviews, EventText.SeasonStarted(_view));
         // Le bilan de l'année vient après celui du mois de décembre, une fois la journée jouée (MainReview.cs).
         _simulation.YearPassed += () => _yearEnded = true;
         _started = true;
@@ -200,6 +200,16 @@ public partial class Main : Node
         // « --essai-suivi » : une alerte de chaque sorte et une longue liste du suivi ; « --verifier-coin » : ce qui se recouvre
         // sur la carte, en ERROR (essais, 17 décembre 2026).
         _hud.SampleStatus = System.Array.IndexOf(args, "--essai-suivi") >= 0;
+        // « --onglet <titre> » : avec « --menu », cet onglet du menu ; « --epingler » : la première commune épinglée ;
+        // « --glossaire <mot> » : Aide → Glossaire sur ce mot (essais, captures, 17 décembre 2026).
+        var tab = System.Array.IndexOf(args, "--onglet");
+        if (menu >= 0 && menu + 1 < args.Length && tab >= 0 && tab + 1 < args.Length)
+            _hud.Menu.OpenTab(args[menu + 1], args[tab + 1]);
+        if (System.Array.IndexOf(args, "--epingler") >= 0 && _view.CommuneNames().FirstOrDefault() is { Id: { } pinned })
+            _hud.Menu.Pins.Toggle(pinned);
+        var glossary = System.Array.IndexOf(args, "--glossaire");
+        if (glossary >= 0 && glossary + 1 < args.Length)
+            _hud.Menu.ShowGlossary(args[glossary + 1]);
         if (System.Array.IndexOf(args, "--verifier-coin") >= 0)
             _hud.CheckOverlaysLater();
         // « --mode <nom> » : ce mode de carte dès le départ (essais, captures).
@@ -351,7 +361,7 @@ public partial class Main : Node
             return;
         _lastRoadChanges = changes;
         if (changes.Count > 0)
-            Note(RoadText.Message(_view, changes), open: () => _hud.Menu.OpenTab("Communes", 2));
+            Note(MessageCategory.Roads, RoadText.Message(_view, changes), open: () => _hud.Menu.OpenTab("Communes", 2));
     }
 
     /// <summary>

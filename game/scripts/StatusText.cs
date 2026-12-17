@@ -88,6 +88,7 @@ public static class StatusText
 
     public static string Section(TrackedSection section) => section switch
     {
+        TrackedSection.PinnedCommunes => "Communes épinglées",
         TrackedSection.Construction => "Chantiers",
         TrackedSection.Laws => "Lois votées, en attente",
         TrackedSection.Budget => "Budget voté",

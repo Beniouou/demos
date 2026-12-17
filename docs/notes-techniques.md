@@ -497,6 +497,33 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   fait seulement pulser l'onglet. Tests `TrackerTabsTests`. Le bouton « Suivi ▾/▴ » de la veille est devenu cet onglet. Essais (`Hud.Check.cs`) : `--essai-suivi` (une alerte de chaque sorte, 14 chantiers),
   `--verifier-coin` (avec une fenêtre, par exemple `--write-movie` ; écrit « ERROR: coin de la carte … » pour chaque
   recouvrement ; sans effet en `--headless`, où la vue fait 64 px).
+- Lecture de la nation, fin de l'étape 1 (décidé et codé le 17 décembre 2026, Socle ; choix de l'utilisateur : comparatif
+  « essentiel + politique », six catégories de messages à trois choix, glossaire avec bulles, pas de mode trafic). Rien de
+  la partie n'y change (simulation 3 ans identique : 118 891, 5 319).
+  **Glossaire** : `GlossaryText` (sans Godot, relié aux tests) garde les mots (`GlossaryEntry` : identifiant, mot,
+  définition, mots voisins), repris du glossaire du Socle pour ceux qui y sont (légitimité, adhésion, besoin, classe…),
+  écrits d'après les règles pour les autres (caisse, charte, chômage, jauge, pôle, préfecture, La Promesse, SCOP, trésor).
+  `GlossaryText.Link(texte, id)` = `[url=glossaire:id][hint=…]` (définition au survol) ; `SheetText.Section(titre, bulle,
+  id)` lie un titre de section (Population → Besoins, Groupes, vue d'ensemble ; Légitimité) ; `GlossaryText.Tooltip(id)`
+  ajoute la définition, coupée en lignes de 60 caractères, aux bulles ordinaires (trésor, caisse, pôles, Ressources de la
+  barre du haut ; en-têtes du comparatif). Un clic sur un lien dans un `HintText` lève `HintText.GlossaryRequested`, que
+  `Hud` envoie à `MainMenu.ShowGlossary(id)` : Aide → Glossaire (`GlossaryPage` : liste à gauche, fiche à droite, mots
+  voisins en liens). **Messages** : `MessageSettings` (`MessageCategory` : chantiers, lois et budget, routes, La Promesse et
+  Grand Œuvre, bilans, résultat des actions ; `MessageChoice` : `NotifyAndJournal`, `JournalOnly`, `Nothing` ; routes en
+  journal seul par défaut, le reste en notification + journal ; pour la partie seulement), page Aide → Messages
+  (`MessageSettingsPage`). `JournalEntry` porte `Category` et `AlreadyShown` (chantier lancé : déjà dit par l'action) ;
+  `Main.Note(catégorie, …)` ; `Hud.Deliver` suit `MessageSettings.Route`. Changements : les événements ordinaires d'une
+  catégorie en « Notification + Journal » (saison, bâtiment déplacé, épreuve) s'affichent aussi en notification, et le
+  résultat d'une action va aussi au journal ; le bilan de l'année garde sa pause et sa fenêtre. **Comparatif** : Population →
+  Comparatif des communes (`CommuneComparisonPage`, un `Tree` : ★, commune, habitants et écart sur 30 jours, chômage,
+  besoins, logements libres, caisse, impôt, stock en %, adhésion, pôle principal = celui qui tire le plus de légitimité de la
+  commune sur le registre de 30 jours ; tri au clic sur l'en-tête, un second clic inverse ; double-clic → menu Communes) ;
+  calcul dans `CommuneComparison.Rows`/`Sort` (sans Godot), textes dans `ComparisonText`. `TrendHistory` relève aussi les
+  habitants de chaque commune (`CommuneResidentsChange`). **Communes épinglées** : `CommunePins` (`MainMenu.Pins`), en tête
+  du comparatif quel que soit le tri et dans l'onglet « Suivi » (`TrackedSection.PinnedCommunes`, en tête ;
+  `NationStatus.Tracked(view, pins)`), clic → Communes → Habitants. Le comparatif est dans Population et non dans Communes :
+  le menu Communes a déjà plus d'onglets que sa largeur (Légitimité y est caché derrière les flèches en 1600 px). Tests
+  `LectureNationTests`. Essais : `--menu <menu> --onglet <titre>`, `--epingler` (la première commune), `--glossaire <mot>`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

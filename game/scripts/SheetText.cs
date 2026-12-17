@@ -25,6 +25,21 @@ public static class SheetText
         $"\n{Hint($"[color=#{UiTheme.Muted.ToHtml(false)}]{Escape(text.ToUpperInvariant())}[/color]", hint)}\n";
 
     /// <summary>
+    /// Un titre de section lié au glossaire (17 décembre 2026) : sa bulle d'aide, suivie de la définition du mot ; un clic
+    /// ouvre Aide → Glossaire sur ce mot (dans un <see cref="HintText"/>).
+    /// </summary>
+    public static string Section(string text, string hint, string glossaryId) =>
+        GlossaryText.Find(glossaryId) is null
+            ? Section(text, hint)
+            : $"\n[url={GlossaryText.LinkPrefix}{glossaryId}]"
+              + Hint($"[color=#{UiTheme.Muted.ToHtml(false)}]{Escape(text.ToUpperInvariant())}[/color]",
+                  hint + GlossaryText.Tooltip(glossaryId) + "\n(Clic : le glossaire)")
+              + "[/url]\n";
+
+    /// <summary>Un mot lié au glossaire (bulle de sa définition, glossaire au clic).</summary>
+    public static string Term(string text, string glossaryId) => GlossaryText.Link(text, glossaryId);
+
+    /// <summary>
     /// Une bulle d'aide au survol d'un texte BBCode déjà mis en forme. Le texte de la bulle ne peut contenir ni
     /// guillemet ni crochet (ils fermeraient la balise) : ils sont remplacés.
     /// </summary>

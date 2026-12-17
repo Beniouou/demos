@@ -37,7 +37,7 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         content.AddChild(_commune.Row());
 
         var title = Text();
-        title.Text = SheetText.Section("Part de chaque besoin couverte au dernier jour", PopulationText.NeedsTable)
+        title.Text = SheetText.Section("Part de chaque besoin couverte au dernier jour", PopulationText.NeedsTable, "besoin")
             + SheetText.Muted("Cliquez sur une case pour voir pourquoi ça manque.");
         content.AddChild(title);
 

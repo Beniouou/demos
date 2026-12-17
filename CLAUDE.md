@@ -146,9 +146,14 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   panneau arrêté au-dessus des notifications ; tests `OverlayLayoutTests`, `TrackerTabsTests` ; essais `--essai-suivi`
   et `--verifier-coin`) ;
   modes de carte à un clic (`MapModeBar`, `MapModeLayer` : chômage, besoins, légitimité produite, propriétaire) ; calcul
-  dans `NationStatus`, textes dans `StatusText`. Pas codé : bulles vers le glossaire, réglage des messages, communes
-  épinglées, comparatif des communes, mode trafic (à trancher) ; ensuite un tableau politique façon Democracy (lecture
-  seule) ; plus tard des menus rangés par domaine.
+  dans `NationStatus`, textes dans `StatusText`. Fin de l'étape 1, **codée le 17 décembre 2026** : Aide → Glossaire
+  (`GlossaryText`, `GlossaryPage` ; mots liés dans les fiches par `SheetText.Section(…, glossaryId)` ou
+  `GlossaryText.Link`, clic → `HintText.GlossaryRequested` → `MainMenu.ShowGlossary` ; définitions ajoutées aux bulles de
+  la barre du haut), Aide → Messages (`MessageSettings` : six catégories, « Notification + Journal », « Journal
+  seulement » ou « Rien », pour la partie ; chaque `JournalEntry` a sa `MessageCategory`), Population → Comparatif des
+  communes (`CommuneComparison`, `CommuneComparisonPage`, `ComparisonText`) et communes épinglées (`CommunePins`, en tête du
+  comparatif et dans l'onglet « Suivi ») ; pas de mode trafic pour l'instant (décidé le 17 décembre 2026). Ensuite un
+  tableau politique façon Democracy (lecture seule) ; plus tard des menus rangés par domaine.
 
 ## Où trouver quoi
 

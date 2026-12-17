@@ -27,8 +27,8 @@ public enum AlertKind { Hunger, EmptyFund, BlockedLine, PoleDebt, PromiseGauge }
 /// <param name="Pole">Pour une dette : le pôle (son insigne sert de logo).</param>
 public sealed record NationAlert(AlertKind Kind, string Key, string Text, string Tooltip, StatusLink Link, Orientation? Pole = null);
 
-/// <summary>Les sections de la liste du suivi, dans leur ordre.</summary>
-public enum TrackedSection { Construction, Laws, Budget, BlockedLines, Deadlines }
+/// <summary>Les sections de la liste du suivi, dans leur ordre (communes épinglées en tête, 17 décembre 2026).</summary>
+public enum TrackedSection { PinnedCommunes, Construction, Laws, Budget, BlockedLines, Deadlines }
 
 /// <summary>Une ligne de la liste du suivi.</summary>
 public sealed record TrackedItem(TrackedSection Section, string Text, string Tooltip, StatusLink? Link, double? Progress = null);
@@ -93,11 +93,20 @@ public static class NationStatus
     }
 
     /// <summary>
-    /// La liste du suivi : chantiers, lois votées en attente du 1er du mois, budget voté, lignes bloquées, échéances.
+    /// La liste du suivi : communes épinglées (17 décembre 2026), chantiers, lois votées en attente du 1er du mois, budget voté,
+    /// lignes bloquées, échéances.
     /// </summary>
-    public static IReadOnlyList<TrackedItem> Tracked(GameView view)
+    public static IReadOnlyList<TrackedItem> Tracked(GameView view, CommunePins? pins = null)
     {
         var items = new List<TrackedItem>();
+        if (pins is { Ids.Count: > 0 })
+        {
+            var pinned = view.Communes().Where(c => pins.IsPinned(c.Id)).ToList();
+            foreach (var row in CommuneComparison.Rows(pinned, pins, (_, _) => null, [])
+                         .OrderBy(r => pins.Ids.ToList().IndexOf(r.Id)))
+                items.Add(new TrackedItem(TrackedSection.PinnedCommunes, ComparisonText.Pinned(row), ComparisonText.PinnedTooltip(row),
+                    new StatusLink(StatusLinkKind.CommuneTab, row.Id, Tab: "Habitants")));
+        }
         var communeNames = view.CommuneNames().ToDictionary(c => c.Id, c => c.Name);
         var nextMonth = new System.DateOnly(view.Today.Year, view.Today.Month, 1).AddMonths(1);
 

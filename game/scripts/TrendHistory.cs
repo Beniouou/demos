@@ -7,7 +7,7 @@ namespace Demos.Game;
 
 /// <summary>
 /// Le relevé des chiffres de la barre du haut, pris chaque jour joué, gardé sur 30 jours (décidé le 16 décembre 2026,
-/// Socle, « Lecture de la nation ») : trésor, caisse de chaque commune, habitants, légitimité de chaque pôle. Il donne la
+/// Socle, « Lecture de la nation ») : trésor, caisse de chaque commune, habitants, légitimité de chaque pôle, habitants de chaque commune (17 décembre 2026, pour le comparatif). Il donne la
 /// tendance de chaque chiffre : l'écart entre aujourd'hui et le plus ancien relevé des 30 derniers jours. Sans effet sur
 /// la partie ; il ne dure que la partie.
 /// </summary>
@@ -20,7 +20,8 @@ public sealed class TrendHistory
         double Treasury,
         IReadOnlyDictionary<string, double> CommuneFunds,
         double Residents,
-        IReadOnlyDictionary<Orientation, double> Legitimacy);
+        IReadOnlyDictionary<Orientation, double> Legitimacy,
+        IReadOnlyDictionary<string, double> CommuneResidents);
 
     private readonly List<Snapshot> _snapshots = [];
 
@@ -32,7 +33,8 @@ public sealed class TrendHistory
             view.TreasuryBalance,
             view.CommuneNames().ToDictionary(c => c.Id, c => view.CommuneFundOf(c.Id)),
             view.TotalResidents,
-            Orientation.All.ToDictionary(pole => pole, view.LegitimacyOf));
+            Orientation.All.ToDictionary(pole => pole, view.LegitimacyOf),
+            view.Communes().ToDictionary(c => c.Id, c => c.Residents));
         if (_snapshots.Count > 0 && _snapshots[^1].Date == snapshot.Date)
             _snapshots[^1] = snapshot;
         else
@@ -53,6 +55,13 @@ public sealed class TrendHistory
     /// <summary>L'écart de la caisse d'une commune ; null si elle n'existait pas au plus ancien relevé.</summary>
     public double? CommuneFundChange(string communeId, double now) =>
         Oldest is { } oldest && oldest.CommuneFunds.TryGetValue(communeId, out var then) ? now - then : null;
+
+    /// <summary>
+    /// L'écart des habitants d'une commune (comparatif des communes, 17 décembre 2026) ; null si elle n'existait pas au plus
+    /// ancien relevé.
+    /// </summary>
+    public double? CommuneResidentsChange(string communeId, double now) =>
+        Oldest is { } oldest && oldest.CommuneResidents.TryGetValue(communeId, out var then) ? now - then : null;
 
     public double? LegitimacyChange(Orientation pole, double now) =>
         Oldest is { } oldest && oldest.Legitimacy.TryGetValue(pole, out var then) ? now - then : null;

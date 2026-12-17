@@ -33,7 +33,7 @@ public partial class LegitimacyPage : ScrollContainer, IMenuPage
         _text = Text();
         content.AddChild(_text);
         var title = Text();
-        title.Text = SheetText.Section("Évolution du stock", LegitimacyText.History);
+        title.Text = SheetText.Section("Évolution du stock", LegitimacyText.History, "legitimite");
         content.AddChild(title);
         content.AddChild(_chart);
     }
@@ -104,7 +104,7 @@ public partial class LegitimacyPage : ScrollContainer, IMenuPage
         }
         text.Append("[/table]\n");
 
-        text.Append(SheetText.Section("D'où vient le gain (par jour)", LegitimacyText.ByLaw));
+        text.Append(SheetText.Section("D'où vient le gain (par jour)", LegitimacyText.ByLaw, "adhesion"));
         var laws = ledger.Gains.GroupBy(g => g.LawId).OrderByDescending(l => l.Sum(g => g.Total)).ToList();
         if (laws.Count == 0)
             text.AppendLine(SheetText.Muted("Aucune loi n'a rapporté de légitimité."));

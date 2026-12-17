@@ -41,14 +41,14 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
 
         var ranks = Text();
         // Le titre et la légende des couleurs : une part trop étroite n'a pas la place d'écrire son nom.
-        ranks.Text = SheetText.Section("Par rang", string.Join("\n", System.Enum.GetValues<Rank>().Select(PopulationText.Rank)))
+        ranks.Text = SheetText.Section("Par rang", string.Join("\n", System.Enum.GetValues<Rank>().Select(PopulationText.Rank)), "rang")
             + string.Join("   ", System.Enum.GetValues<Rank>().Select((rank, index) =>
                 $"[color=#{UiTheme.SeriesColor(index).ToHtml(false)}]■[/color] {PopulationText.RankName(rank)}"));
         content.AddChild(ranks);
         content.AddChild(_ranks);
 
         var poles = Text();
-        poles.Text = SheetText.Section("Par pôle", PopulationText.Poles);
+        poles.Text = SheetText.Section("Par pôle", PopulationText.Poles, "pole");
         content.AddChild(poles);
         foreach (var axis in System.Enum.GetValues<IdeologicalAxis>())
         {

@@ -156,13 +156,13 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage
             + $" · {SheetText.Hint("rang", PopulationText.Rank(group.Rank))} {PopulationText.RankName(group.Rank)}");
 
         // Ce qu'il veut : ses pôles, donc des lois qui vont vers eux.
-        text.Append(SheetText.Section("Ce qu'il veut", PopulationText.Poles));
+        text.Append(SheetText.Section("Ce qu'il veut", PopulationText.Poles, "aspiration"));
         text.AppendLine($"{SheetText.Chips(group.Poles)}  {SheetText.Escape(group.IdeologyName)} : des lois qui vont vers "
             + string.Join(", ", group.Poles.Select(p => WorldText.PoleName(p).ToLowerInvariant())) + ".");
 
         // Son adhésion et les lois qu'il juge.
         var adhesion = group.Mean(g => g.Adhesion);
-        text.Append(SheetText.Section("Adhésion aux lois", PopulationText.Adhesion));
+        text.Append(SheetText.Section("Adhésion aux lois", PopulationText.Adhesion, "adhesion"));
         text.AppendLine($"{Gauge(adhesion, adhesion >= 0.5 ? new Color("#46a758") : UiTheme.Danger)}  {adhesion:P0} des lois qui le touchent acceptées");
         var stances = group.Locals
             .SelectMany(l => (l.Local.LawStances ?? []).Select(s => (Stance: s, Weight: s.Weight * l.Local.Population)))
@@ -191,7 +191,7 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage
             text.AppendLine(line);
 
         // Ses besoins, en bref (le détail est dans l'onglet Besoins).
-        text.Append(SheetText.Section("Besoins", PopulationText.Needs));
+        text.Append(SheetText.Section("Besoins", PopulationText.Needs, "besoin"));
         text.AppendLine($"Besoins couverts {group.Mean(g => g.NeedsSatisfaction):P0} → {PopulationText.Growth(group.Mean(g => g.NeedsSatisfaction))} par saison");
         var needs = group.Locals.SelectMany(l => (l.Local.NeedDetails ?? new Dictionary<string, NeedRecord>()).Select(n => (Need: n.Key, Record: n.Value, l.Local.Population)))
             .GroupBy(n => n.Need)

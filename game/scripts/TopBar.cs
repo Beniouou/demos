@@ -132,7 +132,7 @@ public partial class TopBar : PanelContainer
         {
             Text = "Ressources ▾",
             FocusMode = FocusModeEnum.None,
-            TooltipText = "Les stocks de la commune choisie : État, commune, privé et SCOP",
+            TooltipText = "Les stocks de la commune choisie : État, commune, privé et SCOP" + GlossaryText.Tooltip("ressources"),
             Disabled = true,
         };
         _resourcesButton.Pressed += ToggleResources;
@@ -214,14 +214,14 @@ public partial class TopBar : PanelContainer
         var treasury = view.TreasuryBalance;
         var treasuryChange = Trends.TreasuryChange(treasury);
         UiTheme.ShowTrend(_treasuryTrend, Direction(treasuryChange, treasury));
-        _treasuryBox.TooltipText = TrendText.Treasury(treasury, treasuryChange, days, flows);
+        _treasuryBox.TooltipText = TrendText.Treasury(treasury, treasuryChange, days, flows) + GlossaryText.Tooltip("tresor");
 
         if (communeId is not null)
         {
             var fund = view.CommuneFundOf(communeId);
             var fundChange = Trends.CommuneFundChange(communeId, fund);
             UiTheme.ShowTrend(_fundTrend, Direction(fundChange, fund));
-            _fundBox.TooltipText = TrendText.CommuneFund(communeName ?? communeId, fund, fundChange, days);
+            _fundBox.TooltipText = TrendText.CommuneFund(communeName ?? communeId, fund, fundChange, days) + GlossaryText.Tooltip("caisse");
         }
 
         var residents = view.TotalResidents;
@@ -234,7 +234,7 @@ public partial class TopBar : PanelContainer
             var stock = view.LegitimacyOf(pole);
             var change = Trends.LegitimacyChange(pole, stock);
             UiTheme.ShowTrend(_legitimacyTrend[pole], Direction(change, stock));
-            _legitimacyChip[pole].TooltipText = TrendText.Legitimacy(pole.Code, WorldText.PoleName(pole), stock, change, days);
+            _legitimacyChip[pole].TooltipText = TrendText.Legitimacy(pole.Code, WorldText.PoleName(pole), stock, change, days) + GlossaryText.Tooltip("legitimite");
         }
     }
 
