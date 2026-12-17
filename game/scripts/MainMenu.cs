@@ -104,6 +104,8 @@ public partial class MainMenu : HBoxContainer
             ], Wide: true),
             new("Lois",
             [
+                // Le tableau politique façon Democracy, en lecture seule (Lecture de la nation, étape 2, 17 décembre 2026).
+                new("Tableau politique", () => new PoliticalBoardPage(view, (menu, tab) => Callable.From(() => OpenTab(menu, tab)).CallDeferred())),
                 new("Code civil", () => new CivilCodePage(view, desk)),
                 new("Éditeur de lois", () => new LawCommissionPage(view, desk)),
             ], Wide: true),
@@ -467,7 +469,7 @@ public partial class MainMenu : HBoxContainer
     private static Texture2D? GetTabIcon(string title) => title switch
     {
         "Filtres" => IconRegistry.GetMenuIcon("Carte", 16),
-        "Code civil" or "Éditeur de lois" => IconRegistry.GetMenuIcon("Lois", 16),
+        "Code civil" or "Éditeur de lois" or "Tableau politique" => IconRegistry.GetMenuIcon("Lois", 16),
         "Gestion des entités politiques" or "Organisme" => IconRegistry.GetMenuIcon("Structure", 16),
         "Création d'entité politique" => IconRegistry.GetCategoryIcon("Administration", 16),
         "Besoins" or "Évolution" or "Habitants" => IconRegistry.GetMenuIcon("Population", 16),

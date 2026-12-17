@@ -152,8 +152,12 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   la barre du haut), Journal → Réglage des messages (`MessageSettings` : six catégories, « Notification + Journal », « Journal
   seulement » ou « Rien », pour la partie ; chaque `JournalEntry` a sa `MessageCategory`), Population → Comparatif des
   communes (`CommuneComparison`, `CommuneComparisonPage`, `ComparisonText`) et communes épinglées (`CommunePins`, en tête du
-  comparatif et dans l'onglet « Suivi ») ; pas de mode trafic pour l'instant (décidé le 17 décembre 2026). Ensuite un
-  tableau politique façon Democracy (lecture seule) ; plus tard des menus rangés par domaine.
+  comparatif et dans l'onglet « Suivi ») ; pas de mode trafic pour l'instant (décidé le 17 décembre 2026). Étape 2,
+  **codée le 17 décembre 2026** : Lois → Tableau politique (premier onglet, sans raccourci), façon Democracy, en lecture
+  seule, nation ou commune : lois par domaine, groupes et adhésion, pôles et légitimité, besoins, budget, trésor, et les
+  liens loi → groupe, loi → pôle, groupe → pôle, poste du budget → pôle, groupe → besoin le moins couvert ; survol qui
+  éclaire, clic qui garde avec fiche et « Voir » (`GameView.PoliticalBoard`, `PoliticalBoardPage`, `PoliticalBoardCanvas`,
+  `PoliticalBoardText`). Plus tard des menus rangés par domaine.
 
 ## Où trouver quoi
 

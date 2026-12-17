@@ -527,6 +527,30 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   `NationStatus.Tracked(view, pins)`), clic → Communes → Habitants. Le comparatif est dans Population et non dans Communes :
   le menu Communes a déjà plus d'onglets que sa largeur (Légitimité y est caché derrière les flèches en 1600 px). Tests
   `LectureNationTests`. Essais : `--menu <menu> --onglet <titre>`, `--epingler` (la première commune), `--glossaire <mot>`.
+- Lecture de la nation, étape 2 : tableau politique (décidé et codé le 17 décembre 2026, Socle ; choix de l'utilisateur :
+  budget et trésor, besoins, vue par commune ; les quatre liens proposés ; Lois → Tableau politique, premier onglet, sans
+  raccourci ; survol qui éclaire, clic qui garde). Lecture seule, rien de la partie n'y change (simulation 3 ans identique :
+  98 130 / 116 698 / 118 891, 5 319). **Lecture** : `GameView.PoliticalBoard(communeId?)` (`GameView.PoliticalBoard.cs`)
+  bâtit `PoliticalBoardView` à partir des lectures existantes seulement : `Laws()` ou `LawsApplyingTo(commune)`
+  (`BoardLawView`, efficacité `LawEfficiencyIn` dans une commune, 1 pour la nation), groupes locaux réunis par nom de
+  classe comme Population → Groupes et attentes (`BoardGroupView` : membres, adhésion et besoins pondérés, besoin le moins
+  couvert), `LegitimacyOf` et `LegitimacyLedger` (`BoardPoleView` : stock de la nation, produit sur les jours gardés et le
+  dernier jour, filtré par commune), besoins (`BoardNeedView`, moyenne de `NeedDetails` pondérée par les membres),
+  `Budget()` (`BoardBudgetView`) et `TreasuryFlows()` (`BoardTreasuryView`, avec la caisse de la commune). Liens
+  `BoardLinkView` (clés `BoardNode` : `loi:`, `groupe:`, `pole:`, `besoin:`, `budget:`, `tresor`) : `LawGroup` (valeur =
+  poids jugé `LawStanceView.Weight` × membres, part acceptée pondérée), `LawPole` et `GroupPole` (légitimité du relevé,
+  30 jours), `GroupNeed` (besoin le moins couvert), `BudgetPole` (`BudgetItems.PoleOf`, le pôle qui paie la hausse au
+  vote). Tests `PoliticalBoardTests` (lois, membres et pôles repris, chaque lien entre deux éléments, légitimité égale au
+  relevé, jugement d'un groupe, pôle du budget, vue d'une commune, commune inconnue). **Interface** : `PoliticalBoardPage`
+  (choix « Toute la nation » ou une commune en `OptionButton`, dessin, légende, fiche `RichTextLabel` de 136 px et « Voir »,
+  qui ouvre Code civil, Groupes et attentes, Légitimité, Besoins ou Budget par `MainMenu.OpenTab`, différé ; tableau refait
+  au changement de jour, de commune ou du nombre de lois), `PoliticalBoardCanvas` (Godot dessine quatre colonnes : lois
+  rangées par domaine à 25 % de la largeur, groupes à 31 %, pôles puis besoins à 65 %, budget puis trésor à 85 % ; hauteur
+  des lignes ajustée au nombre ; liens en courbes de Bézier, pâles par défaut, seuls ceux de l'élément actif vifs ;
+  épaisseur selon la valeur dans sa sorte ; budget → pôle en pointillés ; bulle `PoliticalBoardText.Tooltip`),
+  `PoliticalBoardText` (textes, fiche, destination de « Voir »). Essai : `-- --menu Lois --onglet "Tableau politique"
+  --tableau pole:CO` (choisit un élément à la première ouverture). Vérifié en 1600 × 900 (bac à sable, 30 jours : rien
+  choisi, un groupe, le pôle CO).
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes
