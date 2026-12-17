@@ -46,6 +46,33 @@ public partial class PoliticalBoardCanvas : Control
     /// <summary>L'élément éclairé : celui sous la souris, sinon celui choisi.</summary>
     public string? Active => _hovered ?? Selected;
 
+    /// <summary>La disposition : cercle à secteurs (par défaut) ou colonnes (17 décembre 2026).</summary>
+    public BoardLayout Layout { get; private set; } = BoardLayout.Circle;
+
+    /// <summary>Le zoom : l'élément choisi au centre, ses voisins autour.</summary>
+    public bool Zoom { get; private set; }
+
+    public void SetLayout(BoardLayout layout)
+    {
+        Layout = layout;
+        QueueRedraw();
+    }
+
+    public void SetZoom(bool zoom)
+    {
+        Zoom = zoom;
+        QueueRedraw();
+    }
+
+    /// <summary>Choisit un bâtiment d'une catégorie (ou toute la catégorie, null), comme dans le menu de sa case.</summary>
+    public void ChooseBuilding(string category, string? buildingId) => OnMenu(category, buildingId);
+
+    /// <summary>La catégorie d'un élément « categorie:… » ou « batiment:… », ou null.</summary>
+    public string? CategoryOf(string? node) =>
+        node is null || _board is null ? null
+        : _board.BuildingOf(node) is { } building ? building.Category
+        : _board.Categories.FirstOrDefault(c => BoardNode.Category(c.Name) == node)?.Name;
+
     public void SetBoard(PoliticalBoardView board, IReadOnlyDictionary<string, string> domains)
     {
         _board = board;
@@ -188,7 +215,20 @@ public partial class PoliticalBoardCanvas : Control
         _boxes.Clear();
         if (_board is not { } board)
             return;
+        // Les menus des catégories ne servent que dans les colonnes ; ailleurs, le bâtiment se choisit sous le schéma.
+        foreach (var menu in _menus.Values)
+            menu.Visible = Layout == BoardLayout.Columns && !Zoom;
+        if (Zoom)
+            DrawZoom(board);
+        else if (Layout == BoardLayout.Circle)
+            DrawCircle(board);
+        else
+            DrawColumns(board);
+    }
 
+    /// <summary>Les quatre colonnes : lois par domaine ; groupes puis bâtiments ; pôles puis besoins ; budget, trésor, caisses.</summary>
+    private void DrawColumns(PoliticalBoardView board)
+    {
         var font = GetThemeDefaultFont();
         var size = GetThemeDefaultFontSize();
         var small = size - 3;
@@ -451,18 +491,7 @@ public partial class PoliticalBoardCanvas : Control
             if (!lit && link.Kind is BoardLinkKind.LawBuilding or BoardLinkKind.BuildingFund)
                 continue;
 
-            var color = link.Kind switch
-            {
-                BoardLinkKind.LawGroup => link.Share >= 0.5 ? UiTheme.Rising : UiTheme.Danger,
-                BoardLinkKind.LawPole or BoardLinkKind.GroupPole or BoardLinkKind.BudgetPole => UiTheme.PoleColor(Pole(board, link.To)),
-                // Le travail des groupes, en bleu ; une loi qui vise des bâtiments, en clair ; la production pour un besoin, en
-                // vert des besoins ; la caisse du propriétaire, à sa couleur (comme le mode de carte Propriétaire).
-                BoardLinkKind.GroupBuilding => UiTheme.OtherCommune,
-                BoardLinkKind.LawBuilding => UiTheme.Text,
-                BoardLinkKind.BuildingNeed => UiTheme.ModeNeeds,
-                BoardLinkKind.BuildingFund => UiTheme.OwnerColor(Demos.Domain.Politics.Ownership.Public, link.To == BoardNode.Treasury),
-                _ => NeedColor(link.Share),
-            };
+            var color = LinkColor(board, link);
             var alpha = lit ? 0.9f : link.Kind == BoardLinkKind.LawPole ? 0.08f : link.Kind is BoardLinkKind.GroupBuilding or BoardLinkKind.BuildingNeed ? 0.12f : 0.16f;
             var width = (float)(1 + 3 * System.Math.Sqrt(link.Value / max[link.Kind])) * (lit ? 1.4f : 1f);
 

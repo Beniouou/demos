@@ -363,6 +363,32 @@ public static class PoliticalBoardText
             text.AppendLine("Lois qui le visent : " + SheetText.Escape(string.Join(" · ", laws.Select(l => $"{name(l.From)} ({l.Value:N0} {perLaw})"))));
     }
 
+
+    // --- Cercle et zoom (17 décembre 2026) ---
+
+    public const string Economy = "Économie";
+    public const string Circle = "Cercle";
+    public const string Columns = "Colonnes";
+    public const string ZoomButton = "Zoom";
+    public const string ZoomTooltip = "L'élément choisi au centre, ses voisins autour avec le chiffre de leur lien ; un clic sur un voisin le met au centre.";
+    public const string LayoutTooltip = "Cercle : un secteur par sorte d'élément, les liens en cordes. Colonnes : les lois, les groupes et les bâtiments, les pôles et les besoins, le budget.";
+    public const string ZoomHint = "Choisissez un élément d'un clic (en cercle ou en colonnes), puis revenez au zoom : il sera au centre.";
+    public const string NoLink = "aucun lien";
+    public const string BuildingMenuTooltip = "Choisir un bâtiment de la catégorie choisie : ses liens prennent la place de ceux de la catégorie.";
+
+    /// <summary>Le chiffre d'un lien, dans une case du zoom.</summary>
+    public static string LinkFigure(BoardLinkView link) => link.Kind switch
+    {
+        BoardLinkKind.LawGroup => $"accepte {link.Share:P0}",
+        BoardLinkKind.GroupNeed => $"couvert {link.Share:P0}",
+        BoardLinkKind.LawPole or BoardLinkKind.GroupPole => $"légitimité {link.Value:N2}",
+        BoardLinkKind.BudgetPole => $"enveloppe {Money(link.Value)}",
+        BoardLinkKind.GroupBuilding => $"{link.Value:N0} y travaillent",
+        BoardLinkKind.BuildingNeed => $"{link.Value:N1} produits",
+        BoardLinkKind.BuildingFund => $"{link.Value:N0} travailleurs",
+        _ => $"vise {link.Value:N0}",
+    };
+
     public static string ShortBudgetName(BudgetItem item) => item switch
     {
         BudgetItem.Grants => "Dotations",

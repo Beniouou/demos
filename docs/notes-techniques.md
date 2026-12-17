@@ -573,6 +573,16 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   seul, juste sous Carte (`MainMenu.NationSchemeMenu`), en plein écran : `Menu.Full` cache la carte (`SetWide(wide, full)`,
   `_map.Visible`) tant qu'il est ouvert. Pas encore d'icône pour son bouton. Cases un peu plus hautes (pôles 30, budget 42,
   catégories jusqu'à 30, besoins jusqu'à 28). Essai : `-- --menu "Schéma de la nation" --tableau groupe:Ouvriers…`.
+- Schéma de la nation, cercle et zoom (17 décembre 2026, choix de l'utilisateur) : boutons « Cercle | Colonnes » et « Zoom »
+  en haut (`PoliticalBoardCanvas.Layout`, `BoardLayout`, `Zoom` ; dessin dans `PoliticalBoardCanvas.Circle.cs`). Cercle (par
+  défaut) : six secteurs teintés dans l'ordre Lois, Groupes, Bâtiments, Besoins, Économie, Pôles (les sortes qui se lient
+  le plus sont voisines), une pastille par élément sur une ellipse à pas d'angle égaux (serrées sur les côtés, écartées en
+  haut et en bas), nom vers l'extérieur (en haut et en bas, un sur deux un cran plus loin), liens en cordes (Bézier tirée
+  vers le centre), très pâles hors survol. Zoom : l'élément choisi au centre, ses voisins à intervalles égaux le long d'une
+  ellipse (`AlongEllipse`), chaque case aussi large que ses voisines le permettent, avec le chiffre du lien
+  (`PoliticalBoardText.LinkFigure`) ; un clic sur un voisin le met au centre. Hors colonnes, le bâtiment d'une catégorie se
+  choisit dans un menu sous le schéma (`PoliticalBoardPage.UpdateBuildingMenu`, `PoliticalBoardCanvas.ChooseBuilding`).
+  Couleur et flèche d'un lien communes aux trois vues (`LinkColor`, `DrawArrow`). Essais : `--disposition colonnes`, `--zoom`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

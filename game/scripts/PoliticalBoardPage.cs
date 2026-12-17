@@ -21,6 +21,12 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
     private readonly PoliticalBoardCanvas _canvas = null!;
     private readonly RichTextLabel _sheet = null!;
     private readonly Button _see = null!;
+    private readonly Button _circle = null!;
+    private readonly Button _columns = null!;
+    private readonly Button _zoom = null!;
+    private readonly OptionButton _buildingMenu = null!;
+    private readonly List<string?> _buildingIds = [];
+    private string? _buildingCategory;
     private readonly List<string?> _scopeIds = [];
     private Dictionary<string, string> _domains = [];
     private PoliticalBoardView? _board;
@@ -37,6 +43,14 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
         _scope = new OptionButton { TooltipText = PoliticalBoardText.ScopeTooltip, CustomMinimumSize = new Vector2(220, 0), FocusMode = FocusModeEnum.None };
         _scope.ItemSelected += _ => { _shownKey = ""; Refresh(); };
         top.AddChild(_scope);
+        // La disposition (cercle à secteurs ou colonnes) et le zoom sur l'élément choisi (17 décembre 2026).
+        var layouts = new ButtonGroup();
+        _circle = new Button { Text = PoliticalBoardText.Circle, ToggleMode = true, ButtonGroup = layouts, ButtonPressed = true, FocusMode = FocusModeEnum.None, TooltipText = PoliticalBoardText.LayoutTooltip };
+        _columns = new Button { Text = PoliticalBoardText.Columns, ToggleMode = true, ButtonGroup = layouts, FocusMode = FocusModeEnum.None, TooltipText = PoliticalBoardText.LayoutTooltip };
+        _zoom = new Button { Text = PoliticalBoardText.ZoomButton, ToggleMode = true, FocusMode = FocusModeEnum.None, TooltipText = PoliticalBoardText.ZoomTooltip };
+        top.AddChild(_circle);
+        top.AddChild(_columns);
+        top.AddChild(_zoom);
         var intro = new Label
         {
             Text = PoliticalBoardText.Intro,
@@ -51,6 +65,9 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
         _canvas = new PoliticalBoardCanvas();
         _canvas.SelectionChanged += _ => ShowSheet();
         AddChild(_canvas);
+        _circle.Pressed += () => { _canvas.SetLayout(BoardLayout.Circle); ShowSheet(); };
+        _columns.Pressed += () => { _canvas.SetLayout(BoardLayout.Columns); ShowSheet(); };
+        _zoom.Toggled += on => { _canvas.SetZoom(on); ShowSheet(); };
 
         var legend = new Label { Text = PoliticalBoardText.Legend, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         legend.AddThemeColorOverride("font_color", UiTheme.Muted);
@@ -68,6 +85,9 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
         bottom.AddChild(_sheet);
+        _buildingMenu = new OptionButton { Visible = false, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin, ClipText = true, CustomMinimumSize = new Vector2(220, 0), TooltipText = PoliticalBoardText.BuildingMenuTooltip };
+        _buildingMenu.ItemSelected += index => { if (_buildingCategory is { } category) _canvas.ChooseBuilding(category, _buildingIds[(int)index]); };
+        bottom.AddChild(_buildingMenu);
         _see = new Button { Text = PoliticalBoardText.See, SizeFlagsVertical = SizeFlags.ShrinkBegin, Disabled = true, FocusMode = FocusModeEnum.None };
         _see.Pressed += OpenSelected;
         bottom.AddChild(_see);
@@ -96,7 +116,7 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
     private static bool _commandLineRead;
     private static string? _commandLineChoice;
 
-    // Essai : « -- --menu Lois --tableau pole:CO » choisit un élément dès qu'il est sur le tableau (captures ; les besoins
+    // Essai : « -- --menu "Schéma de la nation" --tableau pole:CO » choisit un élément dès qu'il est sur le tableau (captures ; les besoins
     // n'y sont qu'après la première journée).
     private void ChooseFromCommandLine()
     {
@@ -107,6 +127,15 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
             var index = System.Array.IndexOf(args, "--tableau");
             if (index >= 0 && index + 1 < args.Length)
                 _commandLineChoice = args[index + 1];
+            // « --disposition colonnes » et « --zoom » : la disposition et le zoom (captures).
+            var layout = System.Array.IndexOf(args, "--disposition");
+            if (layout >= 0 && layout + 1 < args.Length && args[layout + 1] == "colonnes")
+            {
+                _columns.ButtonPressed = true;
+                _canvas.SetLayout(BoardLayout.Columns);
+            }
+            if (args.Contains("--zoom"))
+                _zoom.ButtonPressed = true;
         }
         if (_commandLineChoice is { } node && _canvas.Select(node))
             _commandLineChoice = null;
@@ -136,6 +165,36 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
         var selected = _canvas.Selected;
         _sheet.Text = PoliticalBoardText.Sheet(_board, selected, _domains);
         _see.Disabled = selected is null || PoliticalBoardText.Destination(selected) is null;
+        UpdateBuildingMenu(selected);
+    }
+
+    /// <summary>
+    /// Hors des colonnes, le bâtiment d'une catégorie se choisit sous le schéma : le menu montre les bâtiments de la catégorie
+    /// choisie (ou de celle du bâtiment choisi).
+    /// </summary>
+    private void UpdateBuildingMenu(string? selected)
+    {
+        var category = _canvas.CategoryOf(selected);
+        var buildings = category is null ? null : _board?.Categories.FirstOrDefault(c => c.Name == category);
+        _buildingMenu.Visible = buildings is not null && (_canvas.Layout != BoardLayout.Columns || _canvas.Zoom);
+        if (buildings is null)
+            return;
+        if (category != _buildingCategory || _buildingIds.Count != buildings.Buildings.Count + 1)
+        {
+            _buildingCategory = category;
+            _buildingIds.Clear();
+            _buildingMenu.Clear();
+            _buildingMenu.AddItem(PoliticalBoardText.AllBuildings(buildings));
+            _buildingIds.Add(null);
+            var severalCommunes = _board!.CommuneId is null && buildings.Buildings.Select(b => b.CommuneName).Distinct().Count() > 1;
+            foreach (var building in buildings.Buildings)
+            {
+                _buildingMenu.AddItem(PoliticalBoardText.BuildingItem(building, severalCommunes));
+                _buildingIds.Add(building.Id);
+            }
+        }
+        var chosen = _board!.BuildingOf(selected ?? "")?.Id;
+        _buildingMenu.Select(System.Math.Max(0, _buildingIds.IndexOf(chosen)));
     }
 
     private void OpenSelected()
