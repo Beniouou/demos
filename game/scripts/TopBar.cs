@@ -118,7 +118,11 @@ public partial class TopBar : PanelContainer
         // 8 décembre 2026).
         row.AddChild(new VSeparator());
         _fundBox = Group(row);
+        // Le nom de la commune se coupe en « … » quand la place manque (largeur donnée par FitCommuneName) : un nom long ou
+        // de grands chiffres ne poussent plus l'écran au-delà de la fenêtre (17 décembre 2026 : à 1 611 px, le coin du suivi
+        // sortait de l'écran). Le nom entier est dans la bulle de la caisse.
         _communeName = UiTheme.Caption("Caisse");
+        _communeName.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _fundBox.AddChild(_communeName);
         _communeFund = UiTheme.Title("");
         _fundBox.AddChild(_communeFund);
@@ -179,6 +183,7 @@ public partial class TopBar : PanelContainer
         {
             var fund = view.CommuneFundOf(communeId);
             _communeName.Text = $"Caisse de {commune.Name}";
+            FitCommuneName();
             _communeFund.Text = $"{fund:N0}";
             _communeFund.AddThemeColorOverride("font_color", fund < 0 ? UiTheme.Danger : UiTheme.Text);
         }
@@ -235,6 +240,21 @@ public partial class TopBar : PanelContainer
 
     private static TrendText.Direction? Direction(double? change, double now) =>
         change is { } value ? TrendText.DirectionOf(value, now) : null;
+
+    /// <summary>
+    /// La largeur du nom de la caisse : tout le texte si la barre tient dans la fenêtre, sinon ce qui reste (40 px au moins).
+    /// </summary>
+    private void FitCommuneName()
+    {
+        var natural = _communeName.GetThemeFont("font")
+            .GetStringSize(_communeName.Text, HorizontalAlignment.Left, -1, _communeName.GetThemeFontSize("font_size")).X;
+        var row = (Control)_fundBox.GetParent();
+        var others = row.GetCombinedMinimumSize().X - _communeName.GetCombinedMinimumSize().X
+            + GetThemeStylebox("panel").GetMinimumSize().X;
+        var width = Mathf.Ceil(Mathf.Clamp(GetViewportRect().Size.X - others, 40, natural));
+        if (!Mathf.IsEqualApprox(width, _communeName.CustomMinimumSize.X))
+            _communeName.CustomMinimumSize = new Vector2(width, 0);
+    }
 
     /// <summary>Un groupe serré (icône, chiffre, flèche) qui porte une bulle.</summary>
     private static Control Group(HBoxContainer row)

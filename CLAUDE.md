@@ -86,7 +86,7 @@ va dans `docs/notes-techniques.md` (« Historique des références de simulation
   Le chantier de la carte se coordonne avec l'agent Gemini dans `coordination-carte.md` (à côté du dépôt, règles dans
   `GEMINI.md`).
 
-## État du projet (résumé au 16 décembre 2026)
+## État du projet (résumé au 17 décembre 2026)
 
 Détail de chaque point, avec les classes et les réglages : `docs/notes-techniques.md`, à lire **par section** (recherche),
 jamais en entier. Suivi par thème et points en attente : document Claude Docs « Demos — Suivi du projet »
@@ -137,9 +137,14 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   **codé le 16 décembre 2026** : tendance sur 30 jours de chaque chiffre de la barre du haut (flèche, écart au survol,
   `TrendHistory`, `TrendText` ; habitants ajoutés ; la barre demande 1 527 px) et détail des entrées et sorties du trésor
   au survol (`TreasuryLedger`/`LedgerTreasury` dans `Demos.Application`, `GameView.TreasuryFlows`, sans effet sur la
-  partie) ; alertes en logos (`AlertBadges` : un logo par sorte avec le nombre de cas,
-  bulle au survol, détail et « Voir » au clic ; faim sous 80 %, caisse de commune à zéro, ligne bloquée, pôle en dette,
-  jauge sous le seuil) ; liste du suivi par-dessus la carte (`TrackerPanel` : logos d'alerte puis bouton « Suivi » en haut à droite de la carte, liste qui se déroule dessous et se replie en glissant ; carte à 320 px au moins et barre des modes qui passe à la ligne, pour que le menu Communes tienne en 1 600 px) ;
+  partie) ; alertes (faim sous 80 %, caisse de commune à zéro, ligne bloquée, pôle en dette, jauge sous le seuil) et liste
+  du suivi réunies le 17 décembre 2026 en un panneau à onglets en haut à droite de la carte (`TrackerPanel`, état dans
+  `TrackerTabs`) : « Alertes » (petits logos de chaque sorte avec leur nombre, `AlertBadges`, onglet absent sans alerte,
+  chaque cas avec « Voir ») et « Suivi », bouton ▴ / ▾, contenu qui se déroule dessous, visible aussi menu ouvert ; carte à
+  320 px au moins et barre des modes qui passe à la ligne, pour que le menu Communes tienne en 1 600 px ; coin de la carte
+  sans recouvrement (`OverlayLayout`, nom de la caisse coupé en « … » pour que la barre du haut tienne dans la fenêtre,
+  panneau arrêté au-dessus des notifications ; tests `OverlayLayoutTests`, `TrackerTabsTests` ; essais `--essai-suivi`
+  et `--verifier-coin`) ;
   modes de carte à un clic (`MapModeBar`, `MapModeLayer` : chômage, besoins, légitimité produite, propriétaire) ; calcul
   dans `NationStatus`, textes dans `StatusText`. Pas codé : bulles vers le glossaire, réglage des messages, communes
   épinglées, comparatif des communes, mode trafic (à trancher) ; ensuite un tableau politique façon Democracy (lecture

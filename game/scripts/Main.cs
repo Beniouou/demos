@@ -197,6 +197,11 @@ public partial class Main : Node
         // « --transport » : Communes → Transport de la première commune, avec ses sentiers (essais, captures).
         if (System.Array.IndexOf(args, "--transport") >= 0 && _view.Roads().FirstOrDefault() is { } road)
             _hud.Menu.ShowRoad(road.A, road.B);
+        // « --essai-suivi » : une alerte de chaque sorte et une longue liste du suivi ; « --verifier-coin » : ce qui se recouvre
+        // sur la carte, en ERROR (essais, 17 décembre 2026).
+        _hud.SampleStatus = System.Array.IndexOf(args, "--essai-suivi") >= 0;
+        if (System.Array.IndexOf(args, "--verifier-coin") >= 0)
+            _hud.CheckOverlaysLater();
         // « --mode <nom> » : ce mode de carte dès le départ (essais, captures).
         var mode = System.Array.IndexOf(args, "--mode");
         if (mode >= 0 && mode + 1 < args.Length)

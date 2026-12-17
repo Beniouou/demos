@@ -1,3 +1,4 @@
+notes2?
 # Projet Démos — notes techniques
 
 Détail de l'implémentation, sorti du CLAUDE.md le 5 décembre 2026 pour l'alléger. Ce fichier est une référence :
@@ -461,15 +462,15 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   donne les alertes (`NationAlert`, clé stable, `StatusLink`) et les lignes du suivi (`TrackedItem`, `TrackedSection`) ;
   textes dans `StatusText`. Alertes : faim (`NeedCells[("Food", null)].Coverage` sous `HungerThreshold` 0,8, proposition)
   → Communes → Habitants ; caisse de commune ≤ 0 → Économie → Budget ; ligne `MissingLogistics` → Unités de production du
-  client ; pôle sous 0 → Population → Légitimité ; jauge sous `RuptureThreshold` → La Promesse. `AlertBadges` (par-dessus la
+  client ; pôle sous 0 → Population → Légitimité ; jauge sous `RuptureThreshold` → La Promesse. `AlertBadges` (remplacé le 17 décembre 2026 par l'onglet « Alertes », voir « Coin de la carte » plus bas ; avant : par-dessus la
   carte en haut à droite, remplace le 16 décembre 2026 la bande de textes `AlertStrip` : un logo par sorte `AlertKind` sur
   une pastille `UiTheme.AlertBadge`, nombre de cas, bulle `StatusText.KindSummary` au survol, au clic une `PopupPanel`
   avec chaque cas et « Voir », pulsation quand un cas apparaît, rien quand tout va bien ; logos : pain, trésor,
   logistique, insigne du pôle le plus endetté, « § » provisoire pour la jauge faute d'icône de La Promesse), `TrackerPanel` (coin en haut à droite
   de la carte, par-dessus : une ligne avec les logos d'alerte (`AddBeside`, bulle de détail sous le logo) puis le bouton
   « Suivi » `Tab`, toujours dans le coin ; la liste se déroule dessous dans un tiroir `_drawer` dont la hauteur glisse de
-  0 à celle de la liste en 0,22 s, style `UiTheme.TrackerOverlay` ; la carte garde toute sa largeur ; un menu ouvert
-  cache la liste, pas le bouton ; sur une carte étroite, `Hud.PlaceCorners` fait passer la barre des modes à la ligne,
+  0 à celle de la liste en 0,22 s, style `UiTheme.TrackerOverlay` ; la carte garde toute sa largeur ; la liste reste
+  visible menu ouvert (17 décembre 2026) ; bouton « Suivi ▾ » replié, « Suivi ▴ » déplié ; sur une carte étroite, `Hud.PlaceCorners` fait passer la barre des modes à la ligne,
   `MapModeBar.FitWidth`, et descend le coin sous elle ; la carte peut descendre à 320 px, `Hud.MapMinWidth`, pour que
   le menu Communes, 1 214 px, tienne en 1 600 px) : chantiers (barre de progression, clic : carte
   centrée et pulsation), lois votées (`VotedLawChanges`), budget voté (`Budget().Pending`), lignes bloquées, échéances
@@ -480,6 +481,22 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   par jour), calque `MapModeLayer` (sous les communes ; ressort coloré `UiTheme.ModeColor` et chiffre écrit ; propriétaire :
   cercle autour des bâtiments posés, anneau des parts par commune, `UiTheme.OwnerColor` avec la couleur de la commune
   `CommuneOwned`). Essai : `-- --mode Chômage`.
+- Coin de la carte sans recouvrement (corrigé le 17 décembre 2026). Constaté en 1600 × 900, bac à sable : la barre du haut
+  demandait 1 611 px (nom de la commune, grands chiffres), l'écran débordait de 11 px et le coin du suivi sortait à droite ;
+  la liste du suivi passait sous les notifications ; la bulle d'une alerte s'ouvrait sur la liste ; liste (250 px) plus
+  étroite que la ligne logos + bouton. Correctif : `TopBar.FitCommuneName` (nom de la caisse en « … », largeur = ce qui reste
+  dans la fenêtre) ; `OverlayLayout` (`game/scripts`, sans Godot, relié au projet de tests) : `CornerTop`, `ListWidth`,
+  `ListBottom` (au-dessus des notifications), `ListHeight` ; `TrackerPanel.ListBottom`/`ShownList`, `Hud.PlaceCorners`.
+  Tests `OverlayLayoutTests`. **Panneau à onglets** (décidé et codé le 17 décembre 2026, Socle) : `TrackerPanel` a une ligne
+  d'onglets, « Alertes » (bouton au fond `UiTheme.AlertBadge`, dans lequel `AlertBadges` pose un logo de 18 px par sorte et
+  le nombre de cas en rouge ; absent sans alerte) puis « Suivi », et un bouton ▴ / ▾ ; le contenu de l'onglet choisi
+  (chaque alerte avec son logo de sorte, son texte et « Voir », ou les lignes du suivi) se déroule dessous, visible aussi
+  menu ouvert. Les pastilles et leurs bulles (`PopupPanel`) sont retirées. État des onglets dans `TrackerTabs`
+  (`game/scripts`, sans Godot, relié aux tests ; `SetAlerts`, `Click`, `ToggleFold`) : sans alerte l'onglet part et le
+  suivi revient ; tant que le joueur n'a rien choisi, les premières alertes s'ouvrent seules ; ensuite une nouvelle alerte
+  fait seulement pulser l'onglet. Tests `TrackerTabsTests`. Le bouton « Suivi ▾/▴ » de la veille est devenu cet onglet. Essais (`Hud.Check.cs`) : `--essai-suivi` (une alerte de chaque sorte, 14 chantiers),
+  `--verifier-coin` (avec une fenêtre, par exemple `--write-movie` ; écrit « ERROR: coin de la carte … » pour chaque
+  recouvrement ; sans effet en `--headless`, où la vue fait 64 px).
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

@@ -18,7 +18,6 @@ public partial class Hud : Control
     private Button _journalButton = null!;
     private JournalPopup _journalPopup = null!;
     private NotificationStack _notifications = null!;
-    private AlertBadges _alerts = null!;
     private TrackerPanel _tracker = null!;
 
     /// <summary>Largeur minimale de la carte quand un menu est ouvert, en pixels.</summary>
@@ -83,8 +82,8 @@ public partial class Hud : Control
         _modeBar.Init(Map);
         Map.AddChild(_modeBar);
         _modeBar.Position = new Vector2(8, 8);
-        // En haut à droite de la carte (16 décembre 2026) : les alertes en logos puis le bouton « Suivi », sur une ligne ;
-        // la liste du suivi se déroule dessous, par-dessus la carte.
+        // En haut à droite de la carte : le panneau à onglets Alertes et Suivi (17 décembre 2026), dont le contenu se déroule
+        // dessous, par-dessus la carte.
         _tracker = new TrackerPanel();
         _tracker.Opened += Open;
         Map.AddChild(_tracker);
@@ -92,9 +91,6 @@ public partial class Hud : Control
         _tracker.GrowHorizontal = GrowDirection.Begin;
         _tracker.OffsetRight = -8;
         _tracker.OffsetTop = 8;
-        _alerts = new AlertBadges();
-        _alerts.Opened += Open;
-        _tracker.AddBeside(_alerts);
 
         // Les notifications, par-dessus la carte, en bas à droite.
         _notifications = new NotificationStack();
@@ -122,14 +118,23 @@ public partial class Hud : Control
     }
 
     /// <summary>
-    /// Sur une carte étroite (menu ouvert), la barre des modes passe à la ligne et le coin du suivi descend sous elle
-    /// plutôt que de la recouvrir (16 décembre 2026).
+    /// Ce qui est posé sur la carte, sans recouvrement (<see cref="OverlayLayout"/>, 17 décembre 2026) : sur une carte étroite
+    /// (menu ouvert), la barre des modes passe à la ligne et le coin du suivi descend sous elle ; la liste du suivi s'arrête
+    /// au-dessus des notifications, qui sont dans le même coin.
     /// </summary>
     private void PlaceCorners()
     {
         _modeBar.FitWidth(Map.Size.X - 2 * _modeBar.Position.X);
-        var beside = _modeBar.Position.X + _modeBar.Size.X + 8 <= Map.Size.X + _tracker.OffsetRight - _tracker.Size.X;
-        _tracker.OffsetTop = beside ? 8 : _modeBar.Position.Y + _modeBar.Size.Y + 6;
+        var map = new Box(0, 0, Map.Size.X, Map.Size.Y);
+        var mode = new Box(_modeBar.Position.X, _modeBar.Position.Y, _modeBar.Size.X, _modeBar.Size.Y);
+        _tracker.OffsetTop = OverlayLayout.CornerTop(map, mode, _tracker.Size.X);
+        Box? stack = null;
+        if (_notifications.Size.Y > 0)
+        {
+            var at = _notifications.GlobalPosition - Map.GlobalPosition;
+            stack = new Box(at.X, at.Y, _notifications.Size.X, _notifications.Size.Y);
+        }
+        _tracker.ListBottom = OverlayLayout.ListBottom(map, stack);
     }
 
     /// <summary>
@@ -138,16 +143,15 @@ public partial class Hud : Control
     /// </summary>
     public void RefreshStatus()
     {
-        // Un menu ouvert rétrécit la carte : la liste du suivi se cache, son bouton reste.
-        _tracker.Place(Menu.IsOpen);
         PlaceCorners();
         var now = Time.GetTicksMsec();
         if (_view.Today == _statusDay && now - _statusAt < 500)
             return;
         _statusAt = now;
         _statusDay = _view.Today;
-        _alerts.Show(NationStatus.Alerts(_view));
-        _tracker.Show(NationStatus.Tracked(_view));
+        var (alerts, items) = WithSamples(NationStatus.Alerts(_view), NationStatus.Tracked(_view));
+        _tracker.ShowAlerts(alerts);
+        _tracker.Show(items);
         Map.RefreshMode(_view);
     }
 

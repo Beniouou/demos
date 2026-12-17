@@ -18,6 +18,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Le placement de ce qui est posé sur la carte et les onglets du coin, sans Godot : testé ici (17 décembre 2026). -->
+    <Compile Include="..\..\game\scripts\OverlayLayout.cs" Link="Game\OverlayLayout.cs" />
+    <Compile Include="..\..\game\scripts\TrackerTabs.cs" Link="Game\TrackerTabs.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Demos.Domain\Demos.Domain.csproj" />
     <ProjectReference Include="..\..\src\Demos.Application\Demos.Application.csproj" />
     <ProjectReference Include="..\..\src\Demos.Infrastructure\Demos.Infrastructure.csproj" />

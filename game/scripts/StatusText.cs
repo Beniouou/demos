@@ -11,9 +11,9 @@ namespace Demos.Game;
 /// </summary>
 public static class StatusText
 {
-    // ---- Logos d'alerte (en haut à droite de la carte, 16 décembre 2026) ---------------------------------------------
+    // ---- Alertes (onglet du coin de la carte, 17 décembre 2026) ---------------------------------------------------------
 
-    /// <summary>La bulle d'un logo au survol : « Faim dans 3 communes ».</summary>
+    /// <summary>Une ligne de la bulle de l'onglet Alertes : « Faim dans 3 communes ».</summary>
     public static string KindSummary(AlertKind kind, int count) => kind switch
     {
         AlertKind.Hunger => $"Faim dans {Communes(count)}",
@@ -21,9 +21,9 @@ public static class StatusText
         AlertKind.BlockedLine => count > 1 ? $"{count} lignes d'approvisionnement bloquées" : "Une ligne d'approvisionnement bloquée",
         AlertKind.PoleDebt => count > 1 ? $"{count} pôles en dette" : "Un pôle en dette",
         _ => "Jauge de La Promesse sous le seuil",
-    } + " (clic : le détail)";
+    };
 
-    /// <summary>Le titre de la bulle ouverte au clic.</summary>
+    /// <summary>Le titre d'une sorte d'alerte dans l'onglet Alertes.</summary>
     public static string KindTitle(AlertKind kind) => kind switch
     {
         AlertKind.Hunger => "Faim",
@@ -76,9 +76,14 @@ public static class StatusText
 
     // ---- Liste du suivi -----------------------------------------------------------------------------------------------
 
-    public const string TrackerShow = "◂ Suivi";
-    public const string TrackerHide = "Suivi ▸";
-    public const string TrackerToggleTooltip = "Déplier ou replier la liste du suivi";
+    /// <summary>L'onglet du suivi, à côté de l'onglet Alertes (17 décembre 2026).</summary>
+    public const string TrackerTab = "Suivi";
+    public const string TrackerTabTooltip = "Chantiers, lois votées, budget, lignes bloquées, échéances";
+    public const string TrackerFoldTooltip = "Replier ou déplier le panneau";
+    /// <summary>La flèche du bouton quand le panneau est déplié (un clic le replie vers le haut).</summary>
+    public const string TrackerFolded = "▴";
+    /// <summary>La flèche du bouton quand le panneau est replié (un clic le déroule vers le bas).</summary>
+    public const string TrackerUnfolded = "▾";
     public const string TrackerEmpty = "Rien en cours.";
 
     public static string Section(TrackedSection section) => section switch
