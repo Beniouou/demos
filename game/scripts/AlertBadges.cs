@@ -5,13 +5,13 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Les alertes en logos, en colonne sous le bouton « Suivi », en haut à droite de la carte (décidé le 16 décembre 2026,
+/// Les alertes en logos, à gauche du bouton « Suivi », en haut à droite de la carte (décidé le 16 décembre 2026,
 /// Socle, « Lecture de la nation », remplace la bande de textes) : un logo par sorte d'alerte, sur une pastille rouge, avec le nombre de cas ; au survol, une bulle
-/// courte (« Faim dans 3 communes ») ; au clic, une bulle à gauche du logo avec chaque cas en une ligne et « Voir », qui mène à
+/// courte (« Faim dans 3 communes ») ; au clic, une bulle sous le logo avec chaque cas en une ligne et « Voir », qui mène à
 /// son sujet. Rien ne s'affiche quand tout va bien. Un logo dont un cas apparaît pulse brièvement, sans pause. Les alertes
 /// disent ce qui se passe, jamais quoi faire.
 /// </summary>
-public partial class AlertBadges : VBoxContainer
+public partial class AlertBadges : HBoxContainer
 {
     /// <summary>Taille d'un logo, en pixels.</summary>
     private const int IconSize = 22;
@@ -148,8 +148,8 @@ public partial class AlertBadges : VBoxContainer
         FillPopup(kind);
         _popup.ResetSize();
         var size = _popup.Size;
-        var left = button.GetScreenPosition() + new Vector2(-size.X - 6, 0);
-        _popup.Popup(new Rect2I((Vector2I)left, size));
+        var below = button.GetScreenPosition() + new Vector2(button.Size.X - size.X, button.Size.Y + 4);
+        _popup.Popup(new Rect2I((Vector2I)below, size));
     }
 
     private void FillPopup(AlertKind kind)

@@ -20,6 +20,9 @@ public partial class Hud : Control
     private NotificationStack _notifications = null!;
     private AlertBadges _alerts = null!;
     private TrackerPanel _tracker = null!;
+
+    /// <summary>Largeur minimale de la carte quand un menu est ouvert, en pixels.</summary>
+    private const int MapMinWidth = 320;
     private Demos.Game.Map.MapModeBar _modeBar = null!;
     /// <summary>Le moment (en ms) du dernier relevé de l'état de la nation : au plus deux par seconde.</summary>
     private ulong _statusAt;
@@ -71,14 +74,17 @@ public partial class Hud : Control
         Menu.Message += ShowMessage;
         middle.AddChild(Menu);
         middle.AddChild(Map);
+        // La carte peut descendre à 320 px de large (400 par défaut) : le menu Communes demande 1 222 px et l'écran
+        // doit tenir en 1 600 px (16 décembre 2026).
+        Map.CustomMinimumSize = new Vector2(MapMinWidth, Map.CustomMinimumSize.Y);
 
         // La barre des modes de carte, en haut à gauche de la carte (16 décembre 2026).
         _modeBar = new Demos.Game.Map.MapModeBar();
         _modeBar.Init(Map);
         Map.AddChild(_modeBar);
         _modeBar.Position = new Vector2(8, 8);
-        // En haut à droite de la carte (16 décembre 2026) : le bouton « Suivi » tout en haut, les alertes en logos en colonne
-        // dessous ; la liste du suivi se déplie par-dessus la carte, à gauche du bouton.
+        // En haut à droite de la carte (16 décembre 2026) : les alertes en logos puis le bouton « Suivi », sur une ligne ;
+        // la liste du suivi se déroule dessous, par-dessus la carte.
         _tracker = new TrackerPanel();
         _tracker.Opened += Open;
         Map.AddChild(_tracker);
@@ -88,7 +94,7 @@ public partial class Hud : Control
         _tracker.OffsetTop = 8;
         _alerts = new AlertBadges();
         _alerts.Opened += Open;
-        _tracker.AddBelow(_alerts);
+        _tracker.AddBeside(_alerts);
 
         // Les notifications, par-dessus la carte, en bas à droite.
         _notifications = new NotificationStack();
@@ -116,6 +122,17 @@ public partial class Hud : Control
     }
 
     /// <summary>
+    /// Sur une carte étroite (menu ouvert), la barre des modes passe à la ligne et le coin du suivi descend sous elle
+    /// plutôt que de la recouvrir (16 décembre 2026).
+    /// </summary>
+    private void PlaceCorners()
+    {
+        _modeBar.FitWidth(Map.Size.X - 2 * _modeBar.Position.X);
+        var beside = _modeBar.Position.X + _modeBar.Size.X + 8 <= Map.Size.X + _tracker.OffsetRight - _tracker.Size.X;
+        _tracker.OffsetTop = beside ? 8 : _modeBar.Position.Y + _modeBar.Size.Y + 6;
+    }
+
+    /// <summary>
     /// L'état de la nation, à chaque image : les logos d'alerte, la liste du suivi et le mode de carte, relevés au plus deux
     /// fois par seconde ou à chaque nouveau jour.
     /// </summary>
@@ -123,6 +140,7 @@ public partial class Hud : Control
     {
         // Un menu ouvert rétrécit la carte : la liste du suivi se cache, son bouton reste.
         _tracker.Place(Menu.IsOpen);
+        PlaceCorners();
         var now = Time.GetTicksMsec();
         if (_view.Today == _statusDay && now - _statusAt < 500)
             return;

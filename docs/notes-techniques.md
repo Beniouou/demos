@@ -466,10 +466,12 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   une pastille `UiTheme.AlertBadge`, nombre de cas, bulle `StatusText.KindSummary` au survol, au clic une `PopupPanel`
   avec chaque cas et « Voir », pulsation quand un cas apparaît, rien quand tout va bien ; logos : pain, trésor,
   logistique, insigne du pôle le plus endetté, « § » provisoire pour la jauge faute d'icône de La Promesse), `TrackerPanel` (coin en haut à droite
-  de la carte, par-dessus : le bouton « Suivi » `Tab` toujours tout en haut, les logos d'alerte en colonne dessous
-  (`AddBelow`, bulle de détail à gauche du logo) ; la liste se déplie à gauche du bouton dans un tiroir `_drawer` dont la
-  largeur glisse de 0 à 250 px en 0,22 s, style `UiTheme.TrackerOverlay` ; la carte garde toute sa largeur ; un menu
-  ouvert cache la liste, pas le bouton) : chantiers (barre de progression, clic : carte
+  de la carte, par-dessus : une ligne avec les logos d'alerte (`AddBeside`, bulle de détail sous le logo) puis le bouton
+  « Suivi » `Tab`, toujours dans le coin ; la liste se déroule dessous dans un tiroir `_drawer` dont la hauteur glisse de
+  0 à celle de la liste en 0,22 s, style `UiTheme.TrackerOverlay` ; la carte garde toute sa largeur ; un menu ouvert
+  cache la liste, pas le bouton ; sur une carte étroite, `Hud.PlaceCorners` fait passer la barre des modes à la ligne,
+  `MapModeBar.FitWidth`, et descend le coin sous elle ; la carte peut descendre à 320 px, `Hud.MapMinWidth`, pour que
+  le menu Communes, 1 214 px, tienne en 1 600 px) : chantiers (barre de progression, clic : carte
   centrée et pulsation), lois votées (`VotedLawChanges`), budget voté (`Budget().Pending`), lignes bloquées, échéances
   (1er du mois, bilan de l'année, rallonges, prêts, mois avant la rupture du pacte). `Hud.RefreshStatus` (appelé par `Main`
   à chaque image) relève au plus deux fois par seconde ; `Hud.Open(StatusLink)` ; `MainMenu.OpenTab(menu, titre)` et
