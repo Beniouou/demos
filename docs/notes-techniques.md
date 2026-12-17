@@ -535,11 +535,11 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   (`BoardLawView`, efficacité `LawEfficiencyIn` dans une commune, 1 pour la nation), groupes locaux réunis par nom de
   classe comme Population → Groupes et attentes (`BoardGroupView` : membres, adhésion et besoins pondérés, besoin le moins
   couvert), `LegitimacyOf` et `LegitimacyLedger` (`BoardPoleView` : stock de la nation, produit sur les jours gardés et le
-  dernier jour, filtré par commune), besoins (`BoardNeedView`, moyenne de `NeedDetails` pondérée par les membres),
+  dernier jour, filtré par commune), besoins (`BoardNeedView` : groupes qui l'ont et groupes en manque, `Short`, sous `GameView.FullCoverage` 0,999 ; pas de moyenne de la population, changé le 17 décembre 2026 à la demande de l'utilisateur ; part couverte de chaque groupe dans `BoardGroupView.Needs`, moyenne de ses groupes locaux),
   `Budget()` (`BoardBudgetView`) et `TreasuryFlows()` (`BoardTreasuryView`, avec la caisse de la commune). Liens
   `BoardLinkView` (clés `BoardNode` : `loi:`, `groupe:`, `pole:`, `besoin:`, `budget:`, `tresor`) : `LawGroup` (valeur =
   poids jugé `LawStanceView.Weight` × membres, part acceptée pondérée), `LawPole` et `GroupPole` (légitimité du relevé,
-  30 jours), `GroupNeed` (besoin le moins couvert), `BudgetPole` (`BudgetItems.PoleOf`, le pôle qui paie la hausse au
+  30 jours), `GroupNeed` (chaque besoin de chaque groupe, part couverte pour ce groupe), `BudgetPole` (`BudgetItems.PoleOf`, le pôle qui paie la hausse au
   vote). Tests `PoliticalBoardTests` (lois, membres et pôles repris, chaque lien entre deux éléments, légitimité égale au
   relevé, jugement d'un groupe, pôle du budget, vue d'une commune, commune inconnue). **Interface** : `PoliticalBoardPage`
   (choix « Toute la nation » ou une commune en `OptionButton`, dessin, légende, fiche `RichTextLabel` de 136 px et « Voir »,
@@ -550,10 +550,25 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   épaisseur selon la valeur dans sa sorte ; budget → pôle en pointillés ; bulle `PoliticalBoardText.Tooltip` ; pointes de
   flèche, `Arrowhead`, ajoutées le 17 décembre 2026 : de ce qui agit vers ce qui en reçoit l'effet, loi → groupe, loi →
   pôle, groupe → pôle, et du pôle vers le poste du budget dont il paie la hausse ; groupe – besoin sans flèche, simple
-  indication),
+  indication ; liens vers les besoins rouges sous `NationStatus.HungerThreshold`, orange sous 100 %, verts sinon, tracés hors
+  survol seulement s'il y a manque ; case d'un besoin : « 2/3 » groupes en manque, ou la part du groupe survolé ou choisi),
   `PoliticalBoardText` (textes, fiche, destination de « Voir »). Essai : `-- --menu Lois --onglet "Tableau politique"
   --tableau pole:CO` (choisit un élément à la première ouverture). Vérifié en 1600 × 900 (bac à sable, 30 jours : rien
   choisi, un groupe, le pôle CO).
+- Tableau politique, bâtiments (17 décembre 2026, choix de l'utilisateur) : tous les bâtiments de la nation ou de la
+  commune, chantiers en cours compris (catégorie `GameView.SitesCategory`, sans type : `OtherCategory`), une case par
+  catégorie sous les groupes (`GameView.PoliticalBoard.Buildings.cs` : `BoardCategoryView`, `BoardBuildingView`,
+  `BoardOwner`). Quatre liens de plus : `GroupBuilding` (membres du groupe qui y travaillent, `Workplaces`),
+  `BuildingNeed` (production du dernier jour pour le besoin de son produit), `BuildingFund` (bâtiment public de l'État →
+  trésor, communal → nouvelle case `BoardNode.CommuneFunds`, « Caisses des communes » ou « Caisse de … » ; privé et
+  SCOP sans lien), `LawBuilding` (briques d'une loi qui visent le bâtiment, là où la loi s'applique : `LawBook.Targets`,
+  ou un sujet de rang pour un bâtiment qui emploie ; seulement les briques qui ont un sens pour lui, liste
+  `BuildingBricks`). `PoliticalBoardView.Links` réunit les bâtiments par catégorie (pour une loi : nombre de bâtiments
+  visés) ; `BuildingLinks` garde les liens bâtiment par bâtiment, que `LinksOf` donne pour une clé `batiment:`. Dans
+  chaque case, un `OptionButton` (« Tous (N) » puis les bâtiments) : un bâtiment choisi prend la place de sa catégorie
+  (`PoliticalBoardCanvas.ShownLinks`, `CategoryKey`). Lien groupe → bâtiment en bleu par la droite de la colonne
+  (`SideCurve`) ; loi → bâtiment et caisse du propriétaire (pointillés, sans flèche) seulement au survol ou au choix.
+  « Voir » ouvre Communes → Unités de production. Essai `--tableau categorie:Production` ou `batiment:boulangerie`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

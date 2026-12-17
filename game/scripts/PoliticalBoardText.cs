@@ -15,7 +15,7 @@ public static class PoliticalBoardText
     public const string Nation = "Toute la nation";
 
     public const string Intro =
-        "Les lois en vigueur, les groupes qui les jugent, les pôles qu'elles nourrissent, les besoins et le budget. "
+        "Les lois en vigueur, les groupes qui les jugent, les pôles qu'elles nourrissent, les bâtiments, les besoins et le budget. "
         + "Survolez un élément pour ne voir que ses liens ; un clic le garde choisi.";
 
     public const string Laws = "Lois en vigueur";
@@ -26,13 +26,15 @@ public static class PoliticalBoardText
     public const string Treasury = "Trésor";
     public const string NoLaw = "Aucune loi en vigueur.";
     public const string NoGroup = "Personne n'habite ici.";
-    public const string NothingChosen = "Aucun élément choisi : survolez ou cliquez une loi, un groupe, un pôle, un besoin ou un poste du budget.";
+    public const string NothingChosen = "Aucun élément choisi : survolez ou cliquez une loi, un groupe, un bâtiment, un pôle, un besoin ou un poste du budget.";
     public const string See = "Voir";
 
     public const string Legend =
         "La flèche va de ce qui agit vers ce qui en reçoit l'effet. vert : le groupe accepte la loi · rouge : il la rejette · "
         + "couleur du pôle : légitimité produite sur 30 jours · pointillés : le pôle paie la hausse d'un poste du budget · "
-        + "trait sans flèche : besoin le moins couvert du groupe";
+        + "trait sans flèche : part d'un besoin couverte pour le groupe (rouge sous 80 %, orange sous 100 % ; hors survol, seuls les manques ; « 2/3 » dans un besoin : 2 groupes en manquent sur 3) · "
+        + "bleu : des membres du groupe travaillent dans les bâtiments · vert vers un besoin : ce que les bâtiments produisent pour lui · au survol, "
+        + "clair : une loi vise les bâtiments · pointillés vers trésor ou caisses : leur propriétaire";
 
     public static string ScopeTooltip =>
         "Toute la nation, ou une seule commune : ses groupes, les lois qui s'y appliquent (et leur efficacité là), la légitimité que ses groupes produisent.";
@@ -75,7 +77,9 @@ public static class PoliticalBoardText
         else if (board.Needs.FirstOrDefault(n => BoardNode.Need(n.NeedId) == node) is { } need)
         {
             text.AppendLine(FlowText.NeedName(need.NeedId));
-            text.Append($"Couvert à {need.Coverage:P0} (moyenne des {Members(need.Members)} membres qui l'ont)");
+            text.Append(NeedSummary(need));
+            foreach (var link in board.LinksOf(node).Where(l => l.Kind == BoardLinkKind.GroupNeed).OrderBy(l => l.Share))
+                text.Append($"\n{NameOf(board, link.From)} : {link.Share:P0}");
         }
         else if (board.Budget.FirstOrDefault(b => BoardNode.Budget(b.Item) == node) is { } line)
         {
@@ -88,8 +92,22 @@ public static class PoliticalBoardText
             var treasury = board.Treasury;
             text.AppendLine($"Trésor de l'État : {treasury.Balance:N0}");
             text.Append($"Sur {Days(treasury.Days)} : +{treasury.In:N0} / −{treasury.Out:N0}");
-            if (treasury.CommuneFund is { } fund)
-                text.Append($"\nCaisse de {treasury.CommuneName} : {fund:N0}");
+            var owned = board.LinksOf(node).Count(l => l.Kind == BoardLinkKind.BuildingFund);
+            if (owned > 0)
+                text.Append($"\nPropriétaire de bâtiments dans {owned} catégorie(s)");
+        }
+        else if (node == BoardNode.CommuneFunds)
+        {
+            text.AppendLine($"{FundsLabel(board)} : {board.Treasury.CommuneFund:N0}");
+            text.Append("Elles paient les salaires des bâtiments publics communaux et touchent leurs ventes.");
+        }
+        else if (board.Categories.FirstOrDefault(c => BoardNode.Category(c.Name) == node) is { } category)
+        {
+            CategoryTooltip(text, category);
+        }
+        else if (board.BuildingOf(node) is { } building)
+        {
+            BuildingTooltip(text, building);
         }
         return text.ToString();
     }
@@ -119,8 +137,9 @@ public static class PoliticalBoardText
         else if (board.Groups.FirstOrDefault(g => BoardNode.Group(g.Name) == node) is { } group)
         {
             text.AppendLine($"[b]{SheetText.Escape(group.Name)}[/b]  {SheetText.Chips(group.Poles)}  "
-                + SheetText.Muted($"{Members(group.Members)} membres · adhésion {group.Adhesion:P0} · besoins couverts {group.NeedsSatisfaction:P0}"
-                    + (group.WeakestNeed is { } need ? $" · le moins couvert : {FlowText.NeedName(need)} {group.WeakestCoverage:P0}" : "")));
+                + SheetText.Muted($"{Members(group.Members)} membres · adhésion {group.Adhesion:P0} · besoins couverts {group.NeedsSatisfaction:P0}"));
+            if (group.Needs.Count > 0)
+                text.AppendLine("Besoins : " + string.Join(" · ", group.Needs.OrderBy(n => n.Value).Select(n => NeedShare(FlowText.NeedName(n.Key), n.Value))));
             var judged = links.Where(l => l.Kind == BoardLinkKind.LawGroup).OrderByDescending(l => l.Share).ToList();
             AppendShares(text, "Accepte", judged.Where(l => l.Share >= 0.5).Select(l => (Name(l.From), l.Share)));
             AppendShares(text, "Rejette", judged.Where(l => l.Share < 0.5).Select(l => (Name(l.From), l.Share)), danger: true);
@@ -140,12 +159,10 @@ public static class PoliticalBoardText
         }
         else if (board.Needs.FirstOrDefault(n => BoardNode.Need(n.NeedId) == node) is { } need)
         {
-            text.AppendLine($"[b]{SheetText.Escape(FlowText.NeedName(need.NeedId))}[/b]  "
-                + SheetText.Muted($"couvert à {need.Coverage:P0} · {Members(need.Members)} membres l'ont"));
-            var weakest = links.Where(l => l.Kind == BoardLinkKind.GroupNeed).OrderBy(l => l.Share).ToList();
-            text.AppendLine(weakest.Count == 0
-                ? SheetText.Muted("Ce n'est le besoin le moins couvert d'aucun groupe.")
-                : "Le moins couvert de : " + SheetText.Escape(string.Join(" · ", weakest.Select(l => $"{Name(l.From)} ({l.Share:P0})"))));
+            text.AppendLine($"[b]{SheetText.Escape(FlowText.NeedName(need.NeedId))}[/b]  " + SheetText.Muted(NeedSummary(need)));
+            var shares = links.Where(l => l.Kind == BoardLinkKind.GroupNeed).OrderBy(l => l.Share).ToList();
+            if (shares.Count > 0)
+                text.AppendLine("Part couverte par groupe : " + string.Join(" · ", shares.Select(l => NeedShare(Name(l.From), l.Share))));
         }
         else if (board.Budget.FirstOrDefault(b => BoardNode.Budget(b.Item) == node) is { } line)
         {
@@ -157,11 +174,38 @@ public static class PoliticalBoardText
         {
             var treasury = board.Treasury;
             text.AppendLine($"[b]Trésor de l'État[/b]  " + SheetText.Muted($"{treasury.Balance:N0} · {Days(treasury.Days)} : +{treasury.In:N0} / −{treasury.Out:N0}"));
-            if (treasury.CommuneFund is { } fund)
-                text.AppendLine(SheetText.Escape($"Caisse de {treasury.CommuneName} : {fund:N0}"));
             text.AppendLine(SheetText.Muted("Le détail par motif est dans la bulle du trésor, en haut de l'écran."));
+            AppendOwned(text, links, Name);
+        }
+        else if (node == BoardNode.CommuneFunds)
+        {
+            text.AppendLine($"[b]{SheetText.Escape(FundsLabel(board))}[/b]  " + SheetText.Muted($"{board.Treasury.CommuneFund:N0}"));
+            text.AppendLine(SheetText.Muted("Elles paient les salaires et les chantiers des bâtiments publics communaux et touchent leurs ventes."));
+            AppendOwned(text, links, Name);
+        }
+        else if (board.Categories.FirstOrDefault(c => BoardNode.Category(c.Name) == node) is { } category)
+        {
+            CategorySheet(text, board, category, links, Name);
+        }
+        else if (board.BuildingOf(node) is { } building)
+        {
+            BuildingSheet(text, building, links, Name);
         }
         return text.ToString().TrimEnd();
+    }
+
+    /// <summary>Combien de groupes ont ce besoin et combien en manquent (pas de moyenne de la population).</summary>
+    public static string NeedSummary(BoardNeedView need) =>
+        $"Le besoin de {need.Groups} groupe(s)" + (need.Short > 0 ? $", dont {need.Short} en manque (couvert sous 100 %)" : ", tous couverts");
+
+    /// <summary>« 2/3 », dans la case d'un besoin : les groupes qui en manquent sur ceux qui l'ont.</summary>
+    public static string ShortCount(BoardNeedView need) => $"{need.Short}/{need.Groups}";
+
+    /// <summary>Un nom et une part couverte, en rouge sous le seuil des alertes de faim (BBCode).</summary>
+    private static string NeedShare(string name, double share)
+    {
+        var text = SheetText.Escape($"{name} {share:P0}");
+        return share < NationStatus.HungerThreshold ? $"[color=#{UiTheme.Danger.ToHtml(false)}]{text}[/color]" : text;
     }
 
     private static void AppendShares(StringBuilder text, string title, IEnumerable<(string Name, double Share)> items, bool danger = false)
@@ -194,7 +238,23 @@ public static class PoliticalBoardText
             return FlowText.NeedName(need.NeedId);
         if (board.Budget.FirstOrDefault(b => BoardNode.Budget(b.Item) == node) is { } line)
             return BudgetText.Name(line.Item);
-        return node == BoardNode.Treasury ? Treasury : node;
+        if (board.Categories.FirstOrDefault(c => BoardNode.Category(c.Name) == node) is { } category)
+            return category.Name;
+        if (board.BuildingOf(node) is { } building)
+            return building.Name;
+        return node switch
+        {
+            BoardNode.Treasury => Treasury,
+            BoardNode.CommuneFunds => FundsLabel(board),
+            _ => node,
+        };
+    }
+
+    private static void AppendOwned(StringBuilder text, List<BoardLinkView> links, System.Func<string, string> name)
+    {
+        var owned = links.Where(l => l.Kind == BoardLinkKind.BuildingFund).OrderByDescending(l => l.Value).ToList();
+        if (owned.Count > 0)
+            text.AppendLine("Bâtiments possédés (travailleurs) : " + SheetText.Escape(string.Join(" · ", owned.Select(l => $"{name(l.From)} {l.Value:N0}"))));
     }
 
     /// <summary>Le menu et l'onglet que « Voir » ouvre pour un élément.</summary>
@@ -204,13 +264,104 @@ public static class PoliticalBoardText
         "groupe" => ("Population", "Groupes et attentes"),
         "pole" => ("Population", "Légitimité"),
         "besoin" => ("Population", "Besoins"),
-        "budget" or BoardNode.Treasury => ("Économie", "Budget"),
+        "budget" or BoardNode.Treasury or BoardNode.CommuneFunds => ("Économie", "Budget"),
+        "categorie" or "batiment" => ("Communes", "Unités de production"),
         _ => null,
     };
 
     public static string PoleLabel(BoardPoleView pole) => $"{pole.Pole.Code}  {pole.Stock:N1}";
 
     public static string BudgetLabel(BoardBudgetView line) => $"{Money(line.Spent)} / {Money(line.Voted)}";
+
+
+    // --- Bâtiments (17 décembre 2026) ---
+
+    public const string Buildings = "Bâtiments (par catégorie)";
+    public const string MenuTooltip = "Choisir un bâtiment de la catégorie : ses liens prennent la place de ceux de la catégorie.";
+
+    public static string AllBuildings(BoardCategoryView category) => $"Tous ({category.Buildings.Count})";
+
+    public static string BuildingItem(BoardBuildingView building, bool withCommune) =>
+        building.Name
+        + (building.DaysLeft is { } days ? $" (chantier, {days} j)" : "")
+        + (withCommune && building.CommuneName is { } commune ? $" · {commune}" : "");
+
+    public static string CategoryLabel(BoardCategoryView category) => $"{category.Name} ×{category.Buildings.Count}";
+
+    public static string FundsLabel(PoliticalBoardView board) =>
+        board.CommuneName is { } name ? $"Caisse de {name}" : "Caisses des communes";
+
+    public static string OwnerName(BoardOwner owner) => owner switch
+    {
+        BoardOwner.State => "État",
+        BoardOwner.Commune => "commune",
+        BoardOwner.Private => "privé",
+        _ => "SCOP",
+    };
+
+    private static string Jobs(double workers, int jobs) => $"{workers:N0} travailleurs / {jobs:N0} emplois";
+
+    private static string Owners(IEnumerable<BoardBuildingView> buildings) =>
+        string.Join(" · ", buildings.GroupBy(b => b.Owner).OrderBy(g => g.Key).Select(g => $"{OwnerName(g.Key)} {g.Count()}"));
+
+    private static void CategoryTooltip(StringBuilder text, BoardCategoryView category)
+    {
+        text.AppendLine($"{category.Name} : {category.Buildings.Count} bâtiment(s)");
+        if (category.Jobs > 0)
+            text.AppendLine(Jobs(category.Workers, category.Jobs));
+        text.Append("Propriétaires : " + Owners(category.Buildings));
+    }
+
+    private static void BuildingTooltip(StringBuilder text, BoardBuildingView building)
+    {
+        text.AppendLine(building.Name);
+        text.AppendLine($"{building.Category} · {OwnerName(building.Owner)}" + (building.CommuneName is { } commune ? $" · {commune}" : ""));
+        if (building.DaysLeft is { } days)
+            text.Append($"Chantier en cours : {days} jour(s) restant(s)");
+        else if (building.Jobs > 0)
+            text.Append(Jobs(building.Workers, building.Jobs));
+        else if (building.HousingPlaces > 0)
+            text.Append($"{building.HousingPlaces:N0} places de logement");
+    }
+
+    private static void CategorySheet(StringBuilder text, PoliticalBoardView board, BoardCategoryView category, List<BoardLinkView> links, System.Func<string, string> name)
+    {
+        text.AppendLine($"[b]{SheetText.Escape(category.Name)}[/b]  "
+            + SheetText.Muted($"{category.Buildings.Count} bâtiment(s)" + (category.Jobs > 0 ? " · " + Jobs(category.Workers, category.Jobs) : "")
+                + " · propriétaires : " + Owners(category.Buildings)));
+        BuildingLinks(text, links, name, perLaw: "bâtiment(s)");
+    }
+
+    private static void BuildingSheet(StringBuilder text, BoardBuildingView building, List<BoardLinkView> links, System.Func<string, string> name)
+    {
+        var facts = new List<string> { building.Category, OwnerName(building.Owner) };
+        if (building.CommuneName is { } commune)
+            facts.Add(commune);
+        if (building.DaysLeft is { } days)
+            facts.Add($"chantier, {days} jour(s) restant(s)");
+        else if (building.Jobs > 0)
+            facts.Add(Jobs(building.Workers, building.Jobs));
+        if (building.HousingPlaces > 0)
+            facts.Add($"{building.HousingPlaces:N0} places de logement");
+        text.AppendLine($"[b]{SheetText.Escape(building.Name)}[/b]  " + SheetText.Muted(string.Join(" · ", facts)));
+        if (building.ProductName is { } product && building.DaysLeft is null)
+            text.AppendLine(SheetText.Escape($"Produit : {product} ({building.Produced:N1} le dernier jour)"
+                + (building.NeedId is { } need ? $", pour le besoin {FlowText.NeedName(need)}" : "")));
+        BuildingLinks(text, links.Where(l => l.Kind != BoardLinkKind.BuildingNeed).ToList(), name, perLaw: "brique(s)");
+    }
+
+    private static void BuildingLinks(StringBuilder text, List<BoardLinkView> links, System.Func<string, string> name, string perLaw)
+    {
+        var workers = links.Where(l => l.Kind == BoardLinkKind.GroupBuilding).OrderByDescending(l => l.Value).ToList();
+        if (workers.Count > 0)
+            text.AppendLine("Y travaillent : " + SheetText.Escape(string.Join(" · ", workers.Select(l => $"{name(l.From)} {l.Value:N0}"))));
+        var needs = links.Where(l => l.Kind == BoardLinkKind.BuildingNeed).ToList();
+        if (needs.Count > 0)
+            text.AppendLine("Produit pour : " + SheetText.Escape(string.Join(" · ", needs.Select(l => $"{name(l.To)} ({l.Value:N1} le dernier jour)"))));
+        var laws = links.Where(l => l.Kind == BoardLinkKind.LawBuilding).OrderByDescending(l => l.Value).ToList();
+        if (laws.Count > 0)
+            text.AppendLine("Lois qui le visent : " + SheetText.Escape(string.Join(" · ", laws.Select(l => $"{name(l.From)} ({l.Value:N0} {perLaw})"))));
+    }
 
     public static string ShortBudgetName(BudgetItem item) => item switch
     {

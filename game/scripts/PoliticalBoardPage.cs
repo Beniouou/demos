@@ -92,18 +92,23 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
         ShowSheet();
     }
 
-    private static bool _commandLineDone;
+    private static bool _commandLineRead;
+    private static string? _commandLineChoice;
 
-    // Essai : « -- --menu Lois --tableau pole:CO » choisit un élément à la première ouverture (captures).
+    // Essai : « -- --menu Lois --tableau pole:CO » choisit un élément dès qu'il est sur le tableau (captures ; les besoins
+    // n'y sont qu'après la première journée).
     private void ChooseFromCommandLine()
     {
-        if (_commandLineDone)
-            return;
-        _commandLineDone = true;
-        var args = OS.GetCmdlineUserArgs();
-        var index = System.Array.IndexOf(args, "--tableau");
-        if (index >= 0 && index + 1 < args.Length)
-            _canvas.Select(args[index + 1]);
+        if (!_commandLineRead)
+        {
+            _commandLineRead = true;
+            var args = OS.GetCmdlineUserArgs();
+            var index = System.Array.IndexOf(args, "--tableau");
+            if (index >= 0 && index + 1 < args.Length)
+                _commandLineChoice = args[index + 1];
+        }
+        if (_commandLineChoice is { } node && _canvas.Select(node))
+            _commandLineChoice = null;
     }
 
     private void UpdateScopes()

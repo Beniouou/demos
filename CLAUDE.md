@@ -155,7 +155,8 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   comparatif et dans l'onglet « Suivi ») ; pas de mode trafic pour l'instant (décidé le 17 décembre 2026). Étape 2,
   **codée le 17 décembre 2026** : Lois → Tableau politique (premier onglet, sans raccourci), façon Democracy, en lecture
   seule, nation ou commune : lois par domaine, groupes et adhésion, pôles et légitimité, besoins, budget, trésor, et les
-  liens loi → groupe, loi → pôle, groupe → pôle, poste du budget → pôle, groupe → besoin le moins couvert ; survol qui
+  liens loi → groupe, loi → pôle, groupe → pôle, poste du budget → pôle, groupe → chacun de ses besoins (part couverte pour ce groupe, pas de moyenne de la population) ; bâtiments par catégorie avec un menu
+  déroulant qui choisit un bâtiment (groupe → bâtiment, bâtiment → besoin, bâtiment → trésor ou caisses, loi → bâtiment) ; survol qui
   éclaire, clic qui garde avec fiche et « Voir » (`GameView.PoliticalBoard`, `PoliticalBoardPage`, `PoliticalBoardCanvas`,
   `PoliticalBoardText`). Plus tard des menus rangés par domaine.
 

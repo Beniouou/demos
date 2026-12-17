@@ -25,6 +25,9 @@ public class PoliticalBoardTests
         .. board.Poles.Select(p => BoardNode.Pole(p.Pole)),
         .. board.Needs.Select(n => BoardNode.Need(n.NeedId)),
         .. board.Budget.Select(b => BoardNode.Budget(b.Item)),
+        .. board.Categories.Select(c => BoardNode.Category(c.Name)),
+        BoardNode.Treasury,
+        BoardNode.CommuneFunds,
     ];
 
     [Fact]
@@ -44,7 +47,42 @@ public class PoliticalBoardTests
         var members = view.Communes().SelectMany(c => c.Classes).Where(g => g.Population > 0).Sum(g => (double)g.Population);
         Assert.Equal(members, board.Groups.Sum(g => g.Members), precision: 3);
         Assert.NotEmpty(board.Needs);
-        Assert.All(board.Needs, n => Assert.InRange(n.Coverage, 0, 1));
+        Assert.All(board.Needs, n => Assert.InRange(n.Short, 0, n.Groups));
+    }
+
+    [Fact]
+    public void Les_besoins_sont_lies_a_chaque_groupe_avec_sa_part_couverte()
+    {
+        var (_, view) = Played(10);
+        var board = view.PoliticalBoard();
+        var locals = view.Communes().SelectMany(c => c.Classes).Where(g => g.Population > 0).ToList();
+
+        foreach (var group in board.Groups)
+        {
+            var mine = locals.Where(l => l.Name == group.Name).ToList();
+            var members = mine.Sum(l => (double)l.Population);
+            var needIds = mine.SelectMany(l => l.NeedDetails?.Keys ?? []).Distinct().ToList();
+            var links = board.Links.Where(l => l.Kind == BoardLinkKind.GroupNeed && l.From == BoardNode.Group(group.Name)).ToList();
+
+            // Un lien par besoin du groupe, avec la part couverte pour ce groupe (ses groupes locaux pondérés par leurs membres).
+            Assert.Equal(needIds.Order(), links.Select(l => l.To[BoardNode.Need("").Length..]).Order());
+            foreach (var need in needIds)
+            {
+                var concerned = mine.Where(l => l.NeedDetails?.ContainsKey(need) == true).ToList();
+                var expected = concerned.Sum(l => l.NeedDetails![need].Coverage * l.Population) / concerned.Sum(l => (double)l.Population);
+                Assert.Equal(System.Math.Clamp(expected, 0, 1), links.Single(l => l.To == BoardNode.Need(need)).Share, precision: 9);
+                Assert.Equal(group.Needs[need], links.Single(l => l.To == BoardNode.Need(need)).Share, precision: 12);
+            }
+            Assert.All(links, l => Assert.Equal(members, l.Value, precision: 6));
+        }
+
+        // Chaque besoin compte les groupes qui l'ont et ceux qui en manquent.
+        foreach (var need in board.Needs)
+        {
+            var links = board.Links.Where(l => l.Kind == BoardLinkKind.GroupNeed && l.To == BoardNode.Need(need.NeedId)).ToList();
+            Assert.Equal(links.Count, need.Groups);
+            Assert.Equal(links.Count(l => l.Share < GameView.FullCoverage), need.Short);
+        }
     }
 
     [Fact]
@@ -137,5 +175,91 @@ public class PoliticalBoardTests
         var board = view.PoliticalBoard("commune-qui-n-existe-pas");
         Assert.Null(board.CommuneId);
         Assert.Equal(view.Laws().Count, board.Laws.Count);
+    }
+
+    [Fact]
+    public void Tous_les_batiments_sont_sur_le_tableau_par_categorie()
+    {
+        var (_, view) = Played(10);
+        var board = view.PoliticalBoard();
+        var buildings = board.Categories.SelectMany(c => c.Buildings).ToList();
+        Assert.NotEmpty(buildings);
+        Assert.Equal(buildings.Count, buildings.Select(b => b.Id).Distinct().Count());
+        Assert.All(board.Categories, c => Assert.All(c.Buildings, b => Assert.Equal(c.Name, b.Category)));
+
+        // Ceux de la chaîne de production et ceux sans recette de chaque commune y sont, avec leurs travailleurs.
+        foreach (var commune in view.Communes())
+        {
+            foreach (var chain in view.ProductionChain(commune.Id))
+            {
+                var building = Assert.Single(buildings, b => b.Id == chain.Id);
+                Assert.Equal(chain.Workers, building.Workers, precision: 9);
+                Assert.Equal(chain.NeedId, building.NeedId);
+            }
+            foreach (var plain in view.BuildingsWithoutRecipe(commune.Id))
+                Assert.Contains(buildings, b => b.Id == plain.Id && b.HousingPlaces == plain.HousingPlaces);
+
+            // Le tableau d'une commune ne garde que ses bâtiments.
+            var local = view.PoliticalBoard(commune.Id).Categories.SelectMany(c => c.Buildings).ToList();
+            Assert.All(local, b => Assert.Equal(commune.Name, b.CommuneName));
+        }
+    }
+
+    [Fact]
+    public void Les_liens_d_une_categorie_reunissent_ceux_de_ses_batiments()
+    {
+        var (_, view) = Played(10);
+        var board = view.PoliticalBoard();
+        var categoryOf = board.Categories.SelectMany(c => c.Buildings).ToDictionary(b => BoardNode.Building(b.Id), b => BoardNode.Category(b.Category));
+        string Up(string node) => categoryOf.GetValueOrDefault(node, node);
+
+        Assert.Contains(board.BuildingLinks, l => l.Kind == BoardLinkKind.GroupBuilding);
+        Assert.Contains(board.BuildingLinks, l => l.Kind == BoardLinkKind.BuildingFund);
+        foreach (var kind in new[] { BoardLinkKind.GroupBuilding, BoardLinkKind.BuildingNeed, BoardLinkKind.BuildingFund })
+            foreach (var byCategory in board.BuildingLinks.Where(l => l.Kind == kind).GroupBy(l => (From: Up(l.From), To: Up(l.To))))
+            {
+                var link = Assert.Single(board.Links, l => l.Kind == kind && l.From == byCategory.Key.From && l.To == byCategory.Key.To);
+                Assert.Equal(byCategory.Sum(l => l.Value), link.Value, precision: 6);
+            }
+        foreach (var byCategory in board.BuildingLinks.Where(l => l.Kind == BoardLinkKind.LawBuilding).GroupBy(l => (l.From, To: Up(l.To))))
+            Assert.Equal(byCategory.Count(), board.Links.Single(l => l.Kind == BoardLinkKind.LawBuilding && l.From == byCategory.Key.From && l.To == byCategory.Key.To).Value);
+
+        // Pour chaque bâtiment, ses liens se lisent par LinksOf.
+        foreach (var building in board.Categories.SelectMany(c => c.Buildings))
+            Assert.All(board.LinksOf(BoardNode.Building(building.Id)), l => Assert.Contains(BoardNode.Building(building.Id), new[] { l.From, l.To }));
+    }
+
+    [Fact]
+    public void Le_lien_groupe_batiment_suit_les_lieux_de_travail_des_groupes()
+    {
+        var (_, view) = Played(10);
+        var board = view.PoliticalBoard();
+        var places = view.Communes().SelectMany(c => c.Classes).Where(g => g.Population > 0)
+            .SelectMany(g => (g.Workplaces ?? []).Select(w => (g.Name, w.StructureId, w.Members)))
+            .Where(w => w.Members > 0)
+            .GroupBy(w => (w.Name, w.StructureId)).ToList();
+        Assert.NotEmpty(places);
+
+        foreach (var place in places)
+        {
+            var link = Assert.Single(board.BuildingLinks, l => l.Kind == BoardLinkKind.GroupBuilding
+                && l.From == BoardNode.Group(place.Key.Name) && l.To == BoardNode.Building(place.Key.StructureId));
+            Assert.Equal(place.Sum(w => w.Members), link.Value, precision: 6);
+        }
+    }
+
+    [Fact]
+    public void Une_loi_sur_le_salaire_minimum_d_un_rang_vise_les_batiments_qui_emploient()
+    {
+        var (_, view) = Played(5);
+        var board = view.PoliticalBoard();
+        var law = board.Laws.FirstOrDefault(l => l.Name == "Salaire minimum ouvrier");
+        Assert.NotNull(law);
+        var targets = board.BuildingLinks.Where(l => l.Kind == BoardLinkKind.LawBuilding && l.From == BoardNode.Law(law.Id)).Select(l => l.To).ToHashSet();
+        var commune = view.Communes().Single(c => c.Id == view.Laws().Single(l => l.Id == law.Id).StructureId);
+
+        // La loi est votée dans sa commune : elle vise chaque bâtiment de la commune qui a des emplois, et aucun autre.
+        foreach (var building in board.Categories.SelectMany(c => c.Buildings).Where(b => b.DaysLeft is null))
+            Assert.Equal(building.Jobs > 0 && building.CommuneName == commune.Name, targets.Contains(BoardNode.Building(building.Id)));
     }
 }

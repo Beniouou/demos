@@ -37,10 +37,10 @@ public sealed partial class GameView
         {
             var members = g.Sum(x => (double)x.Population);
             double Mean(Func<SocialClassView, double> value) => members > 0 ? g.Sum(x => value(x) * x.Population) / members : 0;
-            var needs = NeedsOf(g.ToList());
-            var weakest = needs.OrderBy(n => n.Coverage).FirstOrDefault();
+            var needs = CoverageByNeed(g.ToList());
+            var weakest = needs.OrderBy(n => n.Value).FirstOrDefault();
             return new BoardGroupView(g.Key, g.First().Rank, g.First().IdeologyName, g.First().Poles ?? [], members,
-                Mean(x => x.Adhesion), Mean(x => x.NeedsSatisfaction), g.Count(), weakest?.NeedId, weakest?.Coverage);
+                Mean(x => x.Adhesion), Mean(x => x.NeedsSatisfaction), g.Count(), weakest.Key, needs.Count > 0 ? weakest.Value : null, needs);
         }).OrderBy(g => g.Rank).ThenByDescending(g => g.Members).ToList();
 
         // La légitimité des 30 derniers jours, par loi, par groupe et par pôle (seulement celle de la commune choisie).
@@ -56,7 +56,8 @@ public sealed partial class GameView
         var budget = Budget();
         var lines = budget.Lines.Select(l => new BoardBudgetView(l.Item, l.Pole, l.VotedTotal, l.Spent)).ToList();
         var flows = TreasuryFlows();
-        var treasury = new BoardTreasuryView(budget.Treasury, flows.In, flows.Out, flows.Days, commune?.Fund, commune?.Name);
+        // Les caisses : celle de la commune choisie, ou la somme de celles de toutes les communes.
+        var treasury = new BoardTreasuryView(budget.Treasury, flows.In, flows.Out, flows.Days, commune?.Fund ?? communes.Sum(c => c.Fund), commune?.Name);
 
         var links = new List<BoardLinkView>();
 
@@ -84,27 +85,39 @@ public sealed partial class GameView
             if (byGroup.Sum(g => g.Total) is > 0 and var total)
                 links.Add(new BoardLinkView(BoardLinkKind.GroupPole, BoardNode.Group(byGroup.Key.Name), BoardNode.Pole(byGroup.Key.Pole), total));
 
-        // Groupe → besoin : son besoin le moins couvert.
-        foreach (var group in groups.Where(g => g.WeakestNeed is not null))
-            links.Add(new BoardLinkView(BoardLinkKind.GroupNeed, BoardNode.Group(group.Name), BoardNode.Need(group.WeakestNeed!),
-                group.Members, group.WeakestCoverage ?? 0));
+        // Groupe → besoin : chaque besoin du groupe, avec la part couverte pour lui (et non une moyenne de la population).
+        foreach (var group in groups)
+            foreach (var (need, coverage) in group.Needs)
+                links.Add(new BoardLinkView(BoardLinkKind.GroupNeed, BoardNode.Group(group.Name), BoardNode.Need(need), group.Members, coverage));
+
+        // Les besoins : combien de groupes les ont, combien en manquent ; les plus en manque d'abord.
+        var needs = groups.SelectMany(g => g.Needs).GroupBy(n => n.Key)
+            .Select(n => new BoardNeedView(n.Key, n.Count(), n.Count(x => x.Value < FullCoverage)))
+            .OrderByDescending(n => n.Short).ThenBy(n => n.NeedId).ToList();
 
         // Poste du budget → pôle : le pôle qui paie la hausse de ce poste au vote.
         foreach (var line in lines)
             links.Add(new BoardLinkView(BoardLinkKind.BudgetPole, BoardNode.Budget(line.Item), BoardNode.Pole(line.Pole), line.Voted));
 
-        return new PoliticalBoardView(communeId, commune?.Name, laws, groups, poles, NeedsOf(locals), lines, treasury, links, ledger.Days);
+        // Les bâtiments, par catégorie (et un à un, pour le menu de chaque catégorie).
+        var (categories, buildingLinks, oneByOne) = BoardBuildings(communeId, locals, lawIds, needs.Select(n => n.NeedId).ToHashSet());
+        links.AddRange(buildingLinks);
+
+        return new PoliticalBoardView(communeId, commune?.Name, laws, groups, poles, needs, lines, treasury, links, ledger.Days, categories, oneByOne);
     }
 
-    /// <summary>La part couverte de chaque besoin, moyenne pondérée par les membres des groupes qui l'ont.</summary>
-    private static List<BoardNeedView> NeedsOf(IReadOnlyList<SocialClassView> groups) =>
-        groups.SelectMany(g => g.NeedDetails?.Keys ?? []).Distinct().Select(need =>
+    /// <summary>Un besoin couvert au moins à cette part ne manque pas (les arrondis mis à part).</summary>
+    public const double FullCoverage = 0.999;
+
+    /// <summary>La part couverte de chaque besoin d'un groupe : moyenne de ses groupes locaux, pondérée par leurs membres.</summary>
+    private static Dictionary<string, double> CoverageByNeed(IReadOnlyList<SocialClassView> locals) =>
+        locals.SelectMany(g => g.NeedDetails?.Keys ?? []).Distinct().Select(need =>
         {
-            var concerned = groups.Where(g => g.NeedDetails?.ContainsKey(need) == true && g.Population > 0).ToList();
+            var concerned = locals.Where(g => g.NeedDetails?.ContainsKey(need) == true && g.Population > 0).ToList();
             var members = concerned.Sum(g => (double)g.Population);
-            var coverage = members > 0 ? concerned.Sum(g => g.NeedDetails![need].Coverage * g.Population) / members : 0;
-            return new BoardNeedView(need, coverage, members);
-        }).Where(n => n.Members > 0).ToList();
+            return (Need: need, Members: members,
+                Coverage: members > 0 ? Math.Clamp(concerned.Sum(g => g.NeedDetails![need].Coverage * g.Population) / members, 0, 1) : 0);
+        }).Where(n => n.Members > 0).ToDictionary(n => n.Need, n => n.Coverage);
 }
 
 /// <summary>Les clés des éléments du tableau politique, qui servent aux deux bouts d'un lien.</summary>
@@ -116,6 +129,9 @@ public static class BoardNode
     public static string Need(string needId) => "besoin:" + needId;
     public static string Budget(BudgetItem item) => "budget:" + item;
     public const string Treasury = "tresor";
+    public const string CommuneFunds = "caisses";
+    public static string Category(string name) => "categorie:" + name;
+    public static string Building(string id) => "batiment:" + id;
 }
 
 /// <summary>La sorte d'un lien du tableau politique.</summary>
@@ -130,11 +146,23 @@ public enum BoardLinkKind
     /// <summary>Un groupe a produit de la légitimité pour un pôle (sur les jours gardés).</summary>
     GroupPole,
 
-    /// <summary>Le besoin le moins couvert d'un groupe : <see cref="BoardLinkView.Value"/> = membres, <see cref="BoardLinkView.Share"/> = part couverte.</summary>
+    /// <summary>Un besoin d'un groupe : <see cref="BoardLinkView.Value"/> = membres du groupe, <see cref="BoardLinkView.Share"/> = part couverte pour ce groupe.</summary>
     GroupNeed,
 
     /// <summary>Le pôle qui paie la hausse d'un poste du budget : <see cref="BoardLinkView.Value"/> = enveloppe de l'année.</summary>
     BudgetPole,
+
+    /// <summary>Des membres d'un groupe travaillent dans un bâtiment : <see cref="BoardLinkView.Value"/> = ces membres.</summary>
+    GroupBuilding,
+
+    /// <summary>Un bâtiment produit pour un besoin : <see cref="BoardLinkView.Value"/> = sa production du dernier jour.</summary>
+    BuildingNeed,
+
+    /// <summary>Le bâtiment appartient à l'État (trésor) ou à sa commune (caisses) : <see cref="BoardLinkView.Value"/> = ses travailleurs.</summary>
+    BuildingFund,
+
+    /// <summary>Une loi vise un bâtiment : <see cref="BoardLinkView.Value"/> = ses briques qui le visent (pour une catégorie : ses bâtiments visés).</summary>
+    LawBuilding,
 }
 
 /// <summary>Un lien du tableau politique, d'un élément à un autre (clés de <see cref="BoardNode"/>).</summary>
@@ -151,10 +179,20 @@ public sealed record PoliticalBoardView(
     IReadOnlyList<BoardBudgetView> Budget,
     BoardTreasuryView Treasury,
     IReadOnlyList<BoardLinkView> Links,
-    int LedgerDays)
+    int LedgerDays,
+    IReadOnlyList<BoardCategoryView> Categories,
+    IReadOnlyList<BoardLinkView> BuildingLinks)
 {
-    /// <summary>Les liens qui partent de cet élément ou y arrivent.</summary>
-    public IEnumerable<BoardLinkView> LinksOf(string node) => Links.Where(l => l.From == node || l.To == node);
+    /// <summary>
+    /// Les liens qui partent de cet élément ou y arrivent : ceux d'un bâtiment dans <see cref="BuildingLinks"/>, les autres
+    /// dans <see cref="Links"/> (où les bâtiments sont réunis par catégorie).
+    /// </summary>
+    public IEnumerable<BoardLinkView> LinksOf(string node) =>
+        (node.StartsWith(BoardNode.Building("")) ? BuildingLinks : Links).Where(l => l.From == node || l.To == node);
+
+    /// <summary>Le bâtiment d'une clé « batiment:… », ou null.</summary>
+    public BoardBuildingView? BuildingOf(string node) =>
+        Categories.SelectMany(c => c.Buildings).FirstOrDefault(b => BoardNode.Building(b.Id) == node);
 }
 
 /// <summary>Une loi en vigueur sur le tableau : son domaine, son niveau, ses pôles et son efficacité (1 pour la nation).</summary>
@@ -174,16 +212,17 @@ public sealed record BoardGroupView(
     double NeedsSatisfaction,
     int Communes,
     string? WeakestNeed,
-    double? WeakestCoverage);
+    double? WeakestCoverage,
+    IReadOnlyDictionary<string, double> Needs);
 
 /// <summary>Un pôle : sa légitimité (celle de la nation), et ce qui en a été produit sur les jours gardés et au dernier jour.</summary>
 public sealed record BoardPoleView(Orientation Pole, double Stock, double Gained, double LastDay);
 
-/// <summary>Un besoin : sa part couverte (moyenne pondérée par les membres qui l'ont) et ces membres.</summary>
-public sealed record BoardNeedView(string NeedId, double Coverage, double Members);
+/// <summary>Un besoin : le nombre de groupes qui l'ont, et de ceux qui en manquent (couvert sous 100 %). Pas de moyenne de la population : la part couverte est celle de chaque groupe, sur les liens.</summary>
+public sealed record BoardNeedView(string NeedId, int Groups, int Short);
 
 /// <summary>Un poste du budget : son pôle, son enveloppe de l'année et ce qui en est dépensé.</summary>
 public sealed record BoardBudgetView(BudgetItem Item, Orientation Pole, double Voted, double Spent);
 
-/// <summary>Le trésor, ses entrées et sorties des derniers jours, et la caisse de la commune choisie.</summary>
-public sealed record BoardTreasuryView(double Balance, double In, double Out, int Days, double? CommuneFund, string? CommuneName);
+/// <summary>Le trésor, ses entrées et sorties des derniers jours, et la caisse de la commune choisie (sans commune : la somme des caisses).</summary>
+public sealed record BoardTreasuryView(double Balance, double In, double Out, int Days, double CommuneFund, string? CommuneName);
