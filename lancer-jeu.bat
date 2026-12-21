@@ -1,6 +1,6 @@
 @echo off
 rem Compile le code C# puis lance le jeu dans Godot.
-rem Si Godot est installé ailleurs, modifier le chemin ci-dessous.
+rem Si Godot est installe ailleurs, modifier le chemin ci-dessous.
 set GODOT=%USERPROFILE%\Downloads\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe
 
 cd /d "%~dp0"

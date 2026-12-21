@@ -43,7 +43,7 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 | Lancer le jeu | `lancer-jeu.bat` |
 | Tableur depuis le jeu | `generer-equilibrage.bat` (ou `dotnet run --project tools/Demos.Equilibrage -- generer`) |
 | Tableur vers le jeu | `appliquer-equilibrage.bat` (`-- appliquer`) |
-| Simulation et rapport | `simuler.bat [années] [commune]` (`-- simuler`) |
+| Simulation et rapport | `simuler.bat [années] [commune]` (`commune=150` : à 150 km à l'ouest ; la carte fait 360 km) (`-- simuler`) |
 | Simulation du départ d'exil | `dotnet run --project tools/Demos.Equilibrage -- exil [années]` (console, un relevé par mois) |
 | Éditeur de contenu | `editeur.bat` (fenêtre Windows, `tools/Demos.Editeur`) |
 | Carte des chaînes, éditeur (jeu et plan) | `chaines.bat` (tourne depuis une copie de l'outil dans %TEMP%demos-carte-chaines, pour ne rien verrouiller ; s'il est déjà ouvert, montre seulement la page ; `-- chaines editer` : serveur local http://localhost:5178/, `sans-navigateur` pour ne pas ouvrir le navigateur ; `-- chaines` seul : écrit `carte des chaines.html`, en lecture, à côté du dossier `demos/` ; plan dans `tools/Demos.Equilibrage/Chaines/plan-chaines.json`) |
@@ -86,7 +86,7 @@ va dans `docs/notes-techniques.md` (« Historique des références de simulation
   Le chantier de la carte se coordonne avec l'agent Gemini dans `coordination-carte.md` (à côté du dépôt, règles dans
   `GEMINI.md`).
 
-## État du projet (résumé au 17 décembre 2026)
+## État du projet (résumé au 21 décembre 2026)
 
 Détail de chaque point, avec les classes et les réglages : `docs/notes-techniques.md`, à lire **par section** (recherche),
 jamais en entier. Suivi par thème et points en attente : document Claude Docs « Demos — Suivi du projet »
@@ -167,6 +167,8 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   recadrage dans la barre des modes de la carte (`MapModeBar`, touche M) ; touches P, S, E, R, J, F1, Tab ; le Schéma reste
   sans raccourci. Retour à la page précédente (21 décembre 2026) : bouton « ◀ Retour » du panneau, Retour arrière ou bouton
   « précédent » de la souris, 30 pages gardées (proposition), sur la commune de la page. Pas encore : mode de carte lié au domaine.
+- **Outils** : point du 21 décembre 2026 : `simuler` refuse une distance « commune=km » illisible, le rapport nomme un
+  emplacement refusé (« hors de la carte ») ; fichiers `.bat` en ASCII et CRLF vérifiés par `SimulationToolTests`.
 
 ## Où trouver quoi
 

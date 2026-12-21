@@ -32,9 +32,16 @@ switch (command)
         var years = args.Skip(1).Select(a => int.TryParse(a, out var y) ? y : 0).FirstOrDefault(y => y > 0, 3);
         // « commune » : une 2e commune à 50 km de la capitale ; « commune=150 » : à 150 km.
         var communeArg = args.Skip(1).FirstOrDefault(a => a.StartsWith("commune", StringComparison.OrdinalIgnoreCase));
-        double? secondCommuneDistance = communeArg is null ? null
-            : communeArg.Split('=') is [_, var distance] && double.TryParse(distance, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d
-            : SimulationReport.DefaultSecondCommuneDistance;
+        double? secondCommuneDistance = null;
+        if (communeArg is not null)
+        {
+            secondCommuneDistance = SimulationReport.ParseSecondCommune(communeArg, out var communeError);
+            if (communeError is not null)
+            {
+                Console.WriteLine(communeError);
+                return 1;
+            }
+        }
         SimulationReport.Write(content, years, secondCommuneDistance, paths.Report);
         return 0;
     case "chaines":

@@ -11,7 +11,7 @@ using Demos.Domain.Population;
 /// Commande « simuler » : joue la partie de départ pendant quelques années, sans joueur, et écrit un rapport HTML :
 /// finances, classes, chômage, production et stocks, bâtiments en difficulté, année par année.
 /// </summary>
-internal static class SimulationReport
+public static class SimulationReport
 {
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
     private static readonly Rank[] Ranks = [Rank.Workers, Rank.Intermediate, Rank.Executives];
@@ -25,6 +25,28 @@ internal static class SimulationReport
     /// éprouve les règles de la carte (transport, pollution, distance administrative). Réglage de l'outil, pas du jeu.
     /// </summary>
     public const double DefaultSecondCommuneDistance = 50;
+
+    /// <summary>
+    /// Lit l'argument « commune » (distance par défaut) ou « commune=150 » (en km, point décimal). Une distance illisible,
+    /// nulle ou négative donne une erreur au lieu de retomber sans rien dire sur la distance par défaut.
+    /// </summary>
+    public static double? ParseSecondCommune(string argument, out string? error)
+    {
+        error = null;
+        var parts = argument.Split('=', 2);
+        if (!parts[0].Equals("commune", StringComparison.OrdinalIgnoreCase))
+        {
+            error = $"Argument inconnu : « {argument} » (attendu : commune ou commune=km).";
+            return null;
+        }
+        if (parts.Length == 1)
+            return DefaultSecondCommuneDistance;
+        if (double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance)
+            && distance > 0 && double.IsFinite(distance))
+            return distance;
+        error = $"Distance de la deuxième commune illisible : « {parts[1]} » (en km, par exemple commune=150).";
+        return null;
+    }
 
     /// <summary>
     /// Simule <paramref name="years"/> ans ; avec <paramref name="secondCommuneDistance"/>, une deuxième commune est fondée
@@ -105,7 +127,12 @@ internal static class SimulationReport
         };
     }
 
-    private static string FoundSecondCommune(Simulation simulation, double distance)
+    /// <summary>
+    /// Fonde la deuxième commune à <paramref name="distance"/> km à l'ouest de la capitale et dit ce qui s'est passé. Un
+    /// emplacement refusé (hors de la carte, dans l'eau…) est nommé tel quel : avant le 21 décembre 2026, le rapport
+    /// l'attribuait à tort aux matériaux, à l'argent ou à la légitimité.
+    /// </summary>
+    public static string FoundSecondCommune(Simulation simulation, double distance)
     {
         var world = simulation.World;
         var pole = Orientation.All.MaxBy(p => world.Legitimacy[p]);
@@ -113,6 +140,8 @@ internal static class SimulationReport
         Demos.Domain.Map.Point2D? position = world.CapitalId is { } capitalId && world.CommunePositions.TryGetValue(capitalId, out var capital)
             ? new(capital.X - Demos.Domain.Map.MapScale.ToUnits(distance), capital.Y)
             : null;
+        if (position is { } site && world.CommuneSiteProblem(site) is { } problem)
+            return $"La deuxième commune n'a pas pu être fondée le jour {FoundingDay} : à {Count(distance)} km à l'ouest de la capitale, l'emplacement est refusé ({problem}).";
         // La fondation se paie en légitimité PO (décidé le 23 novembre 2026), que la partie de départ ne produit pas : le
         // rapport la donne, pour mesurer l'économie à deux communes comme avant. La charte reste le pôle le mieux pourvu.
         world.Legitimacy.Add(Simulation.FoundingPole, 5);
