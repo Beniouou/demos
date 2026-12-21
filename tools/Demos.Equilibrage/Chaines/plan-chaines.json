@@ -70,7 +70,7 @@
     { "produit": "minerai-fer", "batiment": "mine", "entrees": [], "valide": true },
     { "produit": "minerai-cuivre", "batiment": "mine", "entrees": [] },
     { "produit": "sable", "batiment": "carriere", "entrees": [] },
-    { "produit": "pierre", "batiment": "carriere", "entrees": [] },
+    { "produit": "pierre", "batiment": "carriere", "entrees": [], "valide": true },
     { "produit": "charbon", "batiment": "mine", "entrees": [] },
     { "produit": "argile", "batiment": "carriere", "entrees": [] },
     { "produit": "or", "batiment": "mine", "entrees": [] },
