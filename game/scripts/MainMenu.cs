@@ -54,6 +54,7 @@ public partial class MainMenu : HBoxContainer
         "Tab / Maj+Tab : page suivante ou précédente du domaine ouvert\n" +
         "M : les calques de la carte (relief, biomes, gisements, politique, production et transport)\n" +
         "C : fonder une commune (Politique → Création d'entité politique), puis choisir l'emplacement sur la carte\n" +
+        "Retour arrière (ou le bouton « précédent » de la souris) : revenir à la page vue juste avant\n" +
         "Échap : fermer le menu ouvert\n" +
         "Clic sur une commune de la carte : ses pages (Économie → Unités de production) ; sur une préfecture : sa fiche dans " +
         "Politique → Gestion des entités politiques\n" +
@@ -82,6 +83,15 @@ public partial class MainMenu : HBoxContainer
     // quand on passe au Code civil et qu'on revient).
     private readonly Dictionary<int, Control> _built = [];
     private bool _onCommunePage;
+
+    // Le retour à la page précédente (21 décembre 2026) : les pages vues, la plus récente à la fin, et la page affichée.
+    // Une page de la commune garde sa commune : le retour y revient. Proposition : 30 pages gardées au plus.
+    private sealed record Visit(int Menu, int Page, string? CommuneId);
+    private const int HistoryLength = 30;
+    private readonly List<Visit> _history = [];
+    private Visit? _current;
+    private bool _goingBack;
+    private Button _back = null!;
     private GameView _view = null!;
     private MapCanvas _map = null!;
 
@@ -282,6 +292,9 @@ public partial class MainMenu : HBoxContainer
         _panel.AddChild(content);
 
         var header = new HBoxContainer();
+        _back = new Button { Text = "◀ Retour", FocusMode = FocusModeEnum.None, Disabled = true };
+        _back.Pressed += () => GoBack();
+        header.AddChild(_back);
         _panelTitle = UiTheme.Title("");
         _panelTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         header.AddChild(_panelTitle);
@@ -366,6 +379,9 @@ public partial class MainMenu : HBoxContainer
             var communes = _view.Communes();
             var current = Focus.Current(communes);
             _communeName.Text = current?.Name ?? "Aucune commune";
+            // La commune peut changer sur la même page (◀ ▶) : le retour reviendra à celle qu'on quitte.
+            if (_current is { CommuneId: not null } visit && current is not null && visit.CommuneId != current.Id)
+                _current = visit with { CommuneId = current.Id };
             _previous.Disabled = _next.Disabled = communes.Count < 2;
         }
         if (CurrentPage is IMenuPage page)
@@ -567,7 +583,65 @@ public partial class MainMenu : HBoxContainer
         if (entry.Commune && !_onCommunePage && Focus.Current(_view.Communes()) is { } commune)
             _centerOn = (commune.Id, Engine.GetProcessFrames());
         _onCommunePage = entry.Commune;
+        Remember(new Visit(_open, page, entry.Commune ? Focus.Current(_view.Communes())?.Id : null));
         Refresh();
+    }
+
+    /// <summary>
+    /// Note la page affichée. La page d'avant entre dans l'historique, sauf pendant un retour ou si c'est la même page (une
+    /// autre commune sur la même page n'y entre pas : les flèches ◀ ▶ servent à cela).
+    /// </summary>
+    private void Remember(Visit visit)
+    {
+        if (_current is { } previous && !_goingBack && (previous.Menu != visit.Menu || previous.Page != visit.Page))
+        {
+            _history.Add(previous);
+            if (_history.Count > HistoryLength)
+                _history.RemoveAt(0);
+        }
+        _current = visit;
+        UpdateBack();
+    }
+
+    /// <summary>
+    /// Revient à la page vue juste avant (bouton « ◀ Retour », Retour arrière, bouton « précédent » de la souris), sur sa
+    /// commune pour une page de la commune. Menu fermé, rouvre la dernière page vue. Vrai si une page s'est ouverte.
+    /// </summary>
+    public bool GoBack()
+    {
+        Visit target;
+        if (_open < 0 && _current is { } last)
+            target = last;
+        else if (_history.Count > 0)
+        {
+            target = _history[^1];
+            _history.RemoveAt(_history.Count - 1);
+        }
+        else
+            return false;
+        if (target.CommuneId is { } communeId && _view.Communes().Any(c => c.Id == communeId))
+            Focus.Select(communeId);
+        _goingBack = true;
+        Open(target.Menu, target.Page);
+        _goingBack = false;
+        return true;
+    }
+
+    // Le bouton « ◀ Retour » dit où il mène ; grisé sans page d'avant.
+    private void UpdateBack()
+    {
+        _back.Disabled = _history.Count == 0;
+        _back.TooltipText = _history.Count == 0
+            ? "Aucune page avant celle-ci"
+            : $"Revenir à {Describe(_history[^1])} (Retour arrière)";
+    }
+
+    private string Describe(Visit visit)
+    {
+        var menu = _menus[visit.Menu];
+        var title = menu.Pages.Length > 1 ? $"{menu.Title} › {Heading(menu.Pages[visit.Page])}" : menu.Title;
+        var commune = visit.CommuneId is { } id ? _view.Communes().FirstOrDefault(c => c.Id == id)?.Name : null;
+        return commune is null ? title : $"{title} ({commune})";
     }
 
     // Le titre de la page dans l'en-tête du panneau : celle de la commune le dit (« Légitimité de la commune »).

@@ -219,6 +219,13 @@ public partial class Main : Node
         // « --calques » : les calques de la carte ouverts (essais, captures, 21 décembre 2026).
         if (System.Array.IndexOf(args, "--calques") >= 0)
             Callable.From(_hud.ToggleMapLayers).CallDeferred();
+        // « --retour » : une page ouverte depuis une autre (le Budget puis Politique → Code civil), puis un retour (essai).
+        if (System.Array.IndexOf(args, "--retour") >= 0)
+        {
+            _hud.Menu.OpenTab(MainMenu.EconomyMenu, "Budget");
+            _hud.Menu.OpenTab(MainMenu.PoliticsMenu, "Code civil");
+            GD.Print($"Retour : {_hud.Menu.GoBack()}");
+        }
         TryActsTestArgs(args);
     }
 
@@ -334,6 +341,12 @@ public partial class Main : Node
     {
         if (!_started)
             return;
+        // Le bouton « précédent » de la souris : retour à la page précédente des menus (21 décembre 2026).
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Xbutton1 })
+        {
+            _hud.Menu.GoBack();
+            return;
+        }
         if (@event is not InputEventKey { Pressed: true, Echo: false } key)
             return;
 
@@ -352,6 +365,7 @@ public partial class Main : Node
             case Key.Escape: _hud.Menu.Close(); break;
             // Les calques de la carte (ancien menu Carte, 21 décembre 2026), puis les touches des domaines et Tab.
             case Key.M: _hud.ToggleMapLayers(); break;
+            case Key.Backspace: _hud.Menu.GoBack(); break;
             default: _hud.Menu.HandleShortcut(key.Keycode, key.ShiftPressed); break;
         }
     }

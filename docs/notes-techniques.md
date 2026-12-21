@@ -603,6 +603,12 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   capitale ; `FitWidth` borne sa largeur à celle de la carte ; les lignes de la légende passent à la ligne. Textes « Communes
   → … », « Lois → … », « Population → … », « Recherche → … » remplacés par les nouveaux chemins. Essais : `-- --menu Économie
   --onglet Transport`, `--calques`. Vérifié : 565 tests, démarrage sans erreur, captures 1600 × 900, simulation inchangée.
+- Retour à la page précédente (21 décembre 2026) : `MainMenu` garde les pages vues (`Visit(Menu, Page, CommuneId)`, liste
+  `_history`, 30 au plus, proposition) ; `Remember` note la page d'avant quand on change de page (pas quand seule la commune
+  change : la commune de la visite suit les flèches ◀ ▶ dans `Refresh`). `GoBack` : bouton « ◀ Retour » à gauche du titre
+  (grisé sans page d'avant, bulle qui dit où il mène), touche Retour arrière et bouton « précédent » de la souris
+  (`Main._UnhandledInput`) ; menu fermé, rouvre la dernière page vue. Revenir dans un autre domaine reconstruit la page
+  (son état d'avant est perdu, comme à l'ouverture d'un domaine). Essai : `-- --retour`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

@@ -165,7 +165,8 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   déplie le domaine et montre ses pages (une page par clic, sans onglets), celles de la commune choisie sous « Commune
   choisie » avec ◀ commune ▶ (`MainMenu` : `Menu`, `Page`, `HandleShortcut`) ; plus de menu Carte : « Calques ▾ » et le
   recadrage dans la barre des modes de la carte (`MapModeBar`, touche M) ; touches P, S, E, R, J, F1, Tab ; le Schéma reste
-  sans raccourci. Pas encore : retour à la page précédente, mode de carte lié au domaine.
+  sans raccourci. Retour à la page précédente (21 décembre 2026) : bouton « ◀ Retour » du panneau, Retour arrière ou bouton
+  « précédent » de la souris, 30 pages gardées (proposition), sur la commune de la page. Pas encore : mode de carte lié au domaine.
 
 ## Où trouver quoi
 
