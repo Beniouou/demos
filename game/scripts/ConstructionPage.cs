@@ -8,7 +8,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Communes → Construire, dans la commune du menu (au-dessus des onglets). À gauche, le catalogue des bâtiments
+/// Économie → Construire, dans la commune du menu (au-dessus des onglets). À gauche, le catalogue des bâtiments
 /// constructibles rangé par catégorie (boîtes repliables). À droite, la fiche du type choisi : ce qu'il coûte, ce qui peut le payer dans la
 /// commune (réserve de chantier, stock de l'État, achat avec le trésor), ce qu'il apporte ; le bouton pour lancer le
 /// chantier, et les chantiers en cours dans la commune. Un bâtiment d'extraction (camp de bûcheron, ferme, carrière, mine)

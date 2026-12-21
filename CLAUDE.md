@@ -160,7 +160,12 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   liens loi → groupe, loi → pôle, groupe → pôle, poste du budget → pôle, groupe → chacun de ses besoins (part couverte pour ce groupe, pas de moyenne de la population) ; bâtiments par catégorie avec un menu
   déroulant qui choisit un bâtiment (groupe → bâtiment, bâtiment → besoin, bâtiment → trésor ou caisses, loi → bâtiment) ; survol qui
   éclaire, clic qui garde avec fiche et « Voir » (`GameView.PoliticalBoard`, `PoliticalBoardPage`, `PoliticalBoardCanvas`,
-  `PoliticalBoardText`). Plus tard des menus rangés par domaine.
+  `PoliticalBoardText`). Étape 3, **codée le 21 décembre 2026** : menus rangés par domaine (« rangement 2 » de l'analyse) ;
+  la colonne de gauche n'a plus que Schéma de la nation, Politique, Société, Économie, Savoir, Journal et Aide ; un clic
+  déplie le domaine et montre ses pages (une page par clic, sans onglets), celles de la commune choisie sous « Commune
+  choisie » avec ◀ commune ▶ (`MainMenu` : `Menu`, `Page`, `HandleShortcut`) ; plus de menu Carte : « Calques ▾ » et le
+  recadrage dans la barre des modes de la carte (`MapModeBar`, touche M) ; touches P, S, E, R, J, F1, Tab ; le Schéma reste
+  sans raccourci. Pas encore : retour à la page précédente, mode de carte lié au domaine.
 
 ## Où trouver quoi
 

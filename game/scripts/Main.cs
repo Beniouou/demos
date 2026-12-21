@@ -119,7 +119,7 @@ public partial class Main : Node
         // La carte suit la commune du menu Communes (flèches, clic, bâtiment d'une autre commune).
         _hud.Menu.Focus.Changed += _hud.Map.CenterOnCommune;
 
-        // Fonder une commune : Structure → Création d'entité politique (aussi par la touche C), puis la carte pour
+        // Fonder une commune : Politique → Création d'entité politique (aussi par la touche C), puis la carte pour
         // l'emplacement.
         _hud.Menu.CommuneSiteRequested += ChooseCommuneSite;
 
@@ -154,7 +154,7 @@ public partial class Main : Node
         // La Promesse : une trahison en notification ; le pacte déchiré met en pause et ouvre ses trois choix.
         _simulation.PromiseBetrayed += (engagement, cause) =>
             Note(MessageCategory.PromiseAndWork, $"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.",
-                EventWeight.Important, () => _hud.Menu.OpenMenu("La Promesse"));
+                EventWeight.Important, () => _hud.Menu.OpenTab(MainMenu.PoliticsMenu, "La Promesse"));
         _simulation.PactTorn += ShowPactTorn;
         ListenToActs();
         _simulation.CompaniesNationalizedByLaw += taken => Note(MessageCategory.Laws, EventText.NationalizedByLaw(_view, taken), EventWeight.Important);
@@ -194,7 +194,7 @@ public partial class Main : Node
         if (days >= 0 && days + 1 < args.Length && int.TryParse(args[days + 1], out var count))
             for (var day = 0; day < count; day++)
                 PlayDay();
-        // « --transport » : Communes → Transport de la première commune, avec ses sentiers (essais, captures).
+        // « --transport » : Économie → Transport de la première commune, avec ses sentiers (essais, captures).
         if (System.Array.IndexOf(args, "--transport") >= 0 && _view.Roads().FirstOrDefault() is { } road)
             _hud.Menu.ShowRoad(road.A, road.B);
         // « --essai-suivi » : une alerte de chaque sorte et une longue liste du suivi ; « --verifier-coin » : ce qui se recouvre
@@ -216,6 +216,9 @@ public partial class Main : Node
         var mode = System.Array.IndexOf(args, "--mode");
         if (mode >= 0 && mode + 1 < args.Length)
             _hud.SelectMapMode(args[mode + 1]);
+        // « --calques » : les calques de la carte ouverts (essais, captures, 21 décembre 2026).
+        if (System.Array.IndexOf(args, "--calques") >= 0)
+            Callable.From(_hud.ToggleMapLayers).CallDeferred();
         TryActsTestArgs(args);
     }
 
@@ -314,11 +317,11 @@ public partial class Main : Node
     private void PlayDay()
     {
         _simulation.AdvanceDay();
-        // Les relevés des produits (Communes → Statistiques) et de la population (Population → Évolution) : chaque jour
+        // Les relevés des produits (Économie → Statistiques) et de la population (Société → Évolution) : chaque jour
         // joué, tassés à un par mois au-delà d'un an (décidé le 21 novembre 2026).
         _hud.Menu.ProductionHistory.Record(_view);
         _hud.Menu.History.Record(_view);
-        // Le stock de légitimité (Population → Légitimité) : chaque jour, tassé à un par mois au-delà de 30 jours.
+        // Le stock de légitimité (Politique → Légitimité) : chaque jour, tassé à un par mois au-delà de 30 jours.
         _hud.Menu.LegitimacyHistory.Record(_view);
         // Les chiffres de la barre du haut, pour leurs tendances sur 30 jours (16 décembre 2026).
         _hud.TopBar.Trends.Record(_view);
@@ -347,6 +350,9 @@ public partial class Main : Node
                 _hud.ShowMessage("Placement annulé.");
                 break;
             case Key.Escape: _hud.Menu.Close(); break;
+            // Les calques de la carte (ancien menu Carte, 21 décembre 2026), puis les touches des domaines et Tab.
+            case Key.M: _hud.ToggleMapLayers(); break;
+            default: _hud.Menu.HandleShortcut(key.Keycode, key.ShiftPressed); break;
         }
     }
 
@@ -361,7 +367,7 @@ public partial class Main : Node
             return;
         _lastRoadChanges = changes;
         if (changes.Count > 0)
-            Note(MessageCategory.Roads, RoadText.Message(_view, changes), open: () => _hud.Menu.OpenTab("Communes", 2));
+            Note(MessageCategory.Roads, RoadText.Message(_view, changes), open: () => _hud.Menu.OpenTab(MainMenu.EconomyMenu, "Transport"));
     }
 
     /// <summary>

@@ -55,7 +55,7 @@ public static class ComparisonText
     public const string UnpinTooltip = "Désépingler";
 
     public const string Intro =
-        "Toutes les communes côte à côte. Clic sur un en-tête : trier (un second clic inverse) ; clic sur ★ : épingler ; double-clic sur une ligne : le menu Communes sur elle.";
+        "Toutes les communes côte à côte. Clic sur un en-tête : trier (un second clic inverse) ; clic sur ★ : épingler ; double-clic sur une ligne : les pages de la commune.";
 
     /// <summary>La ligne d'une commune épinglée dans l'onglet « Suivi ».</summary>
     public static string Pinned(CommuneRow row) =>
@@ -63,5 +63,5 @@ public static class ComparisonText
 
     public static string PinnedTooltip(CommuneRow row) =>
         $"{row.Name}\nHabitants {Residents(row)}\nChômage {row.Unemployment:P0}   besoins couverts {row.Needs:P0}\n"
-        + $"Caisse {row.Fund:N0}   adhésion {row.Adhesion:P0}\nClic : la commune dans le menu Communes";
+        + $"Caisse {row.Fund:N0}   adhésion {row.Adhesion:P0}\nClic : les pages de la commune";
 }

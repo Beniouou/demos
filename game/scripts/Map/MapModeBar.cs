@@ -14,6 +14,9 @@ public partial class MapModeBar : PanelContainer
     private HFlowContainer _row = null!;
     private HFlowContainer _legend = null!;
     private readonly Dictionary<MapMode, Button> _buttons = [];
+    private Button _layers = null!;
+    private VBoxContainer _column = null!;
+    private MapPage? _drop;
 
     public void Init(MapCanvas map)
     {
@@ -22,7 +25,7 @@ public partial class MapModeBar : PanelContainer
         MouseFilter = MouseFilterEnum.Stop;
         AddThemeStyleboxOverride("panel", UiTheme.StatusPanel());
 
-        var column = new VBoxContainer();
+        var column = _column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 2);
         AddChild(column);
         _row = new HFlowContainer();
@@ -48,6 +51,34 @@ public partial class MapModeBar : PanelContainer
             _buttons[mode] = button;
         }
 
+        // Les calques de l'ancien menu Carte (relief, biomes, gisements, politique, production et transport, leur légende)
+        // et le recadrage sur la capitale, dans la même barre que les modes (décidé le 21 décembre 2026).
+        _row.AddChild(new VSeparator());
+        _layers = new Button
+        {
+            Text = "Calques ▾",
+            ToggleMode = true,
+            FocusMode = FocusModeEnum.None,
+            TooltipText = "Les calques de la carte, à cocher : relief, biomes, gisements, politique, production et transport (touche M).",
+        };
+        _layers.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
+        _layers.Toggled += on =>
+        {
+            if (on)
+                OpenLayers();
+            else
+                CloseLayers();
+        };
+        _row.AddChild(_layers);
+        var recenter = new Button
+        {
+            Icon = IconRegistry.GetMenuIcon("Carte", 16),
+            FocusMode = FocusModeEnum.None,
+            TooltipText = "Recadrer la carte sur la capitale",
+        };
+        recenter.Pressed += () => _map.CenterOnCapital();
+        _row.AddChild(recenter);
+
         _legend = new HFlowContainer { Visible = false, MouseFilter = MouseFilterEnum.Ignore };
         _legend.AddThemeConstantOverride("h_separation", 4);
         column.AddChild(_legend);
@@ -60,6 +91,9 @@ public partial class MapModeBar : PanelContainer
     public void FitWidth(float room)
     {
         var margins = GetThemeStylebox("panel").GetMinimumSize().X;
+        // Les calques ouverts suivent la place de la carte (étroite quand un menu est ouvert).
+        if (_drop is not null)
+            _drop.CustomMinimumSize = new Vector2(Mathf.Min(LayersWidth, room - margins), LayersHeight);
         var natural = Mathf.Max(OneLine(_row, 2), _legend.Visible ? OneLine(_legend, 4) : 0) + margins;
         Size = new Vector2(Mathf.Min(natural, room), 0);
     }
@@ -78,6 +112,29 @@ public partial class MapModeBar : PanelContainer
         }
         return width + separation * System.Math.Max(0, count - 1);
     }
+
+    /// <summary>Ouvre ou ferme les calques (bouton « Calques ▾ », touche M).</summary>
+    public void ToggleLayers() => _layers.ButtonPressed = !_layers.ButtonPressed;
+
+    /// <summary>Les calques déroulés sous leur bouton : la page de l'ancien menu Carte, reconstruite à chaque ouverture.</summary>
+    private void OpenLayers()
+    {
+        // Sous les boutons et la légende du mode, dans la barre elle-même : elle grandit, et le coin de la carte en tient
+        // compte comme pour la légende.
+        CloseLayers();
+        _drop = new MapPage(_map) { CustomMinimumSize = new Vector2(LayersWidth, LayersHeight) };
+        _column.AddChild(_drop);
+    }
+
+    private void CloseLayers()
+    {
+        _drop?.QueueFree();
+        _drop = null;
+        Size = Vector2.Zero;
+    }
+
+    private const float LayersWidth = 360;
+    private const float LayersHeight = 440;
 
     /// <summary>Choisit un mode par son nom dans la barre (essais : « --mode Chômage »).</summary>
     public void Select(string name)

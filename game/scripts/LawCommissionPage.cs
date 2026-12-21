@@ -9,7 +9,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Lois → Éditeur de lois : la commission des lois. À gauche, trois boîtes repliables : les changements votés, qui
+/// Politique → Éditeur de lois : la commission des lois. À gauche, trois boîtes repliables : les changements votés, qui
 /// entrent en vigueur le 1er du mois ; les brouillons ; et le catalogue des modèles, rangé par domaine. À droite, la
 /// fiche : les briques, et le coût en légitimité par pôle (payé pour un vote, à payer pour un brouillon). Sous la fiche,
 /// les décisions, qui passent par le bureau du joueur : créer un brouillon depuis un modèle (au niveau choisi) ou une loi

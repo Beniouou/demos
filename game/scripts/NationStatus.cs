@@ -12,7 +12,7 @@ public enum StatusLinkKind
     CommuneTab,
     /// <summary>Un onglet d'un menu (<see cref="StatusLink.Menu"/>, <see cref="StatusLink.Tab"/>).</summary>
     MenuTab,
-    /// <summary>Communes → Unités de production sur un bâtiment.</summary>
+    /// <summary>Économie → Unités de production sur un bâtiment.</summary>
     Building,
     /// <summary>Un chantier : la carte se centre sur lui et le fait pulser.</summary>
     Site,
@@ -69,7 +69,7 @@ public static class NationStatus
             var fund = view.CommuneFundOf(commune.Id);
             if (fund <= 0)
                 alerts.Add(new NationAlert(AlertKind.EmptyFund, $"caisse:{commune.Id}", StatusText.EmptyFund(commune.Name, fund), StatusText.EmptyFundTooltip,
-                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.EconomyMenu, Tab: "Budget")));
         }
 
         foreach (var line in view.SupplyLines().Where(l => l.MissingLogistics))
@@ -81,13 +81,13 @@ public static class NationStatus
             var stock = view.LegitimacyOf(pole);
             if (stock < 0)
                 alerts.Add(new NationAlert(AlertKind.PoleDebt, $"dette:{pole.Code}", StatusText.PoleInDebt(pole, stock), StatusText.PoleInDebtTooltip,
-                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Population", Tab: "Légitimité"), pole));
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.PoliticsMenu, Tab: "Légitimité"), pole));
         }
 
         if (view.Promise() is { Torn: false } promise && promise.Gauge < promise.RuptureThreshold)
             alerts.Add(new NationAlert(AlertKind.PromiseGauge, "jauge", StatusText.GaugeBelow(promise.Gauge, promise.RuptureThreshold),
                 StatusText.GaugeBelowTooltip(promise.MonthsBelowThreshold, promise.RuptureMonths),
-                new StatusLink(StatusLinkKind.MenuTab, Menu: "La Promesse", Tab: "Le texte signé")));
+                new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.PoliticsMenu, Tab: "La Promesse")));
 
         return alerts;
     }
@@ -119,12 +119,12 @@ public static class NationStatus
 
         foreach (var law in view.VotedLawChanges())
             items.Add(new TrackedItem(TrackedSection.Laws, StatusText.VotedLaw(law), StatusText.EntersInForce(nextMonth),
-                new StatusLink(StatusLinkKind.MenuTab, Menu: "Lois", Tab: "Éditeur de lois")));
+                new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.PoliticsMenu, Tab: "Éditeur de lois")));
 
         var budget = view.Budget();
         if (budget.Pending is not null)
             items.Add(new TrackedItem(TrackedSection.Budget, StatusText.PendingBudget, StatusText.EntersInForce(nextMonth),
-                new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
+                new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.EconomyMenu, Tab: "Budget")));
 
         foreach (var line in view.SupplyLines().Where(l => l.MissingLogistics))
             items.Add(new TrackedItem(TrackedSection.BlockedLines, StatusText.BlockedLineShort(line), StatusText.BlockedLineTooltip(line),
@@ -139,15 +139,15 @@ public static class NationStatus
         {
             if (commune.Supplement is { } supplement)
                 items.Add(new TrackedItem(TrackedSection.Deadlines, StatusText.SupplementEnds(commune.Name, supplement.MonthsLeft), StatusText.SupplementTooltip,
-                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.EconomyMenu, Tab: "Budget")));
             if (commune.Loan is { } loan)
                 items.Add(new TrackedItem(TrackedSection.Deadlines, StatusText.LoanOwed(commune.Name, loan.Owed), StatusText.LoanTooltip(loan),
-                    new StatusLink(StatusLinkKind.MenuTab, Menu: "Économie", Tab: "Budget")));
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.EconomyMenu, Tab: "Budget")));
         }
         if (view.Promise() is { Torn: false, MonthsBelowThreshold: > 0 } promise)
             items.Add(new TrackedItem(TrackedSection.Deadlines, StatusText.PactCountdown(promise.RuptureMonths - promise.MonthsBelowThreshold),
                 StatusText.GaugeBelowTooltip(promise.MonthsBelowThreshold, promise.RuptureMonths),
-                new StatusLink(StatusLinkKind.MenuTab, Menu: "La Promesse", Tab: "Le texte signé")));
+                new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.PoliticsMenu, Tab: "La Promesse")));
 
         return items;
     }

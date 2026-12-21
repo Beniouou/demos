@@ -260,12 +260,12 @@ public static class PoliticalBoardText
     /// <summary>Le menu et l'onglet que « Voir » ouvre pour un élément.</summary>
     public static (string Menu, string Tab)? Destination(string node) => node.Split(':')[0] switch
     {
-        "loi" => ("Lois", "Code civil"),
-        "groupe" => ("Population", "Groupes et attentes"),
-        "pole" => ("Population", "Légitimité"),
-        "besoin" => ("Population", "Besoins"),
+        "loi" => (MainMenu.PoliticsMenu, "Code civil"),
+        "groupe" => (MainMenu.SocietyMenu, "Groupes et attentes"),
+        "pole" => (MainMenu.PoliticsMenu, "Légitimité"),
+        "besoin" => (MainMenu.SocietyMenu, "Besoins"),
         "budget" or BoardNode.Treasury or BoardNode.CommuneFunds => ("Économie", "Budget"),
-        "categorie" or "batiment" => ("Communes", "Unités de production"),
+        "categorie" or "batiment" => (MainMenu.EconomyMenu, "Unités de production"),
         _ => null,
     };
 

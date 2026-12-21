@@ -10,7 +10,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Structure → Création d'entité politique : en haut, quoi créer (une commune ou une préfecture), puis son formulaire.
+/// Politique → Création d'entité politique : en haut, quoi créer (une commune ou une préfecture), puis son formulaire.
 /// Commune : nom, commune qui paie le camp de base, charte et coût ; le bouton ferme le menu et passe la carte en mode
 /// pose (ni l'eau, ni une falaise, ni un glacier, ni trop près d'une autre commune). Préfecture : nom, ce qui la contient,
 /// les entités regroupées, le chef-lieu et le pôle payé. Rattacher une entité se fait dans Gestion des entités

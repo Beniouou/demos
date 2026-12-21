@@ -8,7 +8,7 @@ namespace Demos.Game;
 /// <summary>
 /// Le relevé de la population, pris par l'interface chaque jour joué (la simulation ne garde pas d'historique ; décidé le
 /// 21 novembre 2026, avant : le 1er de chaque mois) : les chiffres de toute la nation et de chaque commune. Un relevé de
-/// plus d'un an n'est gardé que s'il est du 1er du mois (ou le tout premier) : les courbes de Population → Évolution ont
+/// plus d'un an n'est gardé que s'il est du 1er du mois (ou le tout premier) : les courbes de Société → Évolution ont
 /// un point par jour sur les douze derniers mois, un point par mois avant. Il ne dure que le temps de la partie.
 /// </summary>
 public sealed class PopulationHistory

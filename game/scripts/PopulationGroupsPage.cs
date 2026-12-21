@@ -9,7 +9,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Population → Groupes et attentes (décidé le 21 novembre 2026), en lecture : à gauche la carte des groupes (une bulle
+/// Société → Groupes et attentes (décidé le 21 novembre 2026), en lecture : à gauche la carte des groupes (une bulle
 /// par classe, rang et idéologie, de la taille de ses membres, sur deux axes idéologiques au choix, le troisième en
 /// couleur), pour toute la nation ou une commune ; à droite la fiche du groupe choisi : ce qu'il veut (ses pôles), son
 /// adhésion aux lois, les lois qu'il rejette et accepte, les pressions qui peuvent changer son idéologie comparées à leur

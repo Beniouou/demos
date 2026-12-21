@@ -51,7 +51,7 @@ public partial class LawsEnactedDialog : AcceptDialog
         }
 
         text.AppendLine();
-        text.AppendLine(SheetText.Muted("Le jeu est en pause : fermez cette fenêtre, puis Espace pour reprendre. Les lois se lisent dans Lois → Code civil."));
+        text.AppendLine(SheetText.Muted("Le jeu est en pause : fermez cette fenêtre, puis Espace pour reprendre. Les lois se lisent dans Politique → Code civil."));
         _text.Text = text.ToString();
         PopupCentered();
     }

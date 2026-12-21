@@ -22,7 +22,7 @@ public partial class Hud
         var allItems = items.ToList();
         if (!SampleStatus)
             return (allAlerts, allItems);
-        var link = new StatusLink(StatusLinkKind.MenuTab, Menu: "Lois");
+        var link = new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.PoliticsMenu);
         foreach (var kind in System.Enum.GetValues<AlertKind>())
             allAlerts.Add(new NationAlert(kind, "essai-" + kind, $"Exemple : {StatusText.KindTitle(kind)}", "", link));
         for (var index = 1; index <= 14; index++)

@@ -9,7 +9,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Communes → Habitants (déplacé du menu Population le 21 novembre 2026), en lecture : pour la commune du menu Communes, les habitants, logements, emplois et
+/// Société → Habitants (déplacé du menu Population le 21 novembre 2026), en lecture : pour la commune du menu Communes, les habitants, logements, emplois et
 /// chômeurs, et les moyennes des besoins, des logés et de l'adhésion ; une barre des membres par rang et une barre par
 /// axe idéologique (la part de chaque pôle) ; pour toutes les communes, un tableau commune par commune. Chaque terme a
 /// sa bulle d'aide, qui dit la règle.

@@ -6,7 +6,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Communes → Statistiques, en lecture : pour la commune du menu (au-dessus des onglets), la courbe jour par jour du produit
+/// Économie → Statistiques, en lecture : pour la commune du menu (au-dessus des onglets), la courbe jour par jour du produit
 /// choisi (production, utilisé, envoyé vers une autre commune, perdu en route, perdu au stockage, et le stock en fin de mois) ; dessous, un tableau
 /// de tous les produits avec leurs logos officiels pour le dernier mois fini.
 /// </summary>

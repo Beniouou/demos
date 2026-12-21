@@ -62,7 +62,7 @@ public sealed partial class PlayerDesk
         if (answer.Id is not { } draftId)
             return answer;
         AddDraftBrick(draftId, tax.Id);
-        return new($"Brouillon créé : Impôt ({level.Name}). Réglez son curseur et votez-le dans Lois → Éditeur de lois.", draftId);
+        return new($"Brouillon créé : Impôt ({level.Name}). Réglez son curseur et votez-le dans Politique → Éditeur de lois.", draftId);
     }
 
     /// <summary>Renomme la loi d'un brouillon.</summary>

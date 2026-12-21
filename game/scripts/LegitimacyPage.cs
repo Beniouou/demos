@@ -8,7 +8,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Population → Légitimité (décidé le 23 novembre 2026), en lecture, pour tout le pays : pôle par pôle, le stock, le
+/// Politique → Légitimité (décidé le 23 novembre 2026), en lecture, pour tout le pays : pôle par pôle, le stock, le
 /// gain moyen par jour, ce qui a été gagné et dépensé sur les 30 derniers jours ; le gain de chaque loi ; les dépenses
 /// récentes ; la courbe du stock de chaque pôle (<see cref="LegitimacyHistory"/>).
 /// </summary>

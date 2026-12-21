@@ -7,7 +7,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Communes → Légitimité (décidé le 23 novembre 2026), en lecture, pour la commune du menu : ce qu'elle produit par
+/// Politique → Légitimité de la commune (décidé le 23 novembre 2026), en lecture, pour la commune du menu : ce qu'elle produit par
 /// jour et sa part du pays ; le détail par pôle, par groupe (membres, pôles, adhésion, produit) et par loi (efficacité
 /// de la loi dans la commune, produit par pôle). Moyennes sur les jours relevés (30 au plus).
 /// </summary>

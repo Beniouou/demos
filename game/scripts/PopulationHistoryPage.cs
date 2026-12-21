@@ -8,7 +8,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Population → Évolution (refaite le 21 novembre 2026), en lecture : des courbes, un point par relevé mensuel, pour
+/// Société → Évolution (refaite le 21 novembre 2026), en lecture : des courbes, un point par relevé mensuel, pour
 /// toute la nation ou une commune : satisfaction de chaque besoin (pour un rang ou tous), membres par rang, adhésion
 /// par pôle, chômage par rang, richesse par membre. Le relevé est pris par l'interface (<see cref="PopulationHistory"/>).
 /// </summary>

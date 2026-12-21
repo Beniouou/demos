@@ -9,7 +9,7 @@ using Orientation = Demos.Domain.Politics.Orientation;
 namespace Demos.Game;
 
 /// <summary>
-/// Lois → Code civil : les lois en vigueur. À gauche, rangées par domaine du droit dans des boîtes repliables, avec un
+/// Politique → Code civil : les lois en vigueur. À gauche, rangées par domaine du droit dans des boîtes repliables, avec un
 /// filtre qui descend la hiérarchie : entité politique → organisme → bâtiment ; on voit les lois votées au niveau le
 /// plus précis choisi. À droite, la fiche de la loi choisie : domaine, niveau, et chaque brique avec son sujet, son
 /// curseur, la valeur héritée des niveaux au-dessus, ses bornes et ses pôles. Sous la fiche, amender ou abroger la loi :

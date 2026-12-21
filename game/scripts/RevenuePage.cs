@@ -13,7 +13,7 @@ namespace Demos.Game;
 /// ici. À gauche, le choix de l'entité politique (l'État ou une commune), son trésor ou sa caisse, ses taux de base et les
 /// lois sur l'impôt qui s'y appliquent. À droite, pour chaque classe, son impôt du jour selon les lois et ce qu'elle a
 /// payé depuis le début de la saison. Un raccourci prépare une loi d'impôt au niveau de l'entité choisie : le brouillon
-/// se règle et se vote dans Lois → Éditeur de lois.
+/// se règle et se vote dans Politique → Éditeur de lois.
 /// </summary>
 public partial class RevenuePage : HBoxContainer, IMenuPage
 {
@@ -49,7 +49,7 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
         _entity.ItemSelected += _ => _message.Visible = false;
         _summary = Sheet();
         left.AddChild(_summary);
-        _taxLaw = new Button { FocusMode = FocusModeEnum.None, Icon = IconRegistry.GetMenuIcon("Lois", 18), TooltipText = "Crée un brouillon de loi d'impôt à ce niveau, à régler et voter dans Lois → Éditeur de lois." };
+        _taxLaw = new Button { FocusMode = FocusModeEnum.None, Icon = IconRegistry.GetMenuIcon("Lois", 18), TooltipText = "Crée un brouillon de loi d'impôt à ce niveau, à régler et voter dans Politique → Éditeur de lois." };
         _taxLaw.Pressed += () =>
         {
             if (SelectedEntity() is not { } entityId)

@@ -8,7 +8,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Population → Besoins (décidé le 21 novembre 2026), en lecture : pour toute la nation ou une commune, un tableau en
+/// Société → Besoins (décidé le 21 novembre 2026), en lecture : pour toute la nation ou une commune, un tableau en
 /// couleurs avec une ligne par besoin et une colonne par rang (plus « Tous »), du vert au rouge selon la part couverte
 /// au dernier jour. Un clic sur une case montre dessous la cause du manque (couvert, faute d'argent, faute de produits
 /// ou de places), les groupes de ce rang et ce que leurs manques produisent (croissance, pôles).

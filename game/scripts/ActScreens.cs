@@ -63,7 +63,7 @@ public abstract partial class ActScreen : Control
 /// </summary>
 public partial class ResearchAnnouncement : ActScreen
 {
-    /// <summary>Le joueur veut bâtir l'Athanor : ouvrir Communes → Construire.</summary>
+    /// <summary>Le joueur veut bâtir l'Athanor : ouvrir Économie → Construire.</summary>
     public event Action? BuildRequested;
 
     public ResearchAnnouncement() { }
@@ -106,7 +106,7 @@ public partial class ResearchAnnouncement : ActScreen
 
 /// <summary>
 /// Le choix du Grand Œuvre (maquette 3 du 30 novembre 2026) : « Que bâtirons-nous ? », une carte par voix avec ce qui
-/// l'appelle, son ombre et les classes qui le rejettent. « Plus tard » laisse le choix ouvert (Recherche → L'Athanor).
+/// l'appelle, son ombre et les classes qui le rejettent. « Plus tard » laisse le choix ouvert (Savoir → L'Athanor).
 /// </summary>
 public partial class GreatWorkChoiceScreen : ActScreen
 {

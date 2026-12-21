@@ -8,7 +8,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Communes → Transport : les liaisons de la commune du menu (sentiers et routes, vers une autre commune ou vers un de
+/// Économie → Transport : les liaisons de la commune du menu (sentiers et routes, vers une autre commune ou vers un de
 /// ses bâtiments posés sur la carte) avec leur longueur, leur montée, qui les paie, la part de perte de transport
 /// qu'elles retirent, leur entretien et la durée d'un trajet ; la capacité d'envoi de la commune et les chargements en
 /// route ; puis ce qu'a changé le dernier bilan des routes, et la règle. Le trafic ouvre les sentiers ; le joueur fait

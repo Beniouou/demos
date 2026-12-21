@@ -35,7 +35,7 @@ public static class BudgetText
         "Aider une commune pauvre (décidé le 8 décembre 2026). La rallonge ajoute un montant par habitant et par an à sa dotation pendant quelques mois, sur le poste Rallonges. "
         + "Le prêt suit la loi « Prêts aux communes » (plafond, taux, durée) : il est pris sur le poste Investissements et remboursé par une retenue sur sa dotation, "
         + "un seul à la fois. Accorder une aide ne coûte pas de légitimité : on la paie au vote du budget ou de la loi. "
-        + "Pour un chantier communal, la dotation de projet se demande dans Communes → Construire.";
+        + "Pour un chantier communal, la dotation de projet se demande dans Économie → Construire.";
 
     public const string Voted = "L'enveloppe de l'année, entière dès le 1er janvier. Ce qui n'est pas dépensé au 31 décembre est perdu pour le poste (le trésor le garde).";
 

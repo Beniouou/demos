@@ -155,6 +155,9 @@ public partial class Hud : Control
     /// <summary>Choisit un mode de carte par son nom (essais : « --mode Chômage »).</summary>
     public void SelectMapMode(string name) => _modeBar.Select(name);
 
+    /// <summary>Ouvre ou ferme les calques de la carte (touche M, essais : « --calques »).</summary>
+    public void ToggleMapLayers() => _modeBar.ToggleLayers();
+
     /// <summary>Ouvre le sujet d'une alerte ou d'une ligne du suivi.</summary>
     private void Open(StatusLink link)
     {

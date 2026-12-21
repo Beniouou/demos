@@ -6,7 +6,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Communes → Transport, section « Accords entre communes » (décidé le 8 décembre 2026) : les accords de la commune du
+/// Économie → Transport, section « Accords entre communes » (décidé le 8 décembre 2026) : les accords de la commune du
 /// menu (qu'elle envoie ou qu'elle reçoive), un bouton « Rompre » pour chacun, puis le formulaire d'un nouvel accord au
 /// départ de cette commune, avec son coût en légitimité.
 /// </summary>

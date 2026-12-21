@@ -8,7 +8,7 @@ namespace Demos.Game;
 
 /// <summary>
 /// Les mots des routes : le nom d'un niveau, une liaison, et les messages du bilan (sentier ouvert, route,
-/// entretien payé ou impayé), pour le journal et la page Communes → Transport.
+/// entretien payé ou impayé), pour le journal et la page Économie → Transport.
 /// </summary>
 public static class RoadText
 {

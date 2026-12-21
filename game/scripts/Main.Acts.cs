@@ -12,14 +12,14 @@ public partial class Main
     private void ListenToActs()
     {
         _simulation.ExileEnded += () => ShowActScreen(ResearchAnnouncementScreen());
-        _simulation.ResearchStarted += () => Note(MessageCategory.PromiseAndWork, "L'Athanor est achevé : l'œuvre au blanc commence. Une question vous attend (Recherche → L'Athanor).",
-            EventWeight.Important, () => _hud.Menu.OpenMenu("Recherche"));
-        _simulation.QuestionAsked += rank => Note(MessageCategory.PromiseAndWork, $"L'Athanor pose sa question {rank + 1} (Recherche → L'Athanor).",
-            EventWeight.Important, () => _hud.Menu.OpenMenu("Recherche"));
-        _simulation.TrialCompleted += trial => Note(MessageCategory.PromiseAndWork, $"Épreuve faite : {trial.Text.ToLowerInvariant()}.", open: () => _hud.Menu.OpenMenu("Recherche"));
+        _simulation.ResearchStarted += () => Note(MessageCategory.PromiseAndWork, "L'Athanor est achevé : l'œuvre au blanc commence. Une question vous attend (Savoir → L'Athanor).",
+            EventWeight.Important, () => _hud.Menu.OpenTab(MainMenu.KnowledgeMenu, "L'Athanor"));
+        _simulation.QuestionAsked += rank => Note(MessageCategory.PromiseAndWork, $"L'Athanor pose sa question {rank + 1} (Savoir → L'Athanor).",
+            EventWeight.Important, () => _hud.Menu.OpenTab(MainMenu.KnowledgeMenu, "L'Athanor"));
+        _simulation.TrialCompleted += trial => Note(MessageCategory.PromiseAndWork, $"Épreuve faite : {trial.Text.ToLowerInvariant()}.", open: () => _hud.Menu.OpenTab(MainMenu.KnowledgeMenu, "L'Athanor"));
         _simulation.ResearchCompleted += ShowGreatWorkChoice;
         _simulation.GreatWorkStageCompleted += stage => Note(MessageCategory.PromiseAndWork, $"Le Grand Œuvre : l'étape {stage + 1} est achevée.",
-            EventWeight.Important, () => _hud.Menu.OpenMenu("Grand Œuvre"));
+            EventWeight.Important, () => _hud.Menu.OpenTab(MainMenu.KnowledgeMenu, "Le chantier du Grand Œuvre"));
         _simulation.GreatWorkCompleted += ShowEpilogue;
         AthanorPage.ChoiceRequested += ShowGreatWorkChoice;
         GreatWorkPage.EpilogueRequested += ShowEpilogue;
@@ -60,7 +60,7 @@ public partial class Main
             _simulation.AnswerQuestion("terre");
             _simulation.ChooseTrial("terre-silo");
             acts.Thought = Demos.Application.Simulation.ResearchTotal * 0.2;
-            _hud.Menu.OpenMenu("Recherche");
+            _hud.Menu.OpenTab(MainMenu.KnowledgeMenu, "L'Athanor");
             return;
         }
 
@@ -79,7 +79,7 @@ public partial class Main
         {
             world.MarketOf(commune).Offer("ciment", 120, Demos.Domain.Economy.Market.StateSellerId(commune));
             _simulation.AdvanceDay();
-            _hud.Menu.OpenMenu("Grand Œuvre");
+            _hud.Menu.OpenTab(MainMenu.KnowledgeMenu, "Le chantier du Grand Œuvre");
             return;
         }
 
@@ -92,8 +92,8 @@ public partial class Main
     private ActScreen ResearchAnnouncementScreen()
     {
         var screen = new ResearchAnnouncement(_view);
-        // L'Athanor se pose comme tout bâtiment : Communes → Construire.
-        screen.BuildRequested += () => _hud.Menu.OpenTab("Communes", 1);
+        // L'Athanor se pose comme tout bâtiment : Économie → Construire.
+        screen.BuildRequested += () => _hud.Menu.OpenTab(MainMenu.EconomyMenu, "Construire");
         return screen;
     }
 

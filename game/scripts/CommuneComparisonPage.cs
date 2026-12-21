@@ -5,7 +5,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Population → Comparatif des communes (décidé le 17 décembre 2026, Socle « Lecture de la nation ») : toutes les communes dans un tableau,
+/// Société → Comparatif des communes (décidé le 17 décembre 2026, Socle « Lecture de la nation ») : toutes les communes dans un tableau,
 /// une colonne par chiffre (<see cref="ComparisonColumn"/>), triable au clic sur l'en-tête, les communes épinglées en tête
 /// (★ dans la première colonne). Double-clic sur une ligne : le menu Communes sur elle. La commune du menu Communes est
 /// en couleur. En lecture seule ; calcul dans <see cref="CommuneComparison"/>, textes dans <see cref="ComparisonText"/>.
@@ -139,7 +139,7 @@ public partial class CommuneComparisonPage : VBoxContainer, IMenuPage
             item.SetTextAlignment(PinColumn, HorizontalAlignment.Center);
             item.SetMetadata(PinColumn, row.Id);
 
-            Set(item, ComparisonColumn.Name, row.Name, row.Id == _focus.Id ? $"{row.Name} : la commune du menu Communes" : "Double-clic : la commune dans le menu Communes");
+            Set(item, ComparisonColumn.Name, row.Name, row.Id == _focus.Id ? $"{row.Name} : la commune choisie" : "Double-clic : les pages de la commune (Économie → Unités de production)");
             if (row.Id == _focus.Id)
                 item.SetCustomColor((int)ComparisonColumn.Name + 1, UiTheme.Accent);
             Set(item, ComparisonColumn.Residents, ComparisonText.Residents(row));

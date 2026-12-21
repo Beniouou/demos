@@ -213,7 +213,8 @@ public partial class MapPage : ScrollContainer, IMenuPage
             CustomMinimumSize = new Vector2(16, 16),
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
         });
-        row.AddChild(new Label { Text = text });
+        // Le texte passe à la ligne : la page tient dans le volet des calques de la barre de la carte (21 décembre 2026).
+        row.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _legend.AddChild(row);
     }
 }

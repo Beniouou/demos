@@ -583,6 +583,26 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   (`PoliticalBoardText.LinkFigure`) ; un clic sur un voisin le met au centre. Hors colonnes, le bâtiment d'une catégorie se
   choisit dans un menu sous le schéma (`PoliticalBoardPage.UpdateBuildingMenu`, `PoliticalBoardCanvas.ChooseBuilding`).
   Couleur et flèche d'un lien communes aux trois vues (`LinkColor`, `DrawArrow`). Essais : `--disposition colonnes`, `--zoom`.
+- Menus rangés par domaine (21 décembre 2026, choix de l'utilisateur, « rangement 2 » de l'analyse des interfaces) :
+  `MainMenu` refait. `Menu(Title, Pages, Wide, Full, Shortcut)` et `Page(Title, Create, Commune, Key)` ; colonne de 270 px
+  dans un `ScrollContainer` : Schéma de la nation (`Full`, sans raccourci), Politique (P), Société (S), Économie (E), Savoir
+  (R), puis Journal (J) et Aide (F1) en bas. Le domaine ouvert se déplie (un seul à la fois) : ses pages en petits boutons
+  (28 px, icône de `GetTabIcon` ou carré transparent `NoIcon`), celles de la commune après la légende « Commune choisie »
+  (`Commune: true` : barre ◀ commune ▶ au-dessus de la page, carte centrée sur la commune). Une page par clic, sans
+  barre d'onglets ; titre « Domaine › page ». Les pages déjà bâties du domaine restent dans `_built` (état gardé) et sont
+  libérées au changement de domaine. Un domaine rouvre sa dernière page vue (`OpenMenu`) ; `OpenTab(menu, page)` cherche par
+  `Id` (`Key ?? Title`) puis par titre ; `ShowCommuneTab` cherche les pages de commune dans tous les domaines ; un clic sur une
+  commune ouvre Économie → Unités de production si aucune page de commune n'est montrée. Touches dans `Main._UnhandledInput`
+  → `MainMenu.HandleShortcut` (Tab et Maj+Tab : page suivante ou précédente du domaine ouvert). Aucune page supprimée :
+  Politique = La Promesse, Code civil, Éditeur de lois, Légitimité, Gestion et Création d'entité politique, Organisme, puis
+  Légitimité de la commune (`CommuneLegitimacyPage`, clé distincte) ; Société = Besoins, Groupes et attentes, Évolution,
+  Comparatif des communes, puis Habitants ; Économie = Budget, Impôts, Stocks, puis Unités de production, Construire,
+  Transport, Chaîne de production, Statistiques ; Savoir = L'Athanor, Projets de recherche, Le chantier du Grand Œuvre ;
+  Aide = Commandes (`HelpText`, touches et chemins), Glossaire. Plus de menu Carte : `MapModeBar` a un bouton « Calques ▾ »
+  (touche M, `Hud.ToggleMapLayers`) qui montre la `MapPage` (filtres, légende) sous la barre, et un bouton qui recadre sur la
+  capitale ; `FitWidth` borne sa largeur à celle de la carte ; les lignes de la légende passent à la ligne. Textes « Communes
+  → … », « Lois → … », « Population → … », « Recherche → … » remplacés par les nouveaux chemins. Essais : `-- --menu Économie
+  --onglet Transport`, `--calques`. Vérifié : 565 tests, démarrage sans erreur, captures 1600 × 900, simulation inchangée.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

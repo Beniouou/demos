@@ -7,7 +7,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Recherche → L'Athanor (maquette du 30 novembre 2026) : à l'acte I, les conditions de la sortie de l'exil ; à l'acte II,
+/// Savoir → L'Athanor (maquette du 30 novembre 2026) : à l'acte I, les conditions de la sortie de l'exil ; à l'acte II,
 /// l'avancée de la recherche (points de pensée et ce qui les change), la question en cours, ses réponses et leurs
 /// épreuves, le chemin parcouru et la voix de la pensée ; à la fin, le rappel du choix du Grand Œuvre.
 /// </summary>
@@ -99,7 +99,7 @@ public partial class AthanorPage : VBoxContainer, IMenuPage
         foreach (var (text, met) in acts.ExileConditions)
             column.AddChild(Check(text, met));
         column.AddChild(Wrapped(acts.ExileOver
-            ? "L'exil est derrière vous : bâtissez l'Athanor (Communes → Construire). L'acte II commencera quand il sera achevé."
+            ? "L'exil est derrière vous : bâtissez l'Athanor (Économie → Construire). L'acte II commencera quand il sera achevé."
             : "Quand tout est rempli, l'Athanor devient constructible."));
     }
 

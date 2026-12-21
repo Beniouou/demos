@@ -21,7 +21,7 @@ public partial class Main
         bool alreadyShown = false) =>
         _events.Add(new JournalEntry(_view.Today, text, weight, open, category, alreadyShown));
 
-    /// <summary>Ouvre un bâtiment (Communes → Unités de production), centre la carte sur lui et le fait pulser.</summary>
+    /// <summary>Ouvre un bâtiment (Économie → Unités de production), centre la carte sur lui et le fait pulser.</summary>
     private void ShowBuilding(string buildingId)
     {
         _hud.Menu.ShowBuilding(buildingId);
@@ -78,7 +78,7 @@ public partial class Main
             var now = PeriodSnapshot.Take(_view);
             var communeId = FocusedCommuneId();
             Note(MessageCategory.Reviews, ReviewText.MonthEnded(_monthStart, now, communeId, communeId is null ? null : _view.NameOf(communeId)),
-                EventWeight.Important, () => _hud.Menu.OpenTab("Économie", 0));
+                EventWeight.Important, () => _hud.Menu.OpenTab(MainMenu.EconomyMenu, "Budget"));
             _monthStart = now;
         }
 
@@ -109,10 +109,10 @@ public partial class Main
             return _yearReview;
         _yearReview = new YearReviewDialog();
         _yearReview.Init(
-            () => _hud.Menu.OpenTab("Économie", 0),
-            () => _hud.Menu.OpenTab("Population", 2),
-            () => _hud.Menu.OpenTab("Population", 3),
-            () => _hud.Menu.OpenMenu("La Promesse"));
+            () => _hud.Menu.OpenTab(MainMenu.EconomyMenu, "Budget"),
+            () => _hud.Menu.OpenTab(MainMenu.SocietyMenu, "Évolution"),
+            () => _hud.Menu.OpenTab(MainMenu.PoliticsMenu, "Légitimité"),
+            () => _hud.Menu.OpenTab(MainMenu.PoliticsMenu, "La Promesse"));
         AddChild(_yearReview);
         return _yearReview;
     }

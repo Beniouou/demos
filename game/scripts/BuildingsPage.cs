@@ -7,7 +7,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Communes → Unités de production, en deux boîtes comme le menu Structure. À gauche, les réglages : en haut le choix
+/// Économie → Unités de production, en deux boîtes comme le menu Structure. À gauche, les réglages : en haut le choix
 /// du bâtiment en descendant la hiérarchie (entité politique → organisme → bâtiment), et en dessous les décisions du
 /// joueur sur ce bâtiment (postes ouverts d'un bâtiment public, recette, lignes d'approvisionnement, achats et ventes
 /// d'un bâtiment public, chauffage, vente au privé, nationalisation).
@@ -129,7 +129,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     // Godot recrée les nœuds C# par ce constructeur sans paramètre (rechargement des scripts).
     public BuildingsPage() { }
 
-    /// <summary>Choisit un bâtiment et montre ses réglages (depuis Communes → Chaîne de production).</summary>
+    /// <summary>Choisit un bâtiment et montre ses réglages (depuis Économie → Chaîne de production).</summary>
     public void Show(string buildingId)
     {
         // Un bâtiment d'une autre commune (cliqué dans le petit schéma) : le menu passe à sa commune.

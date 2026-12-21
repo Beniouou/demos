@@ -6,8 +6,8 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Communes → Chaîne de production, en lecture (décidé le 19 novembre 2026) : le schéma de la chaîne d'une commune,
-/// en bandes par besoin, et un produit à suivre. Un clic sur un bâtiment ouvre Communes → Unités de production sur
+/// Économie → Chaîne de production, en lecture (décidé le 19 novembre 2026) : le schéma de la chaîne d'une commune,
+/// en bandes par besoin, et un produit à suivre. Un clic sur un bâtiment ouvre Économie → Unités de production sur
 /// lui : c'est là qu'il se règle (recette, lignes d'approvisionnement…). Un bâtiment qui a une ligne
 /// d'approvisionnement avec une autre commune a un cadre extérieur bleu (même préfecture) ou violet (autre préfecture).
 /// </summary>

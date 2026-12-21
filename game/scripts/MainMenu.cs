@@ -13,81 +13,105 @@ public interface IMenuPage
 }
 
 /// <summary>
-/// Les menus du joueur, d'après le schéma de fonctionnement : une colonne de boutons à gauche, et pour le menu
-/// ouvert un panneau avec un onglet par sous-menu. Un nouveau clic sur le même bouton (ou Échap) le ferme.
+/// Les menus du joueur, rangés par domaine (Lecture de la nation, étape 3, décidé le 21 décembre 2026 : « rangement 2 ») :
+/// une colonne de domaines à gauche ; un clic sur un domaine le déplie (un seul à la fois) et montre ses pages en petits
+/// boutons sous lui, celles de la commune choisie sous « Commune choisie » ; la page choisie prend tout le panneau, sans
+/// barre d'onglets. Un nouveau clic sur le domaine ouvert (ou Échap) le ferme.
 /// </summary>
 public partial class MainMenu : HBoxContainer
 {
-    /// <summary>Un onglet : son titre et de quoi construire sa page à l'ouverture du menu.</summary>
-    private sealed record Page(string Title, System.Func<Control> Create);
+    /// <summary>
+    /// Une page : son titre dans la colonne, de quoi la construire, si elle montre la commune choisie (barre ◀ ▶ au-dessus
+    /// d'elle) et sa clé quand deux pages d'un domaine ont le même titre (la légitimité de la nation et celle de la commune).
+    /// </summary>
+    private sealed record Page(string Title, System.Func<Control> Create, bool Commune = false, string? Key = null)
+    {
+        public string Id => Key ?? Title;
+    }
 
     /// <summary>
-    /// Un menu et ses onglets ; un menu large prend presque toute la place de la carte (deux colonnes), un menu en plein écran
-    /// toute la place : la carte est cachée tant qu'il est ouvert.
+    /// Un domaine et ses pages ; un domaine large prend presque toute la place de la carte, un domaine en plein écran toute
+    /// la place : la carte est cachée tant qu'il est ouvert. Sa touche l'ouvre ou le ferme.
     /// </summary>
-    private sealed record Menu(string Title, Page[] Pages, bool Wide = false, bool Full = false);
+    private sealed record Menu(string Title, Page[] Pages, bool Wide = false, bool Full = false, Key Shortcut = Key.None);
 
-    /// <summary>Le schéma de la nation (ancien Lois → Tableau politique), menu à lui seul en plein écran depuis le 17 décembre 2026.</summary>
+    /// <summary>Le schéma de la nation (ancien Lois → Tableau politique), domaine à lui seul en plein écran depuis le 17 décembre 2026.</summary>
     public const string NationSchemeMenu = "Schéma de la nation";
+    public const string PoliticsMenu = "Politique";
+    public const string SocietyMenu = "Société";
+    public const string EconomyMenu = "Économie";
+    public const string KnowledgeMenu = "Savoir";
+    public const string JournalMenu = "Journal";
+    public const string HelpMenu = "Aide";
+
+    /// <summary>La page de la légitimité de la commune, dont le titre est aussi celui de la légitimité de la nation.</summary>
+    public const string CommuneLegitimacyPage = "Légitimité de la commune";
 
     private const string HelpText =
         "Espace : pause ou reprise\n" +
         "1 à 4 : vitesse (un jour dure 5 s en ×1)\n" +
-        "C : fonder une commune (Structure → Création d'entité politique), puis choisir l'emplacement sur la carte\n" +
+        "P, S, E, R : ouvrir ou fermer Politique, Société, Économie, Savoir ; J : le Journal ; F1 : l'Aide\n" +
+        "Tab / Maj+Tab : page suivante ou précédente du domaine ouvert\n" +
+        "M : les calques de la carte (relief, biomes, gisements, politique, production et transport)\n" +
+        "C : fonder une commune (Politique → Création d'entité politique), puis choisir l'emplacement sur la carte\n" +
         "Échap : fermer le menu ouvert\n" +
-        "Clic sur une commune de la carte : le menu Communes sur elle ; sur une préfecture : sa fiche dans le menu Structure\n" +
-        "Menu Communes : ◀ ▶ passent d'une commune à l'autre, la carte se centre sur elle\n\n" +
-        "Un bâtiment se construit dans Communes → Construire, et se gère dans Communes → Unités de production : " +
-        "vente au privé, nationalisation, " +
-        "postes ouverts, recette et chauffage. Les impôts se changent par une loi (menu Lois) ; " +
-        "Économie → Impôts montre ce qu'ils rapportent, et Économie → Budget fixe ce que l'État dépense, poste par poste.";
+        "Clic sur une commune de la carte : ses pages (Économie → Unités de production) ; sur une préfecture : sa fiche dans " +
+        "Politique → Gestion des entités politiques\n" +
+        "Pages d'une commune (sous « Commune choisie ») : ◀ ▶ passent d'une commune à l'autre, la carte se centre sur elle\n\n" +
+        "Un bâtiment se construit dans Économie → Construire, et se gère dans Économie → Unités de production : " +
+        "vente au privé, nationalisation, postes ouverts, recette et chauffage. Les impôts se changent par une loi " +
+        "(Politique → Éditeur de lois) ; Économie → Impôts montre ce qu'ils rapportent, et Économie → Budget fixe ce que " +
+        "l'État dépense, poste par poste.";
 
     private const float PanelWidth = 640;
 
+    // La largeur de la colonne : « Gestion des entités politiques » doit y tenir, en retrait sous son domaine.
+    private const float ColumnWidth = 270;
+
     private Menu[] _menus = [];
     private readonly List<Button> _buttons = [];
+    private readonly List<VBoxContainer> _pageLists = [];
+    private readonly List<Button[]> _pageButtons = [];
+    private int[] _lastPage = [];
     private PanelContainer _panel = null!;
     private Label _panelTitle = null!;
-    private TabContainer _tabs = null!;
+    private Control _host = null!;
     private int _open = -1;
+    private int _page = -1;
+    // Les pages déjà construites du domaine ouvert, gardées tant qu'il reste ouvert (un brouillon de loi ne se perd pas
+    // quand on passe au Code civil et qu'on revient).
+    private readonly Dictionary<int, Control> _built = [];
+    private bool _onCommunePage;
     private GameView _view = null!;
     private MapCanvas _map = null!;
 
-    private const string CommunesMenu = "Communes";
-    private const string JournalMenu = "Journal";
-
-    // Au-dessus des onglets du menu Communes : ◀, le nom de la commune choisie, ▶.
+    // Au-dessus d'une page de la commune : ◀, le nom de la commune choisie, ▶.
     private HBoxContainer _communeBar = null!;
     private Label _communeName = null!;
     private Button _previous = null!;
     private Button _next = null!;
 
-    /// <summary>La commune du menu Communes, gardée d'un onglet à l'autre et quand le menu se ferme.</summary>
+    /// <summary>La commune des pages « Commune choisie », gardée d'une page à l'autre et quand le menu se ferme.</summary>
     public CommuneFocus Focus { get; } = new();
 
     /// <summary>Un message en notification (le résultat d'une action finie menu fermé, comme un placement sur la carte).</summary>
     public event System.Action<string>? Message;
 
     /// <summary>
-    /// Fonder une commune (Structure → Création d'entité politique) : le formulaire est rempli (nom, commune qui paie,
+    /// Fonder une commune (Politique → Création d'entité politique) : le formulaire est rempli (nom, commune qui paie,
     /// charte) ; reste à choisir l'emplacement sur la carte.
     /// </summary>
     public event System.Action<string, string, Demos.Domain.Politics.Orientation>? CommuneSiteRequested;
 
-    /// <summary>Ouvre Structure → Création d'entité politique sur le formulaire de la commune (touche C).</summary>
+    /// <summary>Ouvre Politique → Création d'entité politique sur le formulaire de la commune (touche C).</summary>
     public void ShowCommuneCreation()
     {
-        var structure = System.Array.FindIndex(_menus, m => m.Title == "Structure");
-        if (structure < 0)
-            return;
-        if (_open != structure)
-            Toggle(structure);
-        _tabs.CurrentTab = 1;
-        if (_tabs.GetCurrentTabControl() is EntityCreationPage page)
+        OpenTab(PoliticsMenu, "Création d'entité politique");
+        if (CurrentPage is EntityCreationPage page)
             page.ShowCommune();
     }
 
-    /// <summary>Les communes épinglées (Population → Comparatif des communes et onglet « Suivi », 17 décembre 2026).</summary>
+    /// <summary>Les communes épinglées (Société → Comparatif des communes et onglet « Suivi », 17 décembre 2026).</summary>
     public CommunePins Pins { get; } = new();
 
     // Le mot que le glossaire montre à son ouverture (un mot lié cliqué), puis null.
@@ -97,124 +121,158 @@ public partial class MainMenu : HBoxContainer
     {
         _view = view;
         _map = map;
+        // Les filtres de l'ancien menu Carte sont dans la barre de la carte, bouton « Calques » (21 décembre 2026).
         _menus =
         [
-            new("Carte",
-            [
-                new("Filtres", () => new MapPage(map)),
-            ]),
-            // Le schéma de la nation façon Democracy, en lecture seule (Lecture de la nation, étape 2, 17 décembre 2026) : un menu
-            // à lui seul, juste sous Carte, en plein écran pour la lisibilité (décidé le 17 décembre 2026).
+            // Le schéma de la nation façon Democracy, en lecture seule (Lecture de la nation, étape 2, 17 décembre 2026), en plein
+            // écran pour la lisibilité. Sans raccourci (décidé le 17 décembre 2026).
             new(NationSchemeMenu,
             [
                 new(NationSchemeMenu, () => new PoliticalBoardPage(view, (menu, tab) => Callable.From(() => OpenTab(menu, tab)).CallDeferred())),
             ], Wide: true, Full: true),
-            // La Promesse (maquette du 27 novembre 2026) : le texte signé qui s'efface, la jauge, les blessures.
-            new("La Promesse",
+            // Le pouvoir : La Promesse (maquette du 27 novembre 2026), les lois, la légitimité et les entités politiques.
+            new(PoliticsMenu,
             [
-                new("Le texte signé", () => new PromisePage(view, desk)),
-            ], Wide: true),
-            new("Lois",
-            [
+                new("La Promesse", () => new PromisePage(view, desk)),
                 new("Code civil", () => new CivilCodePage(view, desk)),
                 new("Éditeur de lois", () => new LawCommissionPage(view, desk)),
-            ], Wide: true),
-            new("Structure",
-            [
+                new("Légitimité", () => new LegitimacyPage(view, LegitimacyHistory)),
                 new("Gestion des entités politiques", () => new StructurePage(view, desk, ProductionHistory)),
                 new("Création d'entité politique", () => new EntityCreationPage(view, desk,
                     (name, payerId, pole) => CommuneSiteRequested?.Invoke(name, payerId, pole))),
                 Coming("Organisme", "Les organismes : domaine d'application, pouvoir, postes et fonctionnement."),
-            ], Wide: true),
-            new("Population",
+                new("Légitimité", () => new CommuneLegitimacyPage(view, Focus), Commune: true, Key: CommuneLegitimacyPage),
+            ], Wide: true, Shortcut: Key.P),
+            // Les habitants : besoins, groupes, évolution, et le comparatif de toutes les communes (épinglées en tête,
+            // 17 décembre 2026 ; un double-clic ouvre les pages de la commune).
+            new(SocietyMenu,
             [
                 new("Besoins", () => new PopulationNeedsPage(view)),
                 new("Groupes et attentes", () => new PopulationGroupsPage(view)),
                 new("Évolution", () => new PopulationHistoryPage(view, History)),
-                new("Légitimité", () => new LegitimacyPage(view, LegitimacyHistory)),
-                // Le comparatif de toutes les communes, avec les communes épinglées en tête (17 décembre 2026) ; un double-clic
-                // ouvre le menu Communes sur la commune.
                 new("Comparatif des communes", () => new CommuneComparisonPage(view, Pins, trends, Focus, ShowCommune)),
-            ], Wide: true),
-            // Le menu d'une commune (décidé le 20 novembre 2026) : tous ses onglets montrent la commune choisie au-dessus d'eux
-            // (Focus), la même quand on change d'onglet.
-            new(CommunesMenu,
-            [
-                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message))),
-                new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus)),
-                new("Transport", () => new TransportPage(view, desk, Focus)),
-                new("Chaîne de production", () => new ProductionChainPage(view, ShowBuilding, Focus)),
-                new("Statistiques", () => new ProductionStatsPage(view, ProductionHistory, Focus)),
-                new("Habitants", () => new PopulationOverviewPage(view, Focus)),
-                new("Légitimité", () => new CommuneLegitimacyPage(view, Focus)),
-            ], Wide: true),
-            // Les trois actes (décidé le 30 novembre 2026) : la recherche de l'Athanor (acte II), puis le chantier du Grand Œuvre (acte III).
-            new("Recherche",
-            [
-                new("L'Athanor", () => new AthanorPage(view, desk, message => Message?.Invoke(message))),
-                Coming("Projets de recherche", "Viser un objectif précis, plus cher et plus lent."),
-            ], Wide: true),
-            new("Grand Œuvre",
-            [
-                new("Le chantier", () => new GreatWorkPage(view, desk, message => Message?.Invoke(message))),
-            ], Wide: true),
-            new("Économie",
+                new("Habitants", () => new PopulationOverviewPage(view, Focus), Commune: true),
+            ], Wide: true, Shortcut: Key.S),
+            // L'État (budget, impôts, stocks) et la production de la commune choisie (ancien menu Communes, décidé le
+            // 20 novembre 2026 : ses pages montrent la commune choisie, la même d'une page à l'autre).
+            new(EconomyMenu,
             [
                 new("Budget", () => new BudgetPage(view, desk)),
                 new("Impôts", () => new RevenuePage(view, desk)),
                 new("Stocks", () => new StocksPage(view)),
-            ], Wide: true),
+                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message)), Commune: true),
+                new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus), Commune: true),
+                new("Transport", () => new TransportPage(view, desk, Focus), Commune: true),
+                new("Chaîne de production", () => new ProductionChainPage(view, ShowBuilding, Focus), Commune: true),
+                new("Statistiques", () => new ProductionStatsPage(view, ProductionHistory, Focus), Commune: true),
+            ], Wide: true, Shortcut: Key.E),
+            // Les trois actes (décidé le 30 novembre 2026) : la recherche de l'Athanor (acte II), puis le chantier du Grand Œuvre (acte III).
+            new(KnowledgeMenu,
+            [
+                new("L'Athanor", () => new AthanorPage(view, desk, message => Message?.Invoke(message))),
+                Coming("Projets de recherche", "Viser un objectif précis, plus cher et plus lent."),
+                new("Le chantier du Grand Œuvre", () => new GreatWorkPage(view, desk, message => Message?.Invoke(message))),
+            ], Wide: true, Shortcut: Key.R),
             // Le journal des événements et le réglage des messages, en bas de la colonne avant l'Aide (17 décembre 2026 ;
             // avant, un bouton de la barre du haut).
             new(JournalMenu,
             [
                 new("Événements", () => new JournalPage(journal)),
                 new("Réglage des messages", () => new MessageSettingsPage(messages)),
-            ]),
+            ], Shortcut: Key.J),
             // Le glossaire, dont les mots liés des fiches ouvrent la page (17 décembre 2026).
-            new("Aide",
+            new(HelpMenu,
             [
                 Text("Commandes", () => HelpText),
                 new("Glossaire", () => new GlossaryPage(_glossaryId)),
-            ]),
+            ], Shortcut: Key.F1),
         ];
+        _lastPage = new int[_menus.Length];
 
         AddThemeConstantOverride("separation", 0);
         MouseFilter = MouseFilterEnum.Ignore;
 
+        // La colonne défile si un domaine déplié la rend plus haute que l'écran.
         var column = new PanelContainer();
         AddChild(column);
-        var buttons = new VBoxContainer();
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            CustomMinimumSize = new Vector2(ColumnWidth, 0),
+        };
+        column.AddChild(scroll);
+        var buttons = new VBoxContainer
+        {
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+        };
         buttons.AddThemeConstantOverride("separation", 4);
-        column.AddChild(buttons);
+        scroll.AddChild(buttons);
 
         var group = new ButtonGroup { AllowUnpress = true };
+        var pageGroup = new ButtonGroup();
         for (var index = 0; index < _menus.Length; index++)
         {
             var menu = index;
-            var title = _menus[index].Title;
+            var item = _menus[index];
             // Journal et Aide tout en bas de la colonne, sous un filet (17 décembre 2026) : ils informent, ils n'agissent pas
             // sur la partie.
-            if (title == JournalMenu)
+            if (item.Title == JournalMenu)
             {
                 buttons.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
                 buttons.AddChild(new HSeparator());
             }
-            var icon = IconRegistry.GetMenuIcon(title, 24);
             var button = new Button
             {
-                Text = $"  {title}",
-                Icon = icon,
+                Text = $"  {item.Title}",
+                Icon = DomainIcon(item.Title),
                 ExpandIcon = false,
                 ToggleMode = true,
                 ButtonGroup = group,
                 FocusMode = FocusModeEnum.None,
                 Alignment = HorizontalAlignment.Left,
-                CustomMinimumSize = new Vector2(175, 48),
+                CustomMinimumSize = new Vector2(0, 44),
+                TooltipText = item.Shortcut == Key.None ? "" : $"Touche {OS.GetKeycodeString(item.Shortcut)}",
             };
             button.Pressed += () => Toggle(menu);
             _buttons.Add(button);
             buttons.AddChild(button);
+
+            // Les pages du domaine, sous lui, visibles quand il est déplié (un domaine d'une seule page n'en montre pas).
+            var list = new VBoxContainer { Visible = false };
+            list.AddThemeConstantOverride("separation", 2);
+            var pageButtons = new Button[item.Pages.Length];
+            var communeCaption = false;
+            for (var p = 0; p < item.Pages.Length; p++)
+            {
+                var page = p;
+                var entry = item.Pages[p];
+                if (entry.Commune && !communeCaption)
+                {
+                    communeCaption = true;
+                    var caption = UiTheme.Caption("Commune choisie");
+                    caption.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
+                    list.AddChild(Indented(caption, 8));
+                }
+                var pageButton = new Button
+                {
+                    Text = $" {entry.Title}",
+                    Icon = GetTabIcon(entry.Title) ?? NoIcon,
+                    ExpandIcon = false,
+                    ToggleMode = true,
+                    ButtonGroup = pageGroup,
+                    FocusMode = FocusModeEnum.None,
+                    Alignment = HorizontalAlignment.Left,
+                    CustomMinimumSize = new Vector2(0, 28),
+                };
+                pageButton.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
+                pageButton.Pressed += () => ShowPage(page);
+                pageButtons[p] = pageButton;
+                list.AddChild(Indented(pageButton, 12));
+            }
+            _pageButtons.Add(pageButtons);
+            _pageLists.Add(list);
+            buttons.AddChild(list);
         }
 
         _panel = new PanelContainer { CustomMinimumSize = new Vector2(PanelWidth, 0), Visible = false };
@@ -232,7 +290,7 @@ public partial class MainMenu : HBoxContainer
         header.AddChild(close);
         content.AddChild(header);
 
-        // Le menu Communes : la commune choisie au-dessus des onglets, et des flèches pour passer à une autre.
+        // Une page de la commune : la commune choisie au-dessus de la page, et des flèches pour passer à une autre.
         _communeBar = new HBoxContainer { Visible = false };
         _communeBar.AddThemeConstantOverride("separation", 8);
         _previous = new Button { Text = "◀", FocusMode = FocusModeEnum.None, TooltipText = "Commune précédente", CustomMinimumSize = new Vector2(40, 0) };
@@ -247,35 +305,44 @@ public partial class MainMenu : HBoxContainer
         _communeBar.AddChild(_next);
         content.AddChild(_communeBar);
 
-        _tabs = new TabContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        _tabs.GetTabBar().FocusMode = FocusModeEnum.None;
-        content.AddChild(_tabs);
+        // La page choisie, seule visible ; les autres pages déjà ouvertes du domaine attendent, cachées.
+        _host = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        content.AddChild(_host);
     }
 
     public bool IsOpen => _open >= 0;
 
-    /// <summary>Le relevé mensuel de la population, montré dans Population → Évolution (pris par <see cref="Main"/>).</summary>
+    /// <summary>La page affichée, ou null quand le menu est fermé.</summary>
+    private Control? CurrentPage => _open >= 0 && _built.TryGetValue(_page, out var page) ? page : null;
+
+    /// <summary>Le relevé mensuel de la population, montré dans Société → Évolution (pris par <see cref="Main"/>).</summary>
     public PopulationHistory History { get; } = new();
 
-    /// <summary>Le relevé mensuel des produits, montré dans Communes → Statistiques (pris par <see cref="Main"/>).</summary>
+    /// <summary>Le relevé mensuel des produits, montré dans Économie → Statistiques (pris par <see cref="Main"/>).</summary>
     public ProductionHistory ProductionHistory { get; } = new();
 
-    /// <summary>Le relevé du stock de légitimité, montré dans Population → Légitimité (pris par <see cref="Main"/>).</summary>
+    /// <summary>Le relevé du stock de légitimité, montré dans Politique → Légitimité (pris par <see cref="Main"/>).</summary>
     public LegitimacyHistory LegitimacyHistory { get; } = new();
 
     public void Close()
     {
         if (_open >= 0)
+        {
             _buttons[_open].SetPressedNoSignal(false);
+            _pageLists[_open].Visible = false;
+        }
+        ClearPages();
         _open = -1;
+        _page = -1;
+        _onCommunePage = false;
         _panel.Visible = false;
         _communeBar.Visible = false;
         SetWide(false);
     }
 
     /// <summary>
-    /// Un menu large s'étend sur la place de la carte, dont il laisse un quart visible ; un menu en plein écran la cache
-    /// (la carte revient à sa fermeture ou à l'ouverture d'un autre menu).
+    /// Un domaine large s'étend sur la place de la carte, dont il laisse un quart visible ; un domaine en plein écran la
+    /// cache (la carte revient à sa fermeture ou à l'ouverture d'un autre domaine).
     /// </summary>
     private void SetWide(bool wide, bool full = false)
     {
@@ -301,40 +368,35 @@ public partial class MainMenu : HBoxContainer
             _communeName.Text = current?.Name ?? "Aucune commune";
             _previous.Disabled = _next.Disabled = communes.Count < 2;
         }
-        if (_open >= 0 && _tabs.GetCurrentTabControl() is IMenuPage page)
+        if (CurrentPage is IMenuPage page)
             page.Refresh();
     }
 
     /// <summary>
-    /// Ouvre le menu Communes sur une commune (cliquée sur la carte) ; s'il est déjà ouvert, il garde son onglet et passe
-    /// à cette commune.
+    /// Ouvre les pages d'une commune (cliquée sur la carte) : si une page de la commune est déjà affichée, elle reste et
+    /// passe à cette commune ; sinon Économie → Unités de production (décidé le 21 décembre 2026).
     /// </summary>
     public void ShowCommune(string communeId)
     {
         Focus.Select(communeId);
-        var communes = System.Array.FindIndex(_menus, m => m.Title == CommunesMenu);
-        if (communes >= 0 && _open != communes)
-            Toggle(communes);
+        if (!_onCommunePage)
+            OpenTab(EconomyMenu, "Unités de production");
     }
 
     /// <summary>
-    /// Un clic sur un sentier ou une route de la carte (5 décembre 2026) : le menu Communes s'ouvre sur l'onglet Transport de
-    /// la commune qui fait le chantier, avec le bouton « Faire une route ».
+    /// Un clic sur un sentier ou une route de la carte (5 décembre 2026) : Économie → Transport de la commune qui fait le
+    /// chantier, avec le bouton « Faire une route ».
     /// </summary>
     public void ShowRoad(string a, string b)
     {
         if (_view.RoadUpgradeOf(a, b)?.CommuneId is not { } communeId)
             return;
-        ShowCommune(communeId);
-        var communes = System.Array.FindIndex(_menus, m => m.Title == CommunesMenu);
-        var transport = communes < 0 ? -1 : System.Array.FindIndex(_menus[communes].Pages, p => p.Title == "Transport");
-        if (transport >= 0)
-            _tabs.CurrentTab = transport;
+        ShowCommuneTab(communeId, "Transport");
     }
 
     /// <summary>
-    /// Un clic sur la carte : une commune ouvre le menu Communes sur elle ; une préfecture, sa fiche dans le menu
-    /// Structure.
+    /// Un clic sur la carte : une commune ouvre ses pages ; une préfecture, sa fiche dans Politique → Gestion des entités
+    /// politiques.
     /// </summary>
     public void ShowClicked(string structureId)
     {
@@ -344,61 +406,55 @@ public partial class MainMenu : HBoxContainer
             ShowStructure(structureId);
     }
 
-    /// <summary>
-    /// Ouvre le menu Structure sur la fiche d'une structure (une commune ou une préfecture cliquée sur la carte), sans le
-    /// refermer s'il est déjà ouvert.
-    /// </summary>
+    /// <summary>Ouvre la fiche d'une structure (une préfecture cliquée sur la carte), sans refermer le menu s'il est déjà ouvert.</summary>
     public void ShowStructure(string structureId)
     {
-        var structure = System.Array.FindIndex(_menus, m => m.Title == "Structure");
-        if (structure < 0)
-            return;
-        if (_open != structure)
-            Toggle(structure);
-        _tabs.CurrentTab = 0;
-        if (_tabs.GetCurrentTabControl() is StructurePage page)
+        OpenTab(PoliticsMenu, "Gestion des entités politiques");
+        if (CurrentPage is StructurePage page)
             page.Show(structureId);
     }
 
     /// <summary>
-    /// Ouvre Communes → Unités de production sur un bâtiment (depuis la Chaîne de production ou le petit schéma) : la
-    /// commune du menu devient la sienne.
+    /// Ouvre Économie → Unités de production sur un bâtiment (depuis la Chaîne de production ou le petit schéma) : la
+    /// commune choisie devient la sienne.
     /// </summary>
     public void ShowBuilding(string buildingId)
     {
         if (_view.CommuneOf(buildingId) is { } communeId)
             Focus.Select(communeId);
-        var production = System.Array.FindIndex(_menus, m => m.Title == CommunesMenu);
-        if (production < 0)
-            return;
-        if (_open != production)
-            Toggle(production);
-        _tabs.CurrentTab = 0;
-        if (_tabs.GetCurrentTabControl() is BuildingsPage page)
+        OpenTab(EconomyMenu, "Unités de production");
+        if (CurrentPage is BuildingsPage page)
             page.Show(buildingId);
     }
 
-    /// <summary>Ouvre un menu par son titre (essais en ligne de commande : « --menu "La Promesse" »).</summary>
+    /// <summary>Ouvre un domaine sur sa dernière page vue (essais en ligne de commande : « --menu Politique »).</summary>
     public void OpenMenu(string title)
     {
-        var menu = System.Array.FindIndex(_menus, m => m.Title == title);
+        var menu = MenuIndex(title);
         if (menu >= 0 && _open != menu)
-            Toggle(menu);
+            Open(menu, _lastPage[menu]);
     }
 
-    /// <summary>Ouvre un menu sur l'onglet de ce titre (alertes et liste du suivi, 16 décembre 2026).</summary>
+    /// <summary>
+    /// Ouvre un domaine sur la page de ce titre ou de cette clé (alertes, liste du suivi, « Voir » du schéma) ; une page
+    /// inconnue ouvre la première.
+    /// </summary>
     public void OpenTab(string title, string tabTitle)
     {
-        var menu = System.Array.FindIndex(_menus, m => m.Title == title);
+        var menu = MenuIndex(title);
         if (menu < 0)
             return;
-        OpenTab(title, System.Math.Max(0, System.Array.FindIndex(_menus[menu].Pages, p => p.Title == tabTitle)));
+        var pages = _menus[menu].Pages;
+        var page = System.Array.FindIndex(pages, p => p.Id == tabTitle);
+        if (page < 0)
+            page = System.Array.FindIndex(pages, p => p.Title == tabTitle);
+        Open(menu, System.Math.Max(0, page));
     }
 
     /// <summary>Le bouton du Journal montre le nombre d'événements non lus : « Journal (3) ».</summary>
     public void SetJournalUnread(int unread)
     {
-        var index = System.Array.FindIndex(_menus, m => m.Title == JournalMenu);
+        var index = MenuIndex(JournalMenu);
         if (index >= 0)
             _buttons[index].Text = unread > 0 ? $"  {JournalMenu} ({unread})" : $"  {JournalMenu}";
     }
@@ -407,82 +463,150 @@ public partial class MainMenu : HBoxContainer
     public void ShowGlossary(string id)
     {
         _glossaryId = id;
-        OpenTab("Aide", "Glossaire");
+        OpenTab(HelpMenu, "Glossaire");
         _glossaryId = null;
-        if (_tabs.GetCurrentTabControl() is GlossaryPage page)
+        if (CurrentPage is GlossaryPage page)
             page.Show(id);
     }
 
-    /// <summary>Ouvre un onglet du menu Communes sur une commune (alerte de faim, 16 décembre 2026).</summary>
+    /// <summary>Ouvre une page de la commune sur une commune (alerte de faim : « Habitants », 16 décembre 2026).</summary>
     public void ShowCommuneTab(string communeId, string tabTitle)
     {
         Focus.Select(communeId);
-        OpenTab(CommunesMenu, tabTitle);
+        for (var menu = 0; menu < _menus.Length; menu++)
+        {
+            var page = System.Array.FindIndex(_menus[menu].Pages, p => p.Commune && (p.Id == tabTitle || p.Title == tabTitle));
+            if (page >= 0)
+            {
+                Open(menu, page);
+                return;
+            }
+        }
     }
 
-    /// <summary>Ouvre un menu sur l'un de ses onglets (le rang de l'onglet).</summary>
-    public void OpenTab(string title, int tab)
+    /// <summary>
+    /// Les touches des domaines (P, S, E, R, J, F1 : ouvrir ou fermer) et Tab / Maj+Tab (page suivante ou précédente du
+    /// domaine ouvert). Vrai si la touche a servi.
+    /// </summary>
+    public bool HandleShortcut(Key key, bool shift)
     {
-        OpenMenu(title);
-        if (tab < _tabs.GetTabCount())
-            _tabs.CurrentTab = tab;
+        if (key == Key.Tab)
+        {
+            if (_open < 0 || _menus[_open].Pages.Length < 2)
+                return false;
+            var count = _menus[_open].Pages.Length;
+            ShowPage((_page + (shift ? count - 1 : 1)) % count);
+            return true;
+        }
+        var menu = System.Array.FindIndex(_menus, m => m.Shortcut == key);
+        if (menu < 0)
+            return false;
+        Toggle(menu);
+        return true;
     }
+
+    private int MenuIndex(string title) => System.Array.FindIndex(_menus, m => m.Title == title);
 
     private void Toggle(int menu)
     {
         if (menu == _open)
-        {
             Close();
-            return;
-        }
+        else
+            Open(menu, _lastPage[menu]);
+    }
 
-        // Un menu ouvert sans clic sur son bouton (depuis la carte) : le bouton du menu d'avant se relève aussi.
-        if (_open >= 0)
-            _buttons[_open].SetPressedNoSignal(false);
-        _open = menu;
-        _buttons[menu].SetPressedNoSignal(true);
-        _panelTitle.Text = _menus[menu].Title;
-        _communeBar.Visible = _menus[menu].Title == CommunesMenu;
-        SetWide(_menus[menu].Wide, _menus[menu].Full);
-        BuildPages(_menus[menu]);
-        _panel.Visible = true;
-        // Le menu Communes s'ouvre sur sa commune (la dernière choisie) : la carte se centre sur elle, à l'image suivante,
-        // une fois le menu élargi (avant, la carte a encore toute la largeur et la commune sortirait de sa part visible).
-        if (_communeBar.Visible && Focus.Current(_view.Communes()) is { } commune)
+    /// <summary>Ouvre un domaine (et replie celui d'avant) sur l'une de ses pages.</summary>
+    private void Open(int menu, int page)
+    {
+        if (_open != menu)
+        {
+            // Un domaine ouvert sans clic sur son bouton (depuis la carte ou une alerte) : celui d'avant se replie aussi.
+            if (_open >= 0)
+            {
+                _buttons[_open].SetPressedNoSignal(false);
+                _pageLists[_open].Visible = false;
+            }
+            ClearPages();
+            _open = menu;
+            _page = -1;
+            _buttons[menu].SetPressedNoSignal(true);
+            _pageLists[menu].Visible = _menus[menu].Pages.Length > 1;
+            SetWide(_menus[menu].Wide, _menus[menu].Full);
+            _panel.Visible = true;
+        }
+        ShowPage(page);
+    }
+
+    /// <summary>Affiche une page du domaine ouvert (construite à sa première visite, gardée tant que le domaine reste ouvert).</summary>
+    private void ShowPage(int page)
+    {
+        if (_open < 0)
+            return;
+        var menu = _menus[_open];
+        page = System.Math.Clamp(page, 0, menu.Pages.Length - 1);
+        _page = page;
+        _lastPage[_open] = page;
+        if (!_built.TryGetValue(page, out var control))
+        {
+            control = menu.Pages[page].Create();
+            control.SizeFlagsVertical = SizeFlags.ExpandFill;
+            _built[page] = control;
+            _host.AddChild(control);
+        }
+        foreach (var (index, built) in _built)
+            built.Visible = index == page;
+        var buttons = _pageButtons[_open];
+        for (var index = 0; index < buttons.Length; index++)
+            buttons[index].SetPressedNoSignal(index == page);
+
+        var entry = menu.Pages[page];
+        _panelTitle.Text = menu.Pages.Length > 1 ? $"{menu.Title} › {Heading(entry)}" : menu.Title;
+        _communeBar.Visible = entry.Commune;
+        // Une page de la commune ouverte en venant d'ailleurs : la carte se centre sur la commune, à l'image suivante, une
+        // fois le menu élargi (avant, la carte a encore toute la largeur et la commune sortirait de sa part visible).
+        if (entry.Commune && !_onCommunePage && Focus.Current(_view.Communes()) is { } commune)
             _centerOn = (commune.Id, Engine.GetProcessFrames());
+        _onCommunePage = entry.Commune;
         Refresh();
     }
+
+    // Le titre de la page dans l'en-tête du panneau : celle de la commune le dit (« Légitimité de la commune »).
+    private static string Heading(Page page) => page.Key ?? page.Title;
+
+    private void ClearPages()
+    {
+        foreach (var page in _built.Values)
+        {
+            _host.RemoveChild(page);
+            page.QueueFree();
+        }
+        _built.Clear();
+    }
+
+    // Une case vide de la taille des icônes : les pages sans icône gardent leur titre aligné sur les autres.
+    private static readonly Texture2D NoIcon = UiTheme.Square(Colors.Transparent, 16, 16);
 
     // Une commune sur laquelle centrer la carte, et l'image où on l'a demandé.
     private (string Id, ulong Frame)? _centerOn;
 
-    private void BuildPages(Menu menu)
+    private static Control Indented(Control child, int left)
     {
-        foreach (var child in _tabs.GetChildren())
-        {
-            _tabs.RemoveChild(child);
-            child.QueueFree();
-        }
-
-        for (var i = 0; i < menu.Pages.Length; i++)
-        {
-            var page = menu.Pages[i];
-            _tabs.AddChild(page.Create());
-            // Le titre est posé à part : un nom de nœud ne peut pas contenir de point.
-            _tabs.SetTabTitle(i, page.Title);
-            var icon = GetTabIcon(page.Title);
-            if (icon is not null)
-                _tabs.SetTabIcon(i, icon);
-        }
-
-        // Un menu sans sous-menu n'affiche pas de barre d'onglets.
-        _tabs.TabsVisible = menu.Pages.Length > 1;
-        _tabs.CurrentTab = 0;
+        var margin = new MarginContainer();
+        margin.AddThemeConstantOverride("margin_left", left);
+        margin.AddChild(child);
+        return margin;
     }
+
+    private static Texture2D? DomainIcon(string title) => title switch
+    {
+        PoliticsMenu => IconRegistry.GetMenuIcon("Lois", 24),
+        SocietyMenu => IconRegistry.GetMenuIcon("Population", 24),
+        KnowledgeMenu => IconRegistry.GetMenuIcon("Recherche", 24),
+        _ => IconRegistry.GetMenuIcon(title, 24),
+    };
 
     private static Texture2D? GetTabIcon(string title) => title switch
     {
-        "Filtres" => IconRegistry.GetMenuIcon("Carte", 16),
         "Code civil" or "Éditeur de lois" => IconRegistry.GetMenuIcon("Lois", 16),
         "Gestion des entités politiques" or "Organisme" => IconRegistry.GetMenuIcon("Structure", 16),
         "Création d'entité politique" => IconRegistry.GetCategoryIcon("Administration", 16),
@@ -492,7 +616,7 @@ public partial class MainMenu : HBoxContainer
         "Construire" => IconRegistry.GetCategoryIcon("Extraction", 16),
         "Transport" => IconRegistry.GetCategoryIcon("Logistique", 16),
         "Statistiques" => IconRegistry.GetProductIcon("Blé", 16),
-        "Projets de recherche" or "Unités de recherche" => IconRegistry.GetMenuIcon("Recherche", 16),
+        "Projets de recherche" or "L'Athanor" => IconRegistry.GetMenuIcon("Recherche", 16),
         "Stocks" => IconRegistry.GetMenuIcon("Ressources", 16),
         "Budget" => IconRegistry.GetTreasuryIcon(16),
         "Impôts" => IconRegistry.GetMenuIcon("Lois", 16),

@@ -7,7 +7,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Structure → Gestion des entités politiques, d'après la section « Implication de l'idéologie » du canevas : à gauche, le schéma des
+/// Politique → Gestion des entités politiques, d'après la section « Implication de l'idéologie » du canevas : à gauche, le schéma des
 /// structures emboîtées (État, communes, organismes, bâtiments) et des lois créées à chaque niveau ; à droite, la
 /// fiche de ce qu'on a choisi, avec toutes les lois qui s'y appliquent. Chaque boîte se replie sur son titre ; un clic
 /// sur le titre la déroule (ou la replie) et affiche sa fiche.
@@ -331,7 +331,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
                 text.AppendLine();
                 if (_view.BuildingFlows(node.Id) is { } flows)
                     text.Append(FlowText.Sections(_view, _history, flows)).AppendLine();
-                text.AppendLine(Muted("Les décisions sur ce bâtiment se prennent dans Communes → Unités de production."));
+                text.AppendLine(Muted("Les décisions sur ce bâtiment se prennent dans Économie → Unités de production."));
                 break;
         }
 
