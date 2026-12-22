@@ -166,7 +166,7 @@ public static class GlossaryText
     public static string Sheet(GlossaryEntry entry, int titleSize)
     {
         var see = entry.SeeAlso.Where(id => Find(id) is not null).Select(id => Link(Find(id)!.Term, id)).ToList();
-        return $"[font_size={titleSize}]{entry.Term}[/font_size]\n\n{entry.Definition}"
+        return $"[font_size={titleSize}][b]{entry.Term}[/b][/font_size]\n\n{entry.Definition}"
             + (see.Count > 0 ? $"\n\nVoir aussi : {string.Join(", ", see)}" : "");
     }
 }

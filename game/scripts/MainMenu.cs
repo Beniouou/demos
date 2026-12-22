@@ -15,18 +15,21 @@ public interface IMenuPage
 /// <summary>
 /// Les menus du joueur, rangés par domaine (Lecture de la nation, étape 3, décidé le 21 décembre 2026 : « rangement 2 ») :
 /// une colonne de domaines à gauche ; un clic sur un domaine le déplie (un seul à la fois) et montre ses pages en petits
-/// boutons sous lui, celles de la commune choisie sous « Commune choisie » ; la page choisie prend tout le panneau, sans
+/// boutons sous lui, celles de la nation sous « Toute la nation », celles de la commune sous la liste des communes (forme
+/// des menus, 22 décembre 2026) ; le lieu se choisit dans la pastille à droite de l'en-tête ; la page choisie prend tout le panneau, sans
 /// barre d'onglets. Un nouveau clic sur le domaine ouvert (ou Échap) le ferme.
 /// </summary>
 public partial class MainMenu : HBoxContainer
 {
     /// <summary>
-    /// Une page : son titre dans la colonne, de quoi la construire, si elle montre la commune choisie (barre ◀ ▶ au-dessus
-    /// d'elle), sa clé quand deux pages d'un domaine ont le même titre (la légitimité de la nation et celle de la commune), et
+    /// Une page : son titre dans la colonne, de quoi la construire, si elle montre la commune choisie (◀ ▶ dans la pastille
+    /// de l'en-tête), sa clé quand deux pages d'un domaine ont le même titre, et
     /// pourquoi elle est grisée (null quand elle a un contenu ; pages vides, décidé le 22 décembre 2026, <see cref="PageAvailability"/>).
+    /// Forme des menus (22 décembre 2026) : une page large (deux colonnes) prend la largeur large du panneau, les autres la
+    /// largeur normale ; une page de toute la nation montre « Toute la nation » dans la pastille de l'en-tête.
     /// </summary>
     private sealed record Page(string Title, System.Func<Control> Create, bool Commune = false, string? Key = null,
-        System.Func<string?>? Greyed = null)
+        System.Func<string?>? Greyed = null, bool Wide = false, bool Nation = false)
     {
         public string Id => Key ?? Title;
 
@@ -35,10 +38,11 @@ public partial class MainMenu : HBoxContainer
     }
 
     /// <summary>
-    /// Un domaine et ses pages ; un domaine large prend presque toute la place de la carte, un domaine en plein écran toute
-    /// la place : la carte est cachée tant qu'il est ouvert. Sa touche l'ouvre ou le ferme.
+    /// Un domaine et ses pages ; un domaine en plein écran prend toute la place : la carte est cachée tant qu'il est ouvert. Les
+    /// autres ont un panneau de largeur fixe (forme des menus, 22 décembre 2026), normale ou large selon la page. Sa touche
+    /// l'ouvre ou le ferme.
     /// </summary>
-    private sealed record Menu(string Title, Page[] Pages, bool Wide = false, bool Full = false, Key Shortcut = Key.None);
+    private sealed record Menu(string Title, Page[] Pages, bool Full = false, Key Shortcut = Key.None);
 
     /// <summary>Le schéma de la nation (ancien Lois → Tableau politique), domaine à lui seul en plein écran depuis le 17 décembre 2026.</summary>
     public const string NationSchemeMenu = "Schéma de la nation";
@@ -49,27 +53,51 @@ public partial class MainMenu : HBoxContainer
     public const string JournalMenu = "Journal";
     public const string HelpMenu = "Aide";
 
-    /// <summary>La page de la légitimité de la commune, dont le titre est aussi celui de la légitimité de la nation.</summary>
+    /// <summary>
+    /// Les deux pages de la légitimité dans Politique (forme des menus, 22 décembre 2026 : avant, deux pages « Légitimité »).
+    /// </summary>
+    public const string NationLegitimacyPage = "Légitimité de la nation";
     public const string CommuneLegitimacyPage = "Légitimité de la commune";
 
-    private const string HelpText =
-        "Espace : pause ou reprise\n" +
-        "1 à 4 : vitesse (un jour dure 5 s en ×1)\n" +
-        "P, S, E, R : ouvrir ou fermer Politique, Société, Économie, Savoir ; J : le Journal ; F1 : l'Aide\n" +
-        "Tab / Maj+Tab : page suivante ou précédente du domaine ouvert\n" +
-        "M : les calques de la carte (relief, biomes, gisements, politique, production et transport)\n" +
-        "C : fonder une commune (Politique → Création d'entité politique), puis choisir l'emplacement sur la carte\n" +
-        "Retour arrière (ou le bouton « précédent » de la souris) : revenir à la page vue juste avant\n" +
-        "Échap : fermer le menu ouvert\n" +
-        "Clic sur une commune de la carte : ses pages (Économie → Unités de production) ; sur une préfecture : sa fiche dans " +
-        "Politique → Gestion des entités politiques\n" +
-        "Pages d'une commune (sous « Commune choisie ») : ◀ ▶ passent d'une commune à l'autre, la carte se centre sur elle\n\n" +
-        "Un bâtiment se construit dans Économie → Construire, et se gère dans Économie → Unités de production : " +
-        "vente au privé, nationalisation, postes ouverts, recette et chauffage. Les impôts se changent par une loi " +
-        "(Politique → Éditeur de lois) ; Économie → Impôts montre ce qu'ils rapportent, et Économie → Budget fixe ce que " +
-        "l'État dépense, poste par poste.";
+    // Aide → Commandes, en tableaux « touche : effet » (forme des menus, 22 décembre 2026 ; avant, un bloc de phrases).
+    private static string HelpText() =>
+        SheetText.Part("Touches")
+        + SheetText.Rows(new (string, string)[]
+        {
+            ("Espace", "pause ou reprise"),
+            ("1 à 4", "vitesse (un jour dure 5 s en ×1)"),
+            ("P, S, E, R", "ouvrir ou fermer Politique, Société, Économie, Savoir"),
+            ("J", "ouvrir ou fermer le Journal"),
+            ("F1", "ouvrir ou fermer l'Aide"),
+            ("Tab, Maj+Tab", "page suivante ou précédente du domaine ouvert"),
+            ("M", "les calques de la carte (relief, biomes, gisements, politique, production et transport)"),
+            ("C", "fonder une commune (Politique → Création d'entité politique), puis choisir l'emplacement sur la carte"),
+            ("Retour arrière", "revenir à la page vue juste avant (aussi le bouton « précédent » de la souris)"),
+            ("Échap", "fermer le menu ouvert"),
+        })
+        + SheetText.Section("À la souris")
+        + SheetText.Rows(new (string, string)[]
+        {
+            ("Une commune de la carte", "ses pages (Économie → Unités de production)"),
+            ("Une préfecture de la carte", "sa fiche dans Politique → Gestion des entités politiques"),
+            ("La pastille du lieu", "en haut à droite du panneau : toute la nation ou une commune ; ◀ ▶ passent d'une commune à l'autre et la carte se centre sur elle"),
+            ("La liste des communes", "dans la colonne, sous un domaine : la commune de toutes ses pages d'une commune"),
+        })
+        + SheetText.Section("Où se fait quoi")
+        + SheetText.Rows(new (string, string)[]
+        {
+            ("Construire un bâtiment", "Économie → Construire"),
+            ("Gérer un bâtiment", "Économie → Unités de production : vente au privé, nationalisation, postes ouverts, recette et chauffage"),
+            ("Changer un impôt", "par une loi, dans Politique → Éditeur de lois ; Économie → Impôts montre ce qu'ils rapportent"),
+            ("Les dépenses de l'État", "Économie → Budget, poste par poste"),
+        });
 
-    private const float PanelWidth = 640;
+    // Les deux largeurs du panneau (forme des menus, 22 décembre 2026 ; proposition : 900 et 990 px en 1600 × 900). Chaque page
+    // garde toujours la même largeur, la carte et ses boutons ne sautent plus d'une page à l'autre ; une page plus longue
+    // défile dans le panneau. Dans une fenêtre plus étroite, le panneau rétrécit pour laisser sa place minimale à la carte.
+    public const float PanelWidth = 900;
+    public const float WidePanelWidth = 990;
+    private const float MapMinWidth = 320;
 
     // La largeur de la colonne : « Gestion des entités politiques » doit y tenir, en retrait sous son domaine.
     private const float ColumnWidth = 270;
@@ -78,10 +106,13 @@ public partial class MainMenu : HBoxContainer
     private readonly List<Button> _buttons = [];
     private readonly List<VBoxContainer> _pageLists = [];
     private readonly List<Button[]> _pageButtons = [];
+    // La liste des communes de chaque domaine dans la colonne, au-dessus de ses pages de la commune (null sans telles pages).
+    private readonly List<FocusMenu?> _columnCommunes = [];
     private int[] _lastPage = [];
     private PanelContainer _panel = null!;
     private Label _panelTitle = null!;
     private Control _host = null!;
+    private ScrollContainer _pageScroll = null!;
     private int _open = -1;
     private int _page = -1;
     // Les pages déjà construites du domaine ouvert, gardées tant qu'il reste ouvert (un brouillon de loi ne se perd pas
@@ -100,13 +131,11 @@ public partial class MainMenu : HBoxContainer
     private GameView _view = null!;
     private MapCanvas _map = null!;
 
-    // Au-dessus d'une page de la commune : ◀, le nom de la commune choisie, ▶.
-    private HBoxContainer _communeBar = null!;
-    private Label _communeName = null!;
-    private Button _previous = null!;
-    private Button _next = null!;
+    // La pastille du lieu, à droite de l'en-tête (forme des menus, 22 décembre 2026 ; avant, une barre ◀ commune ▶ sous
+    // l'en-tête pour les pages de la commune).
+    private PlacePill _place = null!;
 
-    /// <summary>La commune des pages « Commune choisie », gardée d'une page à l'autre et quand le menu se ferme.</summary>
+    /// <summary>La commune des pages de la commune, gardée d'une page à l'autre et quand le menu se ferme.</summary>
     public CommuneFocus Focus { get; } = new();
 
     /// <summary>Un message en notification (le résultat d'une action finie menu fermé, comme un placement sur la carte).</summary>
@@ -153,20 +182,20 @@ public partial class MainMenu : HBoxContainer
             new(NationSchemeMenu,
             [
                 new(NationSchemeMenu, () => new PoliticalBoardPage(view, (menu, tab) => Callable.From(() => OpenTab(menu, tab)).CallDeferred())),
-            ], Wide: true, Full: true),
+            ], Full: true),
             // Le pouvoir : La Promesse (maquette du 27 novembre 2026), les lois, la légitimité et les entités politiques.
             new(PoliticsMenu,
             [
                 new("La Promesse", () => new PromisePage(view, desk), Greyed: () => PageAvailability.Promise(view)),
-                new("Code civil", () => new CivilCodePage(view, desk)),
+                new("Code civil", () => new CivilCodePage(view, desk), Wide: true),
                 new("Éditeur de lois", () => new LawCommissionPage(view, desk)),
-                new("Légitimité", () => new LegitimacyPage(view, LegitimacyHistory)),
+                new(NationLegitimacyPage, () => new LegitimacyPage(view, LegitimacyHistory), Nation: true),
                 new("Gestion des entités politiques", () => new StructurePage(view, desk, ProductionHistory)),
                 new("Création d'entité politique", () => new EntityCreationPage(view, desk,
                     (name, payerId, pole) => CommuneSiteRequested?.Invoke(name, payerId, pole))),
                 Coming("Organisme", "Les organismes : domaine d'application, pouvoir, postes et fonctionnement."),
-                new("Légitimité", () => new CommuneLegitimacyPage(view, Focus), Commune: true, Key: CommuneLegitimacyPage),
-            ], Wide: true, Shortcut: Key.P),
+                new(CommuneLegitimacyPage, () => new CommuneLegitimacyPage(view, Focus), Commune: true),
+            ], Shortcut: Key.P),
             // Les habitants : besoins, groupes, évolution, et le comparatif de toutes les communes (épinglées en tête,
             // 17 décembre 2026 ; un double-clic ouvre les pages de la commune).
             new(SocietyMenu,
@@ -174,22 +203,22 @@ public partial class MainMenu : HBoxContainer
                 new("Besoins", () => new PopulationNeedsPage(view)),
                 new("Groupes et attentes", () => new PopulationGroupsPage(view)),
                 new("Évolution", () => new PopulationHistoryPage(view, History)),
-                new("Comparatif des communes", () => new CommuneComparisonPage(view, Pins, trends, Focus, ShowCommune)),
+                new("Comparatif des communes", () => new CommuneComparisonPage(view, Pins, trends, Focus, ShowCommune), Nation: true, Wide: true),
                 new("Habitants", () => new PopulationOverviewPage(view, Focus), Commune: true),
-            ], Wide: true, Shortcut: Key.S),
+            ], Shortcut: Key.S),
             // L'État (budget, impôts, stocks) et la production de la commune choisie (ancien menu Communes, décidé le
             // 20 novembre 2026 : ses pages montrent la commune choisie, la même d'une page à l'autre).
             new(EconomyMenu,
             [
-                new("Budget", () => new BudgetPage(view, desk)),
+                new("Budget", () => new BudgetPage(view, desk), Nation: true),
                 new("Impôts", () => new RevenuePage(view, desk)),
-                new("Stocks", () => new StocksPage(view, ProductionHistory)),
-                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message)), Commune: true),
-                new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus), Commune: true),
+                new("Stocks", () => new StocksPage(view, ProductionHistory), Nation: true),
+                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message)), Commune: true, Wide: true),
+                new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus), Commune: true, Wide: true),
                 new("Transport", () => new TransportPage(view, desk, Focus), Commune: true),
                 new("Chaîne de production", () => new ProductionChainPage(view, ShowBuilding, Focus), Commune: true),
                 new("Statistiques", () => new ProductionStatsPage(view, ProductionHistory, Focus), Commune: true),
-            ], Wide: true, Shortcut: Key.E),
+            ], Shortcut: Key.E),
             // Les trois actes (décidé le 30 novembre 2026) : la recherche de l'Athanor (acte II), puis le chantier du Grand Œuvre (acte III).
             new(KnowledgeMenu,
             [
@@ -197,7 +226,7 @@ public partial class MainMenu : HBoxContainer
                 Coming("Projets de recherche", "Viser un objectif précis, plus cher et plus lent."),
                 new("Le chantier du Grand Œuvre", () => new GreatWorkPage(view, desk, message => Message?.Invoke(message)),
                     Greyed: () => PageAvailability.GreatWork(view)),
-            ], Wide: true, Shortcut: Key.R),
+            ], Shortcut: Key.R),
             // Le journal des événements et le réglage des messages, en bas de la colonne avant l'Aide (17 décembre 2026 ;
             // avant, un bouton de la barre du haut).
             new(JournalMenu,
@@ -208,7 +237,7 @@ public partial class MainMenu : HBoxContainer
             // Le glossaire, dont les mots liés des fiches ouvrent la page (17 décembre 2026).
             new(HelpMenu,
             [
-                Text("Commandes", () => HelpText),
+                Text("Commandes", HelpText),
                 new("Glossaire", () => new GlossaryPage(_glossaryId)),
             ], Shortcut: Key.F1),
         ];
@@ -267,7 +296,14 @@ public partial class MainMenu : HBoxContainer
             var list = new VBoxContainer { Visible = false };
             list.AddThemeConstantOverride("separation", 2);
             var pageButtons = new Button[item.Pages.Length];
+            // Forme des menus (22 décembre 2026) : dans un domaine qui a des pages de la commune, celles de la nation sont
+            // sous « Toute la nation », celles de la commune sous la liste des communes (la commune choisie, que la liste
+            // change dans toutes ses pages ; avant, la légende « Commune choisie » ne disait pas laquelle).
+            var hasCommunePages = item.Pages.Any(p => p.Commune);
             var communeCaption = false;
+            FocusMenu? focusMenu = null;
+            if (hasCommunePages && !item.Pages[0].Commune)
+                list.AddChild(Indented(ColumnCaption(PlaceOption.NationName), 8));
             for (var p = 0; p < item.Pages.Length; p++)
             {
                 var page = p;
@@ -275,14 +311,15 @@ public partial class MainMenu : HBoxContainer
                 if (entry.Commune && !communeCaption)
                 {
                     communeCaption = true;
-                    var caption = UiTheme.Caption("Commune choisie");
-                    caption.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
-                    list.AddChild(Indented(caption, 8));
+                    focusMenu = new FocusMenu(Focus);
+                    focusMenu.Button.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
+                    focusMenu.Button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    list.AddChild(Indented(focusMenu.Button, 8));
                 }
                 var pageButton = new Button
                 {
                     Text = $" {entry.Title}",
-                    Icon = GetTabIcon(entry.Title) ?? NoIcon,
+                    Icon = GetTabIcon(entry.Title) ?? DomainIcon(item.Title, 16) ?? NoIcon,
                     ExpandIcon = false,
                     ToggleMode = true,
                     ButtonGroup = pageGroup,
@@ -296,6 +333,7 @@ public partial class MainMenu : HBoxContainer
                 list.AddChild(Indented(pageButton, 12));
             }
             _pageButtons.Add(pageButtons);
+            _columnCommunes.Add(focusMenu);
             _pageLists.Add(list);
             buttons.AddChild(list);
         }
@@ -306,36 +344,37 @@ public partial class MainMenu : HBoxContainer
         content.AddThemeConstantOverride("separation", 8);
         _panel.AddChild(content);
 
-        var header = new HBoxContainer();
+        // L'en-tête garde la hauteur de la pastille avec sa liste : le corps de la page ne bouge pas d'une page à l'autre.
+        var header = new HBoxContainer { CustomMinimumSize = new Vector2(0, 42) };
         _back = new Button { Text = "◀ Retour", FocusMode = FocusModeEnum.None, Disabled = true };
         _back.Pressed += () => GoBack();
         header.AddChild(_back);
         _panelTitle = UiTheme.Title("");
         _panelTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        // Un titre trop long finit en « … » plutôt que d'élargir le panneau.
+        _panelTitle.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _panelTitle.ClipText = true;
         header.AddChild(_panelTitle);
+        // Le lieu de la page, à droite de l'en-tête, à côté de « Fermer » (forme des menus, 22 décembre 2026).
+        _place = new PlacePill(view, Focus) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        header.AddChild(_place);
         var close = new Button { Text = "Fermer", FocusMode = FocusModeEnum.None, TooltipText = "Échap" };
         close.Pressed += Close;
         header.AddChild(close);
         content.AddChild(header);
 
-        // Une page de la commune : la commune choisie au-dessus de la page, et des flèches pour passer à une autre.
-        _communeBar = new HBoxContainer { Visible = false };
-        _communeBar.AddThemeConstantOverride("separation", 8);
-        _previous = new Button { Text = "◀", FocusMode = FocusModeEnum.None, TooltipText = "Commune précédente", CustomMinimumSize = new Vector2(40, 0) };
-        _previous.Pressed += () => Focus.Step(_view.Communes(), -1);
-        _communeBar.AddChild(_previous);
-        _communeName = UiTheme.Title("");
-        _communeName.HorizontalAlignment = HorizontalAlignment.Center;
-        _communeName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _communeBar.AddChild(_communeName);
-        _next = new Button { Text = "▶", FocusMode = FocusModeEnum.None, TooltipText = "Commune suivante", CustomMinimumSize = new Vector2(40, 0) };
-        _next.Pressed += () => Focus.Step(_view.Communes(), 1);
-        _communeBar.AddChild(_next);
-        content.AddChild(_communeBar);
-
-        // La page choisie, seule visible ; les autres pages déjà ouvertes du domaine attendent, cachées.
-        _host = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        content.AddChild(_host);
+        // La page choisie, seule visible ; les autres pages déjà ouvertes du domaine attendent, cachées. Le panneau a une largeur
+        // fixe : une page plus longue défile dedans (forme des menus, 22 décembre 2026) ; une page plus large que lui y défile
+        // aussi de côté plutôt que de pousser la carte.
+        var pageScroll = _pageScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Auto,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+        };
+        content.AddChild(pageScroll);
+        _host = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        pageScroll.AddChild(_host);
     }
 
     public bool IsOpen => _open >= 0;
@@ -365,23 +404,29 @@ public partial class MainMenu : HBoxContainer
         _page = -1;
         _onCommunePage = false;
         _panel.Visible = false;
-        _communeBar.Visible = false;
-        SetWide(false);
+        _place.ShowNone();
+        SetWidth(null, full: false);
         if (wasOpen)
             DomainChanged?.Invoke(null);
     }
 
     /// <summary>
-    /// Un domaine large s'étend sur la place de la carte, dont il laisse un quart visible ; un domaine en plein écran la
-    /// cache (la carte revient à sa fermeture ou à l'ouverture d'un autre domaine).
+    /// La largeur du panneau pour une page (forme des menus, 22 décembre 2026) : normale ou large, fixe ; un domaine en plein
+    /// écran prend toute la place et cache la carte (elle revient à sa fermeture ou à l'ouverture d'un autre domaine).
     /// </summary>
-    private void SetWide(bool wide, bool full = false)
+    private void SetWidth(Page? page, bool full)
     {
         _map.Visible = !full;
-        SizeFlagsHorizontal = wide ? SizeFlags.ExpandFill : SizeFlags.Fill;
-        SizeFlagsStretchRatio = wide ? 3 : 1;
-        _panel.SizeFlagsHorizontal = wide ? SizeFlags.ExpandFill : SizeFlags.Fill;
+        SizeFlagsHorizontal = full ? SizeFlags.ExpandFill : SizeFlags.Fill;
+        _panel.SizeFlagsHorizontal = full ? SizeFlags.ExpandFill : SizeFlags.Fill;
+        var width = page is null || full ? 0 : PanelWidthFor(page.Wide, GetViewportRect().Size.X);
+        if (!Mathf.IsEqualApprox(_panel.CustomMinimumSize.X, width))
+            _panel.CustomMinimumSize = new Vector2(width, 0);
     }
+
+    /// <summary>La largeur du panneau dans une fenêtre de cette largeur : la carte garde au moins 320 px.</summary>
+    public static float PanelWidthFor(bool wide, float windowWidth) =>
+        Mathf.Max(0, Mathf.Min(wide ? WidePanelWidth : PanelWidth, windowWidth - ColumnWidth - MapMinWidth));
 
     /// <summary>Met à jour la page affichée (l'état de la partie change chaque jour).</summary>
     public void Refresh()
@@ -392,19 +437,20 @@ public partial class MainMenu : HBoxContainer
             _map.CenterOnCommune(pending.Id);
         }
         UpdateGreyed();
+        if (_open >= 0 && _columnCommunes[_open] is { } focusMenu)
+            focusMenu.Refresh(_view.Communes());
         if (_open >= 0 && _page >= 0 && _menus[_open].Pages[_page].GreyedReason is not null
             && OpenPage(_menus[_open], _page, 1) != _page)
             ShowPage(_page);
-        if (_communeBar.Visible)
+        if (_open >= 0 && _page >= 0)
+            SetWidth(_menus[_open].Pages[_page], _menus[_open].Full);
+        _place.Refresh();
+        if (_onCommunePage)
         {
-            // La commune choisie (la première tant qu'aucune ne l'est), et les flèches s'il y en a plusieurs.
-            var communes = _view.Communes();
-            var current = Focus.Current(communes);
-            _communeName.Text = current?.Name ?? "Aucune commune";
+            var current = Focus.Current(_view.Communes());
             // La commune peut changer sur la même page (◀ ▶) : le retour reviendra à celle qu'on quitte.
             if (_current is { CommuneId: not null } visit && current is not null && visit.CommuneId != current.Id)
                 _current = visit with { CommuneId = current.Id };
-            _previous.Disabled = _next.Disabled = communes.Count < 2;
         }
         if (CurrentPage is IMenuPage page)
             page.Refresh();
@@ -578,7 +624,7 @@ public partial class MainMenu : HBoxContainer
             _buttons[menu].SetPressedNoSignal(true);
             _pageLists[menu].Visible = _menus[menu].Pages.Length > 1;
             UpdateGreyed();
-            SetWide(_menus[menu].Wide, _menus[menu].Full);
+            SetWidth(null, _menus[menu].Full);
             _panel.Visible = true;
             DomainChanged?.Invoke(_menus[menu].Title);
         }
@@ -612,7 +658,15 @@ public partial class MainMenu : HBoxContainer
 
         var entry = menu.Pages[page];
         _panelTitle.Text = menu.Pages.Length > 1 ? $"{menu.Title} › {Heading(entry)}" : menu.Title;
-        _communeBar.Visible = entry.Commune;
+        SetWidth(entry, menu.Full);
+        if (entry.Commune)
+            _place.ShowCommune();
+        else if (control is IPlacePage placePage)
+            _place.ShowChoice(placePage);
+        else if (entry.Nation)
+            _place.ShowNation();
+        else
+            _place.ShowNone();
         // Une page de la commune ouverte en venant d'ailleurs : la carte se centre sur la commune, à l'image suivante, une
         // fois le menu élargi (avant, la carte a encore toute la largeur et la commune sortirait de sa part visible).
         if (entry.Commune && !_onCommunePage && Focus.Current(_view.Communes()) is { } commune)
@@ -735,13 +789,23 @@ public partial class MainMenu : HBoxContainer
         return margin;
     }
 
-    private static Texture2D? DomainIcon(string title) => title switch
+    // L'icône d'un domaine ; elle sert aussi aux pages qui n'ont pas la leur (forme des menus, 22 décembre 2026 : chaque
+    // domaine et chaque page ont une icône ; Schéma de la nation et Journal reprennent des icônes existantes).
+    private static Texture2D? DomainIcon(string title, int size = 24) => title switch
     {
-        PoliticsMenu => IconRegistry.GetMenuIcon("Lois", 24),
-        SocietyMenu => IconRegistry.GetMenuIcon("Population", 24),
-        KnowledgeMenu => IconRegistry.GetMenuIcon("Recherche", 24),
-        _ => IconRegistry.GetMenuIcon(title, 24),
+        PoliticsMenu => IconRegistry.GetMenuIcon("Lois", size),
+        SocietyMenu => IconRegistry.GetMenuIcon("Population", size),
+        KnowledgeMenu => IconRegistry.GetMenuIcon("Recherche", size),
+        _ => IconRegistry.GetMenuIcon(title, size),
     };
+
+    // Une légende de la colonne (« Toute la nation »), en petit.
+    private static Label ColumnCaption(string text)
+    {
+        var caption = UiTheme.Caption(text);
+        caption.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
+        return caption;
+    }
 
     private static Texture2D? GetTabIcon(string title) => title switch
     {
@@ -769,4 +833,42 @@ public partial class MainMenu : HBoxContainer
 
     private static Page Text(string title, System.Func<string> describe) =>
         new(title, () => new TextPage(describe));
+
+    /// <summary>
+    /// L'essai « --verifier-pages » (forme des menus, 22 décembre 2026) : ouvre l'une après l'autre chaque page qui a un contenu
+    /// (sauf le plein écran) et écrit en « ERROR » celles plus larges que le panneau, qui défileraient de côté. Il faut une
+    /// fenêtre : sans écran, les tailles ne veulent rien dire.
+    /// </summary>
+    public async void CheckPageWidths()
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            GD.Print("Pages : pas de fenêtre (--headless), rien à vérifier.");
+            return;
+        }
+        var checkedPages = 0;
+        for (var menu = 0; menu < _menus.Length; menu++)
+        {
+            if (_menus[menu].Full)
+                continue;
+            for (var page = 0; page < _menus[menu].Pages.Length; page++)
+            {
+                if (_menus[menu].Pages[page].GreyedReason is not null)
+                    continue;
+                Open(menu, page);
+                for (var frame = 0; frame < 4; frame++)
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                var needed = _host.GetCombinedMinimumSize().X;
+                var room = _pageScroll.Size.X;
+                checkedPages++;
+                var name = $"{_menus[menu].Title} › {Heading(_menus[menu].Pages[page])}";
+                if (needed > room + 0.5f)
+                    GD.PrintErr($"ERROR: page plus large que le panneau : {name} demande {needed:0} px pour {room:0}");
+                else
+                    GD.Print($"Page {name} : {needed:0} px sur {room:0}");
+            }
+        }
+        Close();
+        GD.Print($"Pages : {checkedPages} vérifiées.");
+    }
 }

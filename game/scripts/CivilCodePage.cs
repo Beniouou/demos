@@ -15,7 +15,7 @@ namespace Demos.Game;
 /// curseur, la valeur héritée des niveaux au-dessus, ses bornes et ses pôles. Sous la fiche, amender ou abroger la loi :
 /// un brouillon part dans l'éditeur de lois, où on le règle et le vote.
 /// </summary>
-public partial class CivilCodePage : HBoxContainer, IMenuPage
+public partial class CivilCodePage : HBoxContainer, IMenuPage, IPlacePage
 {
     private readonly GameView _view = null!;
     private readonly PlayerDesk _desk = null!;
@@ -46,9 +46,9 @@ public partial class CivilCodePage : HBoxContainer, IMenuPage
         right.AddChild(_schema.Sheet);
         _actions = new HBoxContainer { Visible = false };
         _actions.AddThemeConstantOverride("separation", 8);
-        _actions.AddChild(ActionButton("Amender (brouillon)", "Un brouillon qui change les curseurs de cette loi, à régler et voter dans l'éditeur de lois.",
+        _actions.AddChild(ActionButton("Amender", "Un brouillon qui change les curseurs de cette loi, à régler et voter dans l'éditeur de lois.",
             () => Draft(_desk.DraftAmendment)));
-        _actions.AddChild(ActionButton("Abroger (brouillon)", "Un brouillon qui supprime cette loi, à voter dans l'éditeur de lois.",
+        _actions.AddChild(ActionButton("Abroger", "Un brouillon qui supprime cette loi, à voter dans l'éditeur de lois.",
             () => Draft(_desk.DraftRepeal)));
         right.AddChild(_actions);
         _message = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
@@ -77,6 +77,18 @@ public partial class CivilCodePage : HBoxContainer, IMenuPage
 
     // Godot recrée les nœuds C# par ce constructeur sans paramètre (rechargement des scripts).
     public CivilCodePage() { }
+
+    // L'entité politique (toute la nation, l'État, une préfecture ou une commune) se choisit dans la pastille de l'en-tête
+    // (forme des menus, 22 décembre 2026) ; l'organisme et le bâtiment restent des filtres de la page.
+    public IReadOnlyList<PlaceOption> Places()
+    {
+        _picker.Refresh(_view.StructureTree());
+        return _picker.EntityPlaces();
+    }
+
+    public string? PlaceId => _picker.EntityId;
+
+    public void ChoosePlace(string? id) => _picker.SelectEntity(id);
 
     public void Refresh()
     {
@@ -134,7 +146,7 @@ public partial class CivilCodePage : HBoxContainer, IMenuPage
 
     private string DescribeDomain(LawDomain domain)
     {
-        var text = new StringBuilder(SheetText.Heading(domain.Name.ToUpperInvariant()));
+        var text = new StringBuilder(SheetText.Heading(domain.Name));
         if (domain.Regalian)
             text.AppendLine("Domaine régalien : du rôle de l'État. Voté plus bas, il coûte deux fois plus cher.");
         var laws = _view.Laws().Where(l => l.Domain == domain.Id).ToList();
@@ -149,7 +161,7 @@ public partial class CivilCodePage : HBoxContainer, IMenuPage
     /// <summary>La fiche d'une loi : aussi utilisée par la commission pour ses brouillons et ses votes.</summary>
     public static string DescribeLaw(LawView law, IReadOnlyList<BrickDefinition> catalogue, string? title = null)
     {
-        var text = new StringBuilder(SheetText.Heading((title ?? law.Name).ToUpperInvariant()));
+        var text = new StringBuilder(SheetText.Heading(title ?? law.Name));
         text.AppendLine(SheetText.Chips(law.Orientations));
         text.AppendLine($"{SheetText.Hint("Niveau", LawHints.Level)} : {SheetText.Escape(law.StructureName)}");
         if (law.RegalianBelowState)

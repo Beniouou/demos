@@ -11,9 +11,23 @@ namespace Demos.Game;
 /// </summary>
 public static class SheetText
 {
-    public static string Heading(string text) => $"[font_size={UiTheme.TitleSize}]{Escape(text)}[/font_size]\n\n";
+    // Les trois niveaux de titre (forme des menus, 22 décembre 2026, réglages dans <see cref="UiTheme"/>) : le titre de la page
+    // n'est que dans l'en-tête du panneau ; une fiche a des parties (petites majuscules discrètes, sans souligné) et le nom
+    // de son élément en gras. Une partie qui a une bulle la porte sur un « (?) » souligné de pointillés, pas sur son titre.
 
-    public static string Section(string text) => $"\n[color=#{UiTheme.Muted.ToHtml(false)}]{Escape(text.ToUpperInvariant())}[/color]\n";
+    /// <summary>Le nom de l'élément d'une fiche (une loi, un groupe, un bâtiment), en gras, tel qu'il s'écrit.</summary>
+    public static string Heading(string text) => $"[font_size={UiTheme.ElementSize}][b]{Escape(text)}[/b][/font_size]\n\n";
+
+    /// <summary>Un titre de partie, en tête de la fiche (sans ligne vide avant).</summary>
+    public static string Part(string text) => $"{PartTitle(text)}\n";
+
+    public static string Section(string text) => $"\n{PartTitle(text)}\n";
+
+    private static string PartTitle(string text) =>
+        $"[font_size={UiTheme.SectionSize}][color=#{UiTheme.Muted.ToHtml(false)}]{Escape(text.ToUpperInvariant())}[/color][/font_size]";
+
+    // La marque d'une bulle sur un titre de partie : le titre reste sans souligné.
+    private static string HintMark(string hint) => Hint(Muted("(?)"), hint);
 
     public static string Muted(string text) => $"[color=#{UiTheme.Muted.ToHtml(false)}]{Escape(text)}[/color]";
 
@@ -21,8 +35,7 @@ public static class SheetText
     public static string Muted(string text, string hint) => Hint(Muted(text), hint);
 
     /// <summary>Un titre de section avec une bulle d'aide au survol.</summary>
-    public static string Section(string text, string hint) =>
-        $"\n{Hint($"[color=#{UiTheme.Muted.ToHtml(false)}]{Escape(text.ToUpperInvariant())}[/color]", hint)}\n";
+    public static string Section(string text, string hint) => $"\n{PartTitle(text)} {HintMark(hint)}\n";
 
     /// <summary>
     /// Un titre de section lié au glossaire (17 décembre 2026) : sa bulle d'aide, suivie de la définition du mot ; un clic
@@ -31,10 +44,41 @@ public static class SheetText
     public static string Section(string text, string hint, string glossaryId) =>
         GlossaryText.Find(glossaryId) is null
             ? Section(text, hint)
-            : $"\n[url={GlossaryText.LinkPrefix}{glossaryId}]"
-              + Hint($"[color=#{UiTheme.Muted.ToHtml(false)}]{Escape(text.ToUpperInvariant())}[/color]",
-                  hint + GlossaryText.Tooltip(glossaryId) + "\n(Clic : le glossaire)")
+            : $"\n{PartTitle(text)} [url={GlossaryText.LinkPrefix}{glossaryId}]"
+              + HintMark(hint + GlossaryText.Tooltip(glossaryId) + "\n(Clic : le glossaire)")
               + "[/url]\n";
+
+    /// <summary>
+    /// Des lignes « libellé : valeur » en tableau à deux colonnes (forme des menus, 22 décembre 2026 : la fiche d'un bâtiment
+    /// et la page Commandes n'étaient qu'un bloc de phrases) : le libellé discret à gauche, la valeur à droite, qui va à la
+    /// ligne. Une ligne sans « : » suit le tableau, en phrase.
+    /// </summary>
+    public static string Rows(IEnumerable<string> lines) => Rows(lines.Select(Split));
+
+    /// <summary>Des paires libellé, valeur (le libellé vide : la valeur seule, en phrase sous le tableau).</summary>
+    public static string Rows(IEnumerable<(string Label, string Value)> rows)
+    {
+        var table = new System.Text.StringBuilder();
+        var after = new List<string>();
+        foreach (var (label, value) in rows)
+        {
+            if (label.Length == 0)
+            {
+                after.Add(Escape(value));
+                continue;
+            }
+            table.Append($"[cell padding=0,2,18,2]{Muted(label)}[/cell][cell expand=1 padding=0,2,0,2]{Escape(value)}[/cell]");
+        }
+        var text = table.Length > 0 ? $"[table=2]{table}[/table]\n" : "";
+        return after.Count == 0 ? text : text + (text.Length > 0 ? "\n" : "") + string.Join("\n", after);
+    }
+
+    // « Libellé : valeur » coupé au premier « : » ; une phrase sans libellé reste entière.
+    private static (string Label, string Value) Split(string line)
+    {
+        var colon = line.IndexOf(" : ", System.StringComparison.Ordinal);
+        return colon > 0 && colon <= 48 ? (line[..colon], line[(colon + 3)..]) : ("", line);
+    }
 
     /// <summary>Un mot lié au glossaire (bulle de sa définition, glossaire au clic).</summary>
     public static string Term(string text, string glossaryId) => GlossaryText.Link(text, glossaryId);

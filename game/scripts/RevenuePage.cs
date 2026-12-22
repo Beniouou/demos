@@ -15,12 +15,13 @@ namespace Demos.Game;
 /// payé depuis le début de la saison. Un raccourci prépare une loi d'impôt au niveau de l'entité choisie : le brouillon
 /// se règle et se vote dans Politique → Éditeur de lois.
 /// </summary>
-public partial class RevenuePage : HBoxContainer, IMenuPage
+public partial class RevenuePage : HBoxContainer, IMenuPage, IPlacePage
 {
     private readonly GameView _view = null!;
     private readonly PlayerDesk _desk = null!;
-    private OptionButton _entity = null!;
-    private readonly List<string> _entityIds = [];
+    // L'État (toute la nation) puis chaque commune, choisis dans la pastille de l'en-tête (forme des menus, 22 décembre 2026).
+    private readonly List<PlaceOption> _entities = [];
+    private string? _entityId;
     private RichTextLabel _summary = null!;
     private RichTextLabel _classes = null!;
     private Button _taxLaw = null!;
@@ -34,19 +35,6 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
 
         var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         left.AddThemeConstantOverride("separation", 8);
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
-        row.AddChild(new Label { Text = "Entité", CustomMinimumSize = new Vector2(90, 0), TooltipText = "Entité politique : l'État ou une commune" });
-        _entity = new OptionButton
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            FocusMode = FocusModeEnum.None,
-            FitToLongestItem = false,
-            ClipText = true,
-        };
-        row.AddChild(_entity);
-        left.AddChild(row);
-        _entity.ItemSelected += _ => _message.Visible = false;
         _summary = Sheet();
         left.AddChild(_summary);
         _taxLaw = new Button { FocusMode = FocusModeEnum.None, Icon = IconRegistry.GetMenuIcon("Lois", 18), TooltipText = "Crée un brouillon de loi d'impôt à ce niveau, à régler et voter dans Politique → Éditeur de lois." };
@@ -88,35 +76,31 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
         _classes.Text = Classes(commune is null ? communes : [commune], commune is not null);
     }
 
-    private string? SelectedEntity() =>
-        _entity.Selected >= 0 && _entity.Selected < _entityIds.Count ? _entityIds[_entity.Selected] : null;
+    private string? SelectedEntity() => _entities.Any(e => e.Id == _entityId) ? _entityId : _entities.FirstOrDefault()?.Id;
 
-    /// <summary>L'État puis chaque commune ; refait quand une commune est fondée, le choix en cours gardé.</summary>
+    public IReadOnlyList<PlaceOption> Places()
+    {
+        FillEntities(_view.Communes());
+        return _entities;
+    }
+
+    public string? PlaceId => SelectedEntity();
+
+    public void ChoosePlace(string? id)
+    {
+        if (id == _entityId)
+            return;
+        _entityId = id;
+        _message.Visible = false;
+    }
+
+    /// <summary>L'État (« Toute la nation ») puis chaque commune ; refait quand une commune est fondée.</summary>
     private void FillEntities(IReadOnlyList<CommuneView> communes)
     {
-        var state = _view.StructureTree().FirstOrDefault();
-        var entities = new List<(string Id, string Name)>();
-        if (state is not null)
-            entities.Add((state.Id, state.Name));
-        entities.AddRange(communes.Select(c => (c.Id, c.Name)));
-        if (entities.Select(e => e.Id).SequenceEqual(_entityIds))
-            return;
-
-        var selected = _entity.Selected >= 0 && _entity.Selected < _entityIds.Count ? _entityIds[_entity.Selected] : null;
-        _entityIds.Clear();
-        _entityIds.AddRange(entities.Select(e => e.Id));
-        _entity.Clear();
-        foreach (var (id, name) in entities)
-        {
-            var icon = id == state?.Id
-                ? IconRegistry.GetMenuIcon("Structure", 16)
-                : IconRegistry.GetBuildingIcon("mairie", null, 16);
-            if (icon is not null)
-                _entity.AddIconItem(icon, name);
-            else
-                _entity.AddItem(name);
-        }
-        _entity.Select(System.Math.Max(0, selected is null ? 0 : _entityIds.IndexOf(selected)));
+        _entities.Clear();
+        if (_view.StructureTree().FirstOrDefault() is { } state)
+            _entities.Add(PlaceOption.Nation with { Id = state.Id });
+        _entities.AddRange(communes.Select(c => PlaceOption.Commune(c.Id, c.Name)));
     }
 
     private string Summary(string? entityId, CommuneView? commune)
@@ -125,12 +109,12 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
         if (commune is null)
         {
             // Le trésor ne s'affiche plus ici : barre du haut et Budget seulement (22 décembre 2026, pas de doublons).
-            text.Append(SheetText.Heading("IMPÔT D'ÉTAT"));
+            text.Append(SheetText.Part("Impôt d'État"));
             text.AppendLine($"Impôt d'État de base : {RateText.WealthPerMonth(_view.StateTaxRate)}, dans toutes les communes");
         }
         else
         {
-            text.Append(SheetText.Heading($"CAISSE DE {commune.Name.ToUpperInvariant()}"));
+            text.Append(SheetText.Part($"Caisse de {commune.Name}"));
             text.AppendLine($"Solde : {commune.Fund:N0}");
             text.AppendLine($"Impôt communal de base : {RateText.WealthPerMonth(commune.TaxRate)}");
             text.AppendLine(SheetText.Muted("S'y ajoute l'impôt d'État, versé au trésor : ")
@@ -174,7 +158,7 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
 
     private string Classes(IReadOnlyList<CommuneView> communes, bool withCommuneTax)
     {
-        var text = new StringBuilder(SheetText.Heading("IMPÔT DE CHAQUE CLASSE"));
+        var text = new StringBuilder(SheetText.Part("Impôt de chaque classe"));
         text.AppendLine(SheetText.Muted(withCommuneTax
             ? "Ce que prend l'impôt (État + commune) en un mois, selon les lois (le taux par jour au survol), et impôts payés depuis le début de la saison."
             : "Ce que prend l'impôt d'État en un mois, selon les lois (le taux par jour au survol), et impôts payés depuis le début de la saison (État et commune)."));

@@ -1,67 +1,34 @@
 using System.Collections.Generic;
 using System.Linq;
 using Demos.Application;
-using Godot;
 
 namespace Demos.Game;
 
 /// <summary>
-/// Un menu « Toutes les communes » (sauf si <c>allowAll</c> est faux) puis chaque commune, refait quand une commune est
-/// fondée (le choix en cours gardé).
-/// <see cref="SelectedId"/> est null pour toutes les communes (sans « Toutes », la première commune est choisie au départ).
+/// Le lieu d'une page qui montre toute la nation ou une commune (Besoins, Groupes et attentes, Évolution) : « Toute la
+/// nation » puis chaque commune. Depuis le 22 décembre 2026 (forme des menus, « Choix du lieu »), il se choisit dans la
+/// pastille à droite de l'en-tête du panneau (<see cref="PlacePill"/>) et non plus dans une liste « Commune » de la page.
+/// <see cref="SelectedId"/> est null pour toute la nation ; une commune qui disparaît rend la nation.
 /// </summary>
-public sealed class CommuneChoice(bool allowAll = true)
+public sealed class CommuneChoice
 {
-    private readonly List<string> _ids = [];
+    private readonly List<CommuneView> _communes = [];
 
-    public OptionButton Button { get; } = new()
-    {
-        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-        FocusMode = Control.FocusModeEnum.None,
-        FitToLongestItem = false,
-        ClipText = true,
-    };
+    /// <summary>La commune choisie, ou null pour toute la nation.</summary>
+    public string? SelectedId { get; private set; }
 
-    // Le décalage entre la ligne du menu et la commune : 1 avec « Toutes les communes » en tête.
-    private int Offset => allowAll ? 1 : 0;
-
-    public string? SelectedId => Button.Selected - Offset is var index && index >= 0 && index < _ids.Count ? _ids[index] : null;
-
-    /// <summary>Une ligne « Commune [menu] » à mettre en haut d'une page.</summary>
-    public HBoxContainer Row()
-    {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
-        row.AddChild(new Label { Text = "Commune", CustomMinimumSize = new Vector2(90, 0) });
-        row.AddChild(Button);
-        return row;
-    }
-
+    /// <summary>Les communes de la partie (une commune fondée s'ajoute ; le choix en cours est gardé).</summary>
     public void Fill(IReadOnlyList<CommuneView> communes)
     {
-        if (communes.Select(c => c.Id).SequenceEqual(_ids))
-            return;
-
-        var selected = SelectedId;
-        _ids.Clear();
-        _ids.AddRange(communes.Select(c => c.Id));
-        Button.Clear();
-        if (allowAll)
-        {
-            var allIcon = IconRegistry.GetCategoryIcon("Administration", 16);
-            if (allIcon is not null)
-                Button.AddIconItem(allIcon, "Toutes les communes");
-            else
-                Button.AddItem("Toutes les communes");
-        }
-        var icon = IconRegistry.GetBuildingIcon("mairie", null, 16) ?? IconRegistry.GetCategoryIcon("Administration", 16);
-        foreach (var commune in communes)
-        {
-            if (icon is not null)
-                Button.AddIconItem(icon, commune.Name);
-            else
-                Button.AddItem(commune.Name);
-        }
-        Button.Select(selected is null ? 0 : System.Math.Max(0, _ids.IndexOf(selected) + Offset));
+        _communes.Clear();
+        _communes.AddRange(communes);
+        if (SelectedId is { } id && communes.All(c => c.Id != id))
+            SelectedId = null;
     }
+
+    /// <summary>Les lieux de la pastille : « Toute la nation », puis chaque commune.</summary>
+    public IReadOnlyList<PlaceOption> Places() =>
+        [PlaceOption.Nation, .. _communes.Select(c => PlaceOption.Commune(c.Id, c.Name))];
+
+    public void Choose(string? communeId) => SelectedId = communeId;
 }

@@ -212,6 +212,10 @@ public partial class Main : Node
             _hud.Menu.ShowGlossary(args[glossary + 1]);
         if (System.Array.IndexOf(args, "--verifier-coin") >= 0)
             _hud.CheckOverlaysLater();
+        // « --verifier-pages » : ouvre chaque page et écrit en ERROR celles plus larges que le panneau (forme des menus,
+        // 22 décembre 2026 ; avec une fenêtre, par exemple --write-movie).
+        if (System.Array.IndexOf(args, "--verifier-pages") >= 0)
+            _hud.Menu.CheckPageWidths();
         // « --mode <nom> » : ce mode de carte dès le départ (essais, captures).
         var mode = System.Array.IndexOf(args, "--mode");
         if (mode >= 0 && mode + 1 < args.Length)

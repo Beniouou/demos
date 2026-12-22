@@ -14,6 +14,9 @@ public partial class HintText : RichTextLabel
 
     public HintText()
     {
+        // Le souligné en pointillés des bulles marque seul un mot à bulle (forme des menus, 22 décembre 2026) : un lien vers le
+        // glossaire porte déjà sa bulle, il n'a pas en plus un trait plein.
+        MetaUnderlined = false;
         MetaClicked += meta =>
         {
             if (GlossaryText.IdOfLink(meta.AsString()) is { } id)

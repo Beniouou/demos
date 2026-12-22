@@ -161,7 +161,7 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
     {
         _actions.AddChild(new HSeparator());
         var level = LevelMenu(template.Level, null);
-        var create = ActionButton("Créer un brouillon depuis ce modèle", () =>
+        var create = ActionButton("Préparer une loi depuis ce modèle", () =>
         {
             var answer = _desk.DraftFromTemplate(template.Id, level.levelId());
             Report(answer.Message, answer.Id is { } id ? $"brouillon:{id}" : null);
@@ -180,7 +180,7 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
             domain.AddItem(d.Regalian ? $"{d.Name} (régalien)" : d.Name);
         _actions.AddChild(Labeled("Domaine", domain));
         var level = LevelMenu(_view.StructureTree().FirstOrDefault()?.Id ?? "", null);
-        _actions.AddChild(ActionButton("Créer le brouillon", () =>
+        _actions.AddChild(ActionButton("Préparer la loi", () =>
         {
             if (domain.Selected < 0 || level.levelId() is not { } levelId)
                 return;
@@ -235,7 +235,7 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
                 var message = _desk.Vote(draft.Id);
                 Report(message, _view.VotedLawChanges().Any(v => v.Id == draft.Id) ? $"vote:{draft.Id}" : _schema.Selected);
             })));
-        row.AddChild(ActionButton("Supprimer le brouillon", () => Report(_desk.DeleteDraft(draft.Id), "brouillons")));
+        row.AddChild(ActionButton("Abandonner cette loi", () => Report(_desk.DeleteDraft(draft.Id), "brouillons")));
         _actions.AddChild(row);
     }
 
@@ -484,7 +484,7 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
             AddChange(votedItem, change);
 
         var drafts = _view.LawDrafts();
-        var draftsItem = _schema.Item(root, "brouillons", $"Brouillons ({drafts.Count})", GroupColor, icon: lawIcon);
+        var draftsItem = _schema.Item(root, "brouillons", $"En préparation ({drafts.Count})", GroupColor, icon: lawIcon);
         foreach (var draft in drafts)
             AddChange(draftsItem, draft);
 
@@ -523,23 +523,23 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
         if (key.StartsWith("modele:") && _view.LawTemplates().FirstOrDefault(t => t.Id == key[7..]) is { } template)
             return DescribeTemplate(template, bricks);
         if (key.StartsWith("domaine:") && _view.LawDomains().FirstOrDefault(d => d.Id == key[8..]) is { } domain)
-            return SheetText.Heading(domain.Name.ToUpperInvariant())
+            return SheetText.Heading(domain.Name)
                 + (domain.Regalian ? "Domaine régalien : du rôle de l'État. Voté plus bas, il coûte deux fois plus cher.\n" : "")
                 + SheetText.Muted("Choisissez un modèle pour voir ses briques.");
 
         return key switch
         {
-            "vierge" => SheetText.Heading("NOUVELLE LOI VIERGE")
+            "vierge" => SheetText.Heading("Nouvelle loi vierge")
                 + "Une loi faite de zéro : son nom, son domaine du droit et son niveau (l'État, une préfecture, une commune). "
                 + $"Le brouillon naît sans brique ; ajoutez-en une à {LawCatalogue.MaxBricksPerLaw}, du même domaine, puis "
                 + "choisissez pour chacune à qui elle s'applique et réglez son curseur.\n\n"
                 + SheetText.Muted("Un domaine régalien voté sous l'État coûte deux fois plus cher."),
-            "votes" => SheetText.Heading("CHANGEMENTS VOTÉS")
+            "votes" => SheetText.Heading("Changements votés")
                 + "Les lois votées ce mois-ci, déjà payées en légitimité. Elles entrent en vigueur le 1er du mois prochain.",
-            "brouillons" => SheetText.Heading("BROUILLONS")
+            "brouillons" => SheetText.Heading("Lois en préparation")
                 + "Les lois en préparation dans la commission. Voter un brouillon le paie tout de suite en légitimité ; "
                 + "il entre en vigueur le 1er du mois.",
-            "modeles" => SheetText.Heading("MODÈLES")
+            "modeles" => SheetText.Heading("Modèles")
                 + "Des lois déjà remplies, rangées par domaine. Partir d'un modèle crée un brouillon, qu'on vote tel quel "
                 + "ou dont on bouge les curseurs.",
             _ => SheetText.Muted("Ce changement n'est plus dans la commission."),
@@ -560,7 +560,7 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
 
     private string DescribeTemplate(LawTemplate template, IReadOnlyList<BrickDefinition> bricks)
     {
-        var text = new StringBuilder(SheetText.Heading($"MODÈLE : {template.Name.ToUpperInvariant()}"));
+        var text = new StringBuilder(SheetText.Heading($"Modèle : {template.Name}"));
         text.AppendLine(SheetText.Chips(PolesOf(template, bricks)));
         if (_view.LawDomains().FirstOrDefault(d => d.Id == template.Domain) is { } domain)
             text.AppendLine($"Domaine : {SheetText.Escape(domain.Name)}{(domain.Regalian ? " " + SheetText.Hint("(régalien)", LawHints.Regalian) : "")}");

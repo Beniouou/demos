@@ -6,7 +6,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Économie → Statistiques, en lecture : pour la commune du menu (au-dessus des onglets), la courbe jour par jour du produit
+/// Économie → Statistiques, en lecture : pour la commune du menu (la pastille de l'en-tête), la courbe jour par jour du produit
 /// choisi (production, utilisé, envoyé vers une autre commune, perdu en route, perdu au stockage, et le stock en fin de mois) ; dessous, un tableau
 /// de tous les produits avec leurs logos officiels : les flux du dernier mois fini, le stock du jour.
 /// </summary>
@@ -62,7 +62,7 @@ public partial class ProductionStatsPage : VBoxContainer, IMenuPage
 
         var titleRow = new HBoxContainer();
         titleRow.AddThemeConstantOverride("separation", 8);
-        _title = UiTheme.Title("");
+        _title = UiTheme.ElementName("");
         _title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         titleRow.AddChild(_title);
         _hint = UiTheme.Caption("");
@@ -133,7 +133,7 @@ public partial class ProductionStatsPage : VBoxContainer, IMenuPage
 
     public void Refresh()
     {
-        // Les produits de la commune du menu Communes (au-dessus des onglets).
+        // Les produits de la commune du menu Communes (la pastille de l'en-tête).
         var flows = _view.ProductFlows().Where(f => f.CommuneId == _focus.Id).ToList();
         FillProducts(flows);
         RefreshChart();

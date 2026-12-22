@@ -72,7 +72,6 @@ public partial class AthanorPage : VBoxContainer, IMenuPage
             Act.Research => "Acte II · l'œuvre au blanc",
             _ => "Acte III · l'œuvre au rouge",
         }));
-        column.AddChild(UiTheme.Title("L'Athanor"));
 
         if (acts.Act == Act.Exile)
         {

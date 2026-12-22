@@ -8,7 +8,7 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Économie → Construire, dans la commune du menu (au-dessus des onglets). À gauche, le catalogue des bâtiments
+/// Économie → Construire, dans la commune du menu (la pastille de l'en-tête). À gauche, le catalogue des bâtiments
 /// constructibles rangé par catégorie (boîtes repliables). À droite, la fiche du type choisi : ce qu'il coûte, ce qui peut le payer dans la
 /// commune (réserve de chantier, stock de l'État, achat avec le trésor), ce qu'il apporte ; le bouton pour lancer le
 /// chantier, et les chantiers en cours dans la commune. Un bâtiment d'extraction (camp de bûcheron, ferme, carrière, mine)
@@ -156,7 +156,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
             : string.Join("\n", sites.Select(s => $"{s.Name} : encore {s.DaysLeft} jour(s)"));
     }
 
-    /// <summary>Une autre commune choisie au-dessus des onglets : le message de la précédente s'efface.</summary>
+    /// <summary>Une autre commune choisie dans la pastille de l'en-tête : le message de la précédente s'efface.</summary>
     private void FillCommunes()
     {
         if (SelectedCommune() == _shownCommune)
@@ -166,7 +166,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         _schema.Invalidate();
     }
 
-    /// <summary>La commune où bâtir : celle du menu Communes, au-dessus des onglets.</summary>
+    /// <summary>La commune où bâtir : celle de la pastille de l'en-tête.</summary>
     private string? SelectedCommune() => _focus.Id;
 
     private string? SelectedType() =>
@@ -228,10 +228,9 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
         if (key.StartsWith("type:") && _desk.BuildableTypes().FirstOrDefault(t => t.Id == key[5..]) is { } type)
             return DescribeType(type);
         if (key.StartsWith("categorie:"))
-            return SheetText.Heading(key["categorie:".Length..].ToUpperInvariant())
+            return SheetText.Heading(key["categorie:".Length..])
                 + SheetText.Muted("Choisissez un bâtiment de cette catégorie pour voir ce qu'il coûte et ce qu'il apporte.");
-        return SheetText.Heading("CONSTRUIRE")
-            + "Choisissez un bâtiment dans le catalogue : il sera bâti dans la commune affichée au-dessus des onglets (◀ ▶ pour en changer). Le chantier est payé tout de suite : d'abord la "
+        return "Choisissez un bâtiment dans le catalogue : il sera bâti dans la commune de la pastille, en haut à droite du panneau (◀ ▶ pour en changer). Le chantier est payé tout de suite : d'abord la "
             + "réserve de chantier de la commune, puis le stock de l'État, puis des achats avec le trésor ; s'il en manque, la commune "
             + "la plus proche avec laquelle elle échange envoie le reste, et le chantier commence à leur arrivée. Réglez la taille "
             + "du bâtiment (de 10 % à 100 %) sous la fiche. Le bâtiment arrive à la fin du chantier.\n\n"
@@ -240,7 +239,7 @@ public partial class ConstructionPage : HBoxContainer, IMenuPage
 
     private string DescribeType(BuildableType type)
     {
-        var text = new StringBuilder(SheetText.Heading(type.Name.ToUpperInvariant()));
+        var text = new StringBuilder(SheetText.Heading(type.Name));
         text.AppendLine($"{SheetText.Escape(type.Category)} · niveau {type.Level} · liste {type.Tier}");
         if (!string.IsNullOrWhiteSpace(type.Description))
             text.AppendLine(SheetText.Muted(type.Description));

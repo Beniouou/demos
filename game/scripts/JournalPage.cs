@@ -24,8 +24,11 @@ public partial class JournalPage : ScrollContainer, IMenuPage
         var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         column.AddThemeConstantOverride("separation", 8);
         margin.AddChild(column);
-        column.AddChild(UiTheme.Caption(
-            $"Les {EventJournal.MaxEntries} derniers événements de la partie, le plus récent en haut. Ce qui y va se règle dans l'onglet « Réglage des messages »."));
+        // La phrase va à la ligne : le panneau a une largeur fixe (forme des menus, 22 décembre 2026).
+        var intro = UiTheme.Caption(
+            $"Les {EventJournal.MaxEntries} derniers événements de la partie, le plus récent en haut. Ce qui y va se règle dans la page « Réglage des messages ».");
+        intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        column.AddChild(intro);
         _list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _list.AddThemeConstantOverride("separation", 6);
         column.AddChild(_list);

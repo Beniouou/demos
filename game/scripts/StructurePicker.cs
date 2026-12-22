@@ -89,6 +89,34 @@ public sealed class StructurePicker
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Les entités politiques comme lieux de la pastille de l'en-tête (Code civil, forme des menus, 22 décembre 2026) : le menu
+    /// « Entité » de la page est caché, la pastille le remplace ; « Toutes les entités » y devient « Toute la nation ».
+    /// </summary>
+    public IReadOnlyList<PlaceOption> EntityPlaces()
+    {
+        if (_entity.GetParent() is Control row)
+            row.Visible = false;
+        var places = new List<PlaceOption>();
+        if (_allowAll)
+            places.Add(PlaceOption.Nation);
+        foreach (var (node, depth) in EntitiesWithDepth())
+            places.Add(new PlaceOption(node.Id, new string(' ', 4 * depth) + node.Name
+                + (node.Kind == StructureNodeKind.Prefecture ? " (préfecture)" : ""), EntityIcon(node)));
+        return places;
+    }
+
+    /// <summary>Choisit l'entité politique (la pastille de l'en-tête) ; l'organisme et le bâtiment repartent de « tous ».</summary>
+    public void SelectEntity(string? entityId)
+    {
+        if (entityId == EntityId)
+            return;
+        FillEntities(entityId);
+        FillOrganizations(null);
+        FillBuildings(null);
+        Changed?.Invoke();
+    }
+
     /// <summary>Met à jour les menus quand une commune, un organisme ou un bâtiment apparaît ; les choix sont gardés.</summary>
     public void Refresh(IReadOnlyList<StructureNode> roots)
     {
@@ -129,16 +157,18 @@ public sealed class StructurePicker
             selected = entities.FirstOrDefault(e => e.Node.Children.Any(c => c.Kind is StructureNodeKind.Building or StructureNodeKind.Organization)).Node?.Id;
         // Le retrait montre la hiérarchie : une commune sous sa préfecture, une préfecture sous l'État.
         Fill(_entity, _entityIds, selected,
-            _allowAll ? [ ((string?)null, "Toutes les entités", IconRegistry.GetMenuIcon("Structure", 16)) ] : [],
+            _allowAll ? [ ((string?)null, PlaceOption.NationName, IconRegistry.GetMenuIcon("Structure", 16)) ] : [],
             entities.Select(e => ((string?)e.Node.Id, new string(' ', 4 * e.Depth) + e.Node.Name
                 + (e.Node.Kind == StructureNodeKind.Prefecture ? " (préfecture)" : ""),
-                e.Node.Kind switch
-                {
-                    StructureNodeKind.Prefecture => IconRegistry.GetBuildingIcon("prefecture", null, 16),
-                    StructureNodeKind.Commune => IconRegistry.GetBuildingIcon("mairie", null, 16),
-                    _ => IconRegistry.GetMenuIcon("Structure", 16),
-                })));
+                EntityIcon(e.Node))));
     }
+
+    private static Texture2D? EntityIcon(StructureNode node) => node.Kind switch
+    {
+        StructureNodeKind.Prefecture => IconRegistry.GetBuildingIcon("prefecture", null, 16),
+        StructureNodeKind.Commune => IconRegistry.GetBuildingIcon("mairie", null, 16),
+        _ => IconRegistry.GetMenuIcon("Structure", 16),
+    };
 
     private void FillOrganizations(string? selected)
     {

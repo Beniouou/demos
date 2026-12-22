@@ -49,7 +49,7 @@ public partial class CommuneLegitimacyPage : ScrollContainer, IMenuPage
         var total = gains.Sum(g => g.Total) / days;
         var nation = ledger.Gains.Sum(g => g.Total) / days;
 
-        var text = new StringBuilder(SheetText.Heading($"LÉGITIMITÉ PRODUITE À {commune.Name.ToUpperInvariant()}"));
+        var text = new StringBuilder(SheetText.Part($"Légitimité produite à {commune.Name}"));
         text.AppendLine($"{SheetText.Hint("Par mois", LegitimacyText.PerMonth)} {RateText.LegitimacyPerMonth(total)}"
             + (nation > 0 ? $" · {total / nation:P0} du pays" : ""));
         text.AppendLine(SheetText.Muted(ledger.Days == 0

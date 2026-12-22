@@ -28,7 +28,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     // Le bâtiment dont les réglages sont remplis ; au départ, aucun (même pas « aucun bâtiment »).
     private string? _shownId = "\0";
     private Label _name = null!;
-    private Label _info = null!;
+    private RichTextLabel _info = null!;
     private Label _message = null!;
 
     private VBoxContainer _jobsSection = null!;
@@ -115,19 +115,28 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
 
         // Boîte de droite : les informations du bâtiment choisi.
         var information = Column(this);
-        _name = UiTheme.Title("");
+        _name = UiTheme.ElementName("");
         information.AddChild(_name);
         // Le petit schéma : d'où viennent ses matières, où part sa production ; un clic sur un autre bâtiment le choisit.
         _flows = new FlowDiagram();
         _flows.BuildingChosen += Show;
         information.AddChild(_flows);
         information.AddChild(UiTheme.RelationLegend());
-        _info = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        // Les informations en lignes « libellé : valeur », en tableau (forme des menus, 22 décembre 2026).
+        _info = new HintText { BbcodeEnabled = true, FitContent = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectionEnabled = false };
+        _info.AddThemeColorOverride("default_color", UiTheme.Text);
         information.AddChild(_info);
     }
 
     // Godot recrée les nœuds C# par ce constructeur sans paramètre (rechargement des scripts).
     public BuildingsPage() { }
+
+    // Le texte n'est remis que s'il change : un tableau refait à chaque image clignoterait.
+    private void SetInfo(string text)
+    {
+        if (_info.Text != text)
+            _info.Text = text;
+    }
 
     /// <summary>Choisit un bâtiment et montre ses réglages (depuis Économie → Chaîne de production).</summary>
     public void Show(string buildingId)
@@ -145,7 +154,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     {
         // Une commune fondée ou un bâtiment construit : les menus déroulants sont refaits, le choix en cours gardé.
         _picker.Refresh(_view.StructureTree());
-        // La commune est celle du menu Communes (au-dessus des onglets) : seuls ses bâtiments se choisissent ici.
+        // La commune est celle du menu Communes (la pastille de l'en-tête) : seuls ses bâtiments se choisissent ici.
         _picker.FixEntity(_focus.Id);
         if (SelectedId() != _shownId)
             ShowSheet();
@@ -164,12 +173,12 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         if (SelectedId() is not { } id || _desk.SheetOf(id) is not { } sheet)
         {
             _name.Text = "";
-            _info.Text = "Aucun bâtiment ici.";
+            SetInfo("Aucun bâtiment ici.");
             return;
         }
 
         // Seules les informations suivent la partie ; les réglages en cours de saisie ne bougent pas.
-        _info.Text = string.Join("\n", sheet.Info);
+        SetInfo(SheetText.Rows(sheet.Info));
         _jobsNote.Text = $"Capacité {sheet.JobCapacity:N0}. Aujourd'hui {sheet.Jobs:N0} postes ouverts"
             + (sheet.JobsSetByPlayer ? ", fixés à la main." : ", réglés automatiquement (licenciements et embauches chaque mois).");
         _saleNote.Text =

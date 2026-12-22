@@ -33,9 +33,6 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
         content.AddThemeConstantOverride("separation", 8);
         AddChild(content);
 
-        // Dans le menu Communes, la commune est celle du menu (au-dessus des onglets) : pas de menu ici.
-        if (_focus is null)
-            content.AddChild(_commune.Row());
         _summary = Text();
         content.AddChild(_summary);
 
@@ -106,7 +103,7 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
 
     private static string Summary(IReadOnlyList<CommuneView> communes, PopulationStats stats)
     {
-        var title = communes.Count == 1 ? communes[0].Name.ToUpperInvariant() : "TOUTES LES COMMUNES";
+        var title = communes.Count == 1 ? communes[0].Name : "Toutes les communes";
         var text = new StringBuilder(SheetText.Heading(title));
         text.AppendLine($"{SheetText.Hint("Habitants", PopulationText.Members)} {stats.Residents:N0} · "
             + $"{SheetText.Hint("logements", PopulationText.Housing)} {stats.HousingPlaces:N0} places · "

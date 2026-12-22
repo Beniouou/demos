@@ -2,11 +2,14 @@ using Godot;
 
 namespace Demos.Game;
 
-/// <summary>Une page de texte qui défile : son texte suit la partie, ou reste fixe (page à venir, en gris).</summary>
+/// <summary>
+/// Une page de texte qui défile : son texte suit la partie, ou reste fixe (page à venir, en gris). Le texte est en BBCode
+/// (Aide → Commandes en tableaux « touche : effet », forme des menus, 22 décembre 2026).
+/// </summary>
 public partial class TextPage : ScrollContainer, IMenuPage
 {
     private readonly System.Func<string>? _describe;
-    private readonly Label _text;
+    private readonly RichTextLabel _text;
 
     public TextPage(System.Func<string>? describe, string fixedText = "")
     {
@@ -15,9 +18,15 @@ public partial class TextPage : ScrollContainer, IMenuPage
         var margin = UiTheme.Margin(8);
         AddChild(margin);
 
-        _text = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill, Text = fixedText };
-        if (describe is null)
-            _text.AddThemeColorOverride("font_color", UiTheme.Muted);
+        _text = new HintText
+        {
+            BbcodeEnabled = true,
+            FitContent = true,
+            SelectionEnabled = false,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            Text = SheetText.Escape(fixedText),
+        };
+        _text.AddThemeColorOverride("default_color", describe is null ? UiTheme.Muted : UiTheme.Text);
         margin.AddChild(_text);
     }
 
@@ -26,7 +35,8 @@ public partial class TextPage : ScrollContainer, IMenuPage
 
     public void Refresh()
     {
-        if (_describe is not null)
-            _text.Text = _describe();
+        // Le texte n'est remis que s'il change : sinon la page remonterait en haut à chaque image.
+        if (_describe is not null && _describe() is var text && text != _text.Text)
+            _text.Text = text;
     }
 }

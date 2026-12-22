@@ -61,7 +61,8 @@ public partial class CommuneComparisonPage : VBoxContainer, IMenuPage
             _table.SetColumnExpandRatio(index, column == ComparisonColumn.Name ? 4 : 2);
             _table.SetColumnClipContent(index, true);
             if (column == ComparisonColumn.Name)
-                _table.SetColumnCustomMinimumWidth(index, 140); // 140 px (avant 190) : « Légitimité surtout » tient en 1 600 px (22 décembre 2026).
+                _table.SetColumnCustomMinimumWidth(index, 200); // 200 px : le nom entier, la page a la largeur large du panneau (forme des menus, 22 décembre 2026 ; avant 140, puis 190).
+
             _table.SetColumnTitleAlignment(index, column == ComparisonColumn.Name ? HorizontalAlignment.Left : HorizontalAlignment.Right);
         }
         _table.ColumnTitleClicked += (column, _) => SortBy((int)column);

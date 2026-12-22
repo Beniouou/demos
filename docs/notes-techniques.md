@@ -681,6 +681,35 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   page devenue grisée (continuer sans promesse) ; `OpenTab` (liens, alertes, notifications, `--onglet`) vers une page grisée
   donne une notification « page : raison » et garde la page du domaine déjà ouvert, sinon ouvre la suivante. Le lien « La
   Promesse » du bilan de l'année était déjà caché sans jauge. Tests `MessagesAndEmptyPagesTests`.
+- Forme des menus **codée le 22 décembre 2026** (Socle, « Forme des menus » ; étape 5 de l'analyse des interfaces) ; rien
+  de `Demos.Domain` ni de la partie ne change (simulation 3 ans : 98 130 / 116 698 / 118 891, 5 319 ; 613 tests).
+  **Colonne** (`MainMenu`) : dans un domaine qui a des pages de la commune, légende « Toute la nation » au-dessus des pages
+  de la nation, puis la liste de la commune (`FocusMenu`, `OptionButton` lié à `CommuneFocus`) à la place de « Commune
+  choisie » ; pages renommées `MainMenu.NationLegitimacyPage` (« Légitimité de la nation ») et `CommuneLegitimacyPage`
+  (« Légitimité de la commune »), les liens passent par ces constantes. Icônes : `IconRegistry.MenuPaths` reçoit le Schéma
+  (menu-carte.svg) et le Journal (obj-administration.svg) ; une page sans icône prend celle de son domaine
+  (`DomainIcon(title, 16)`). **Largeur** : `PanelWidth` 900 et `WidePanelWidth` 990 (proposition), réduites par
+  `PanelWidthFor` pour garder `MapMinWidth` 320 px de carte ; `Page.Wide` (Code civil, Unités de production, Construire,
+  Comparatif des communes, dont la colonne Commune passe à 200 px) remplace `Menu.Wide` ; `SetWidth` à chaque page ; la
+  page est dans un `ScrollContainer` (`_pageScroll`) et n'élargit plus le panneau. Essai `--verifier-pages` (avec une
+  fenêtre) : `MainMenu.CheckPageWidths` ouvre chaque page et écrit « ERROR: page plus large que le panneau » si elle
+  dépasse. Corrigés pour tenir : menus des axes de Groupes (`ClipText`), légende des relations en `HFlowContainer`
+  (`UiTheme.RelationLegend`), intro du Journal, `LineChart` (bornes du libellé). **Lieu** (`PlacePill.cs`) : pastille à
+  droite de l'en-tête, avant « Fermer », en mode Nation (libellé), Commune (◀ liste ▶) ou Choice (liste d'une page qui
+  implémente `IPlacePage` : `Places`, `PlaceId`, `ChoosePlace`, avec `PlaceOption`) ; la barre de commune sous l'en-tête
+  est supprimée. `IPlacePage` : Besoins, Groupes, Évolution (par `CommuneChoice`, modèle sans bouton), Code civil
+  (`StructurePicker.EntityPlaces`, ligne « Entité » cachée), Impôts (`RevenuePage`), Schéma de la nation ; `Page.Nation`
+  (Légitimité de la nation, Comparatif, Budget, Stocks) montre « Toute la nation ». La liste « Commune » de l'aide dans
+  Budget reste : c'est un champ du formulaire. L'en-tête a 42 px de haut pour que le corps ne bouge pas. **Titres**
+  (`UiTheme`, `SheetText`) : titre de la page dans l'en-tête seulement (grands titres retirés du corps : Construire,
+  Athanor, Grand Œuvre…) ; parties en petites majuscules grises (`SectionSize`, `SheetText.Part`/`Section`, bulle sur une
+  marque « (?) », `HintMark`) ; nom d'un élément en gras (`UiTheme.ElementName`, `BoldFont`, `SheetText.Heading`,
+  `ElementSize`) sans majuscules forcées ; `HintText.MetaUnderlined = false` (pointillés sur les seuls `[hint]`).
+  `SheetText.Rows` met les lignes « libellé : valeur » en tableau BBCode : fiche d'un bâtiment (`BuildingsPage._info`,
+  un `HintText`), Aide → Commandes (`MainMenu.HelpText`, `TextPage` en `RichTextLabel`). « Brouillon » quitte les boutons
+  et les titres (« Amender », « Abroger », « Préparer la loi », « En préparation (n) ») ; les messages de `PlayerDesk` et
+  les bulles le gardent. Reste : l'avertissement CS8602 de `src/Demos.Domain/Map/Roads.cs` (domaine, non touché) ; avec
+  une page large, la barre des modes de la carte passe sur trois lignes.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

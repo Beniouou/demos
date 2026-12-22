@@ -262,7 +262,7 @@ public static class PoliticalBoardText
     {
         "loi" => (MainMenu.PoliticsMenu, "Code civil"),
         "groupe" => (MainMenu.SocietyMenu, "Groupes et attentes"),
-        "pole" => (MainMenu.PoliticsMenu, "Légitimité"),
+        "pole" => (MainMenu.PoliticsMenu, MainMenu.NationLegitimacyPage),
         "besoin" => (MainMenu.SocietyMenu, "Besoins"),
         "budget" or BoardNode.Treasury or BoardNode.CommuneFunds => ("Économie", "Budget"),
         "categorie" or "batiment" => (MainMenu.EconomyMenu, "Unités de production"),

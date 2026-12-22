@@ -135,7 +135,7 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
 
     private void BuildCommune(VBoxContainer column)
     {
-        column.AddChild(UiTheme.Title("Fonder une commune (camp de base)"));
+        column.AddChild(UiTheme.Section("Fonder une commune (camp de base)"));
         _communeName = new LineEdit { Text = _desk.NextCommuneName(), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         Row(column, "Nom").AddChild(_communeName);
         _payer = Choice(column, "Payée par");
@@ -226,7 +226,7 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
 
     private void BuildFounding(VBoxContainer column)
     {
-        column.AddChild(UiTheme.Title("Fonder une préfecture"));
+        column.AddChild(UiTheme.Section("Fonder une préfecture"));
         var nameRow = Row(column, "Nom");
         _name = new LineEdit { Text = "Nouvelle préfecture", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         nameRow.AddChild(_name);

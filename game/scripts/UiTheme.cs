@@ -56,6 +56,23 @@ public static class UiTheme
         return box;
     }
 
+    /// <summary>
+    /// La pastille du lieu, à droite de l'en-tête du panneau (forme des menus, 22 décembre 2026) : « Toute la nation » ou le
+    /// nom de la commune, la même sur toutes les pages qui dépendent d'un lieu.
+    /// </summary>
+    public static StyleBoxFlat PlacePill()
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = Raised,
+            BorderColor = new Color(Accent, 0.6f),
+            ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 2, ContentMarginBottom = 2,
+        };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(14);
+        return box;
+    }
+
     /// <summary>La pastille d'un logo d'alerte : rouge sombre, bord rouge, coins arrondis (16 décembre 2026).</summary>
     public static StyleBoxFlat AlertBadge(bool hover)
     {
@@ -134,16 +151,21 @@ public static class UiTheme
         _ => null,
     };
 
-    /// <summary>La légende des cadres de couleur : autre commune, autre préfecture.</summary>
-    public static HBoxContainer RelationLegend()
+    /// <summary>
+    /// La légende des cadres de couleur : autre commune, autre préfecture. Elle passe à la ligne quand la place manque (le
+    /// panneau a une largeur fixe depuis le 22 décembre 2026).
+    /// </summary>
+    public static HFlowContainer RelationLegend()
     {
-        var legend = new HBoxContainer();
-        legend.AddThemeConstantOverride("separation", 6);
+        var legend = new HFlowContainer();
+        legend.AddThemeConstantOverride("h_separation", 14);
         foreach (var (color, name) in new[] { (OtherCommune, "cadre bleu : autre commune"), (OtherPrefecture, "cadre violet : autre préfecture") })
         {
-            legend.AddChild(new TextureRect { Texture = Square(color, 12, 12), StretchMode = TextureRect.StretchModeEnum.KeepCentered });
-            legend.AddChild(Caption(name));
-            legend.AddChild(new Control { CustomMinimumSize = new Vector2(8, 0) });
+            var item = new HBoxContainer();
+            item.AddThemeConstantOverride("separation", 6);
+            item.AddChild(new TextureRect { Texture = Square(color, 12, 12), StretchMode = TextureRect.StretchModeEnum.KeepCentered });
+            item.AddChild(Caption(name));
+            legend.AddChild(item);
         }
         return legend;
     }
@@ -272,13 +294,34 @@ public static class UiTheme
         return margin;
     }
 
-    /// <summary>Un titre de section dans une page : en majuscules discrètes, comme sur une fiche.</summary>
+    // Trois niveaux de titre (forme des menus, 22 décembre 2026) : le titre de la page, seulement dans l'en-tête du panneau
+    // (TitleSize) ; une partie de la page, en petites majuscules discrètes, sans souligné (SectionSize, Muted) ; le nom d'un
+    // élément (une loi, un bâtiment, un groupe), en gras (ElementSize). Le souligné en pointillés ne marque que les mots qui
+    // ont une bulle. Les fiches en BBCode suivent les mêmes réglages (<see cref="SheetText"/>).
+    public const int SectionSize = FontSize - 2;
+    public const int ElementSize = FontSize + 1;
+
+    /// <summary>Un titre de partie dans une page : en petites majuscules discrètes, comme sur une fiche.</summary>
     public static Label Section(string text)
     {
         var label = Caption(text.ToUpperInvariant());
-        label.AddThemeFontSizeOverride("font_size", FontSize - 2);
+        label.AddThemeFontSizeOverride("font_size", SectionSize);
         return label;
     }
+
+    /// <summary>Le nom d'un élément (un bâtiment, une loi, un produit) en tête de sa fiche : en gras.</summary>
+    public static Label ElementName(string text)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeFontOverride("font", BoldFont);
+        label.AddThemeFontSizeOverride("font_size", ElementSize);
+        return label;
+    }
+
+    private static FontVariation? _boldFont;
+
+    /// <summary>La police du texte, en gras (la police du thème, épaissie).</summary>
+    public static Font BoldFont => _boldFont ??= new FontVariation { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 0.7f };
 
     public static Label Title(string text)
     {

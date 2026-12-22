@@ -13,7 +13,7 @@ namespace Demos.Game;
 /// le choix « Toute la nation » ou une commune ; au milieu le dessin (<see cref="PoliticalBoardCanvas"/>) ; en bas la fiche
 /// de l'élément choisi et « Voir », qui ouvre sa page. Le tableau ne propose rien (Socle, « Retour au joueur »).
 /// </summary>
-public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
+public partial class PoliticalBoardPage : VBoxContainer, IMenuPage, IPlacePage
 {
     private readonly GameView _view = null!;
     private readonly System.Action<string, string> _openTab = null!;
@@ -40,7 +40,7 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
 
         var top = new HBoxContainer();
         top.AddThemeConstantOverride("separation", 10);
-        _scope = new OptionButton { TooltipText = PoliticalBoardText.ScopeTooltip, CustomMinimumSize = new Vector2(220, 0), FocusMode = FocusModeEnum.None };
+        _scope = new OptionButton { TooltipText = PoliticalBoardText.ScopeTooltip, CustomMinimumSize = new Vector2(220, 0), FocusMode = FocusModeEnum.None, Visible = false };
         _scope.ItemSelected += _ => { _shownKey = ""; Refresh(); };
         top.AddChild(_scope);
         // La disposition (cercle à secteurs ou colonnes) et le zoom sur l'élément choisi (17 décembre 2026).
@@ -139,6 +139,25 @@ public partial class PoliticalBoardPage : VBoxContainer, IMenuPage
         }
         if (_commandLineChoice is { } node && _canvas.Select(node))
             _commandLineChoice = null;
+    }
+
+    // Toute la nation ou une commune, choisie dans la pastille de l'en-tête (forme des menus, 22 décembre 2026) ; le menu de la
+    // page, caché, garde le choix.
+    public IReadOnlyList<PlaceOption> Places()
+    {
+        UpdateScopes();
+        return _view.CommuneNames().Select(c => PlaceOption.Commune(c.Id, c.Name)).Prepend(PlaceOption.Nation).ToList();
+    }
+
+    public string? PlaceId => _scope.Selected >= 0 && _scope.Selected < _scopeIds.Count ? _scopeIds[_scope.Selected] : null;
+
+    public void ChoosePlace(string? id)
+    {
+        var index = _scopeIds.IndexOf(id);
+        if (index < 0 || index == _scope.Selected)
+            return;
+        _scope.Selected = index;
+        _shownKey = "";
     }
 
     private void UpdateScopes()

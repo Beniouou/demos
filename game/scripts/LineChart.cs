@@ -151,7 +151,7 @@ public partial class LineChart : Control
         for (var index = 0; index < _labels.Count; index += step)
         {
             var width = font.GetStringSize(_labels[index], fontSize: size).X;
-            var left = System.Math.Clamp(XAt(index) - width / 2, 0, Size.X - width);
+            var left = System.Math.Clamp(XAt(index) - width / 2, 0, System.Math.Max(0, Size.X - width));
             DrawString(font, new Vector2(left, Size.Y - 6), _labels[index], fontSize: size, modulate: UiTheme.Muted);
         }
 

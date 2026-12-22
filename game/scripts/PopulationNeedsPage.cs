@@ -13,7 +13,7 @@ namespace Demos.Game;
 /// en moyenne sur le mois en cours (22 décembre 2026 ; avant : au dernier jour, qui reste dans la bulle). Un clic sur une case montre dessous la cause du manque (couvert, faute d'argent, faute de produits
 /// ou de places), les groupes de ce rang et ce que leurs manques produisent (croissance, pôles).
 /// </summary>
-public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
+public partial class PopulationNeedsPage : ScrollContainer, IMenuPage, IPlacePage
 {
     /// <summary>L'ordre des besoins dans le tableau ; un besoin inconnu vient après.</summary>
     private static readonly string[] NeedOrder = ["Food", "Clothing", "Furniture", "Leisure", "Administration", "Security", "Housing"];
@@ -34,7 +34,6 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         content.AddThemeConstantOverride("separation", 8);
         AddChild(content);
 
-        content.AddChild(_commune.Row());
 
         var title = Text();
         title.Text = SheetText.Section("Part de chaque besoin couverte, moyenne du mois", PopulationText.NeedsTable, "besoin")
@@ -62,12 +61,22 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         return text;
     }
 
+    // Le lieu se choisit dans la pastille de l'en-tête du panneau (forme des menus, 22 décembre 2026) : toute la nation
+    // ou une commune ; avant, une liste « Commune » en haut de la page.
+    public IReadOnlyList<PlaceOption> Places()
+    {
+        _commune.Fill(_view.Communes());
+        return _commune.Places();
+    }
+
+    public string? PlaceId => _commune.SelectedId;
+
+    public void ChoosePlace(string? id) => _commune.Choose(id);
+
     public void Refresh()
     {
         var communes = _view.Communes();
         _commune.Fill(communes);
-        if (_commune.Button.ItemCount > 0)
-            _commune.Button.SetItemText(0, "Toute la nation");
         var chosen = _commune.SelectedId is { } id ? communes.Where(c => c.Id == id).ToList() : communes;
         var stats = PopulationStats.Of(chosen);
         // La moyenne du mois en cours (22 décembre 2026), la mesure de la règle de l'Athanor ; le dernier jour reste dans la bulle.

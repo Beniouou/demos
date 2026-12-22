@@ -60,7 +60,7 @@ public partial class ProductionChainPage : VBoxContainer, IMenuPage
 
     public void Refresh()
     {
-        // La commune du menu Communes, au-dessus des onglets.
+        // La commune de la pastille de l'en-tête.
         var communeId = _focus.Id;
         var chain = communeId is null ? [] : _view.ProductionChain(communeId);
         var plain = communeId is null ? [] : _view.BuildingsWithoutRecipe(communeId);

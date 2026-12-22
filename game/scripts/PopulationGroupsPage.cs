@@ -15,7 +15,7 @@ namespace Demos.Game;
 /// adhésion aux lois, les lois qu'il rejette et accepte, les pressions qui peuvent changer son idéologie comparées à leur
 /// seuil, puis ses besoins, sa richesse, son éducation et ses lieux de travail, commune par commune.
 /// </summary>
-public partial class PopulationGroupsPage : HBoxContainer, IMenuPage
+public partial class PopulationGroupsPage : HBoxContainer, IMenuPage, IPlacePage
 {
     /// <summary>Une classe (rang et idéologie) dans les communes choisies : ses groupes locaux, commune par commune.</summary>
     private sealed record Group(string Name, Rank Rank, string IdeologyName, IReadOnlyList<Orientation> Poles,
@@ -46,7 +46,6 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage
 
         var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.1f };
         left.AddThemeConstantOverride("separation", 6);
-        left.AddChild(_commune.Row());
 
         var axes = new HBoxContainer();
         axes.AddThemeConstantOverride("separation", 8);
@@ -59,6 +58,7 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage
         left.AddChild(axes);
 
         _colorLegend = UiTheme.Caption("");
+        _colorLegend.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         left.AddChild(_colorLegend);
         _map.SizeFlagsVertical = SizeFlags.ExpandFill;
         _map.Chosen += key =>
@@ -87,7 +87,8 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage
 
     private OptionButton AxisMenu(IdeologicalAxis selected)
     {
-        var menu = new OptionButton { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        // Le menu ne prend pas la largeur de son plus long choix : le panneau a une largeur fixe (22 décembre 2026).
+        var menu = new OptionButton { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false, ClipText = true };
         foreach (var axis in Axes)
             menu.AddItem(AxisName(axis));
         menu.Select((int)selected);
@@ -109,12 +110,22 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage
         _ => "Propriété (CO / LI)",
     };
 
+    // Le lieu se choisit dans la pastille de l'en-tête du panneau (forme des menus, 22 décembre 2026) : toute la nation
+    // ou une commune ; avant, une liste « Commune » en haut de la page.
+    public IReadOnlyList<PlaceOption> Places()
+    {
+        _commune.Fill(_view.Communes());
+        return _commune.Places();
+    }
+
+    public string? PlaceId => _commune.SelectedId;
+
+    public void ChoosePlace(string? id) => _commune.Choose(id);
+
     public void Refresh()
     {
         var communes = _view.Communes();
         _commune.Fill(communes);
-        if (_commune.Button.ItemCount > 0)
-            _commune.Button.SetItemText(0, "Toute la nation");
         var chosen = _commune.SelectedId is { } id ? communes.Where(c => c.Id == id).ToList() : communes;
         var groups = GroupsOf(chosen);
         if (_selected is null || groups.All(g => g.Name != _selected))
@@ -150,7 +161,7 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage
 
     private string Describe(Group group, bool nation)
     {
-        var text = new StringBuilder(SheetText.Heading(group.Name.ToUpperInvariant()));
+        var text = new StringBuilder(SheetText.Heading(group.Name));
         text.AppendLine($"{SheetText.Hint("Membres", PopulationText.Members)} {group.Members:N0}"
             + (nation ? $" · {group.Locals.Count} commune(s)" : "")
             + $" · {SheetText.Hint("rang", PopulationText.Rank(group.Rank))} {PopulationText.RankName(group.Rank)}");

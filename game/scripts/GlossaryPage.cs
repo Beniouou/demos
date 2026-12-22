@@ -59,7 +59,7 @@ public partial class GlossaryPage : HBoxContainer, IMenuPage
     }
 
     private void ShowEntry(GlossaryEntry entry) =>
-        _sheet.Text = GlossaryText.Sheet(entry, UiTheme.TitleSize);
+        _sheet.Text = GlossaryText.Sheet(entry, UiTheme.ElementSize);
 
     public void Refresh() { }
 }

@@ -34,6 +34,10 @@ public static class IconRegistry
         ["Ressources"] = "res://assets/icons/menus/menu-ressources.svg",
         ["Économie"] = "res://assets/icons/menus/menu-ressources.svg",
         ["Aide"] = "res://assets/icons/menus/menu-aide.svg",
+        // Forme des menus (22 décembre 2026) : le Schéma de la nation reprend l'icône de l'ancien menu Carte, le Journal celle
+        // des papiers de l'administration.
+        ["Schéma de la nation"] = "res://assets/icons/menus/menu-carte.svg",
+        ["Journal"] = "res://assets/icons/objets/obj-administration.svg",
     };
 
     // ---- Rangs sociaux ----

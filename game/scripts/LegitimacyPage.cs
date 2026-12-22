@@ -79,7 +79,7 @@ public partial class LegitimacyPage : ScrollContainer, IMenuPage
     private string Describe(LegitimacyLedgerView ledger)
     {
         var days = System.Math.Max(1, ledger.Days);
-        var text = new StringBuilder(SheetText.Heading("LÉGITIMITÉ DU PAYS"));
+        var text = new StringBuilder(SheetText.Part("Par pôle"));
         text.AppendLine(SheetText.Muted(ledger.Days == 0
             ? "Aucun jour joué encore : les gains s'affichent après le premier jour."
             : $"Sur les {ledger.Days} derniers jours joués."));

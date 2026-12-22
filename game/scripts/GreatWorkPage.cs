@@ -53,7 +53,6 @@ public partial class GreatWorkPage : VBoxContainer, IMenuPage
         AddChild(UiTheme.Section("Acte III · l'œuvre au rouge"));
         if (work is null)
         {
-            AddChild(UiTheme.Title("Le Grand Œuvre"));
             AddChild(AthanorPage.Wrapped(acts.Proposals.Count > 0
                 ? "Les trois voix ont parlé : choisissez le Grand Œuvre (Savoir → L'Athanor, « Revoir les trois voix »)."
                 : "Le Grand Œuvre naîtra de la recherche de l'Athanor (acte II) : à sa fin, trois voix en proposeront chacune un."));

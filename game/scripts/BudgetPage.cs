@@ -38,7 +38,11 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
         HorizontalScrollMode = ScrollMode.Disabled;
         var content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         content.AddThemeConstantOverride("separation", 8);
-        AddChild(content);
+        // Une marge à droite pour la barre de défilement : la colonne « Coût » passait dessous (22 décembre 2026).
+        var margin = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        margin.AddThemeConstantOverride("margin_right", 18);
+        margin.AddChild(content);
+        AddChild(margin);
 
         _summary = LegitimacyPage.Text();
         content.AddChild(_summary);
@@ -47,7 +51,7 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
         content.AddChild(_month);
 
         var draftTitle = LegitimacyPage.Text();
-        draftTitle.Text = SheetText.Section("Prochain budget (brouillon)", BudgetText.Draft);
+        draftTitle.Text = SheetText.Section("Prochain budget", BudgetText.Draft);
         content.AddChild(draftTitle);
 
         var grid = new GridContainer { Columns = 4 };
@@ -266,7 +270,7 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
 
         _totalCost.Text = budget.DraftChanged
             ? $"Coût du vote : {(budget.DraftCost.Count == 0 ? "rien (aucun poste n'augmente)" : string.Join(", ", budget.DraftCost.Select(c => $"{c.Value:0.#} {c.Key.Code}")))}"
-            : "Le brouillon est le budget en vigueur.";
+            : "Le prochain budget est celui en vigueur.";
         _vote.Disabled = budget.Pending is not null || !budget.DraftChanged;
         _reset.Disabled = !budget.DraftChanged;
         _cancel.Visible = budget.Pending is not null;
@@ -286,7 +290,7 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
 
     private static string Summary(BudgetView budget)
     {
-        var text = new StringBuilder(SheetText.Heading($"BUDGET DE L'ÉTAT — {budget.Year}"));
+        var text = new StringBuilder(SheetText.Part($"Budget de l'État — {budget.Year}"));
         text.AppendLine($"Trésor : {budget.Treasury:N0}   " + SheetText.Muted($"dépenses comptées depuis le {WorldText.DayLabel(budget.CountedSince)}"));
         text.Append("[table=5]");
         foreach (var (header, hint) in new[]

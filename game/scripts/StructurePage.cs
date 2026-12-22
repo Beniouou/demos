@@ -293,7 +293,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
                  && Find(roots, communeId) is { } communeOf)
             DescribeBuildings(text, communeOf, category);
         else if (key.StartsWith("organismes:"))
-            text.Append(Heading("ORGANISMES")).Append(Muted(
+            text.Append(SheetText.Heading("Organismes")).Append(Muted(
                 "À venir. Les organismes : domaine d'application, pouvoir, postes et fonctionnement."));
         else if (Find(roots, key) is { } node)
             DescribeStructure(text, node);
@@ -306,7 +306,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
         if (_view.OwnershipOf(node.Id) is { } ownership)
             text.Append(SheetText.OwnerSquare(ownership)).Append(' ').Append(Heading(node.Name));
         else
-            text.Append(Heading(node.Name.ToUpperInvariant()));
+            text.Append(Heading(node.Name));
         switch (node.Kind)
         {
             case StructureNodeKind.State:
@@ -315,7 +315,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
                 // dans Économie → Budget et dans Politique → Légitimité.
                 text.AppendLine($"Impôt d'État : {RateText.WealthPerMonth(_view.StateTaxRate)}");
                 text.AppendLine($"{communes.Count} commune(s), {communes.Sum(c => c.Residents):N0} habitants");
-                text.AppendLine(Muted("Le trésor est dans Économie → Budget, la légitimité des pôles dans Politique → Légitimité "
+                text.AppendLine(Muted("Le trésor est dans Économie → Budget, la légitimité des pôles dans Politique → Légitimité de la nation "
                     + "(et tous deux dans la barre du haut)."));
                 break;
             case StructureNodeKind.Prefecture when _view.Prefectures().FirstOrDefault(p => p.Id == node.Id) is { } prefecture:
@@ -338,8 +338,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
         if (_view.EntityLoads().FirstOrDefault(l => l.Id == node.Id) is { } load)
             DescribeLoad(text, load, node.Kind == StructureNodeKind.State);
 
-        text.AppendLine();
-        text.Append(Heading("LOIS QUI S'APPLIQUENT"));
+        text.Append(SheetText.Section("Lois qui s'appliquent"));
         var laws = _view.LawsApplyingTo(node.Id);
         if (laws.Count == 0)
             text.AppendLine(Muted("Aucune."));
@@ -366,8 +365,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
     /// </summary>
     private static void DescribeLoad(StringBuilder text, EntityLoadView load, bool isState)
     {
-        text.AppendLine();
-        text.Append(Heading("EXTENSION"));
+        text.Append(SheetText.Section("Extension"));
         var charge = $"Charge {load.Charge:0.00} (1 = la limite) · efficacité {load.Efficiency:P0}";
         text.AppendLine(load.Charge > 1 ? $"[color=#{UiTheme.Danger.ToHtml(false)}]{charge}[/color]" : charge);
         text.AppendLine($"Population comptée {load.CountedPopulation:N0} · bâtiments publics gérés en direct {load.DirectBuildings} · "
@@ -383,9 +381,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
         var buildings = commune.Children
             .Where(c => c.Kind == StructureNodeKind.Building && (category is null || (c.Category ?? "Autres") == category))
             .ToList();
-        text.Append(Heading(category is null
-            ? $"BÂTIMENTS DE {commune.Name.ToUpperInvariant()}"
-            : $"{category.ToUpperInvariant()} — {commune.Name.ToUpperInvariant()}"));
+        text.Append(Heading(category is null ? $"Bâtiments de {commune.Name}" : $"{category} — {commune.Name}"));
         text.AppendLine($"{buildings.Count} bâtiment(s). Cliquez sur l'un d'eux pour sa fiche.");
         text.AppendLine();
         foreach (var building in buildings)
@@ -397,7 +393,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
         if (All(roots).SelectMany(n => n.Laws).FirstOrDefault(l => l.Id == lawId) is not { } law)
             return;
 
-        text.Append(Heading(law.Name.ToUpperInvariant()));
+        text.Append(Heading(law.Name));
         text.AppendLine($"Créée dans : {Escape(law.StructureName)}");
         text.AppendLine("Elle s'applique à cette structure et à tout ce qu'elle contient.");
         text.AppendLine();
@@ -411,7 +407,8 @@ public partial class StructurePage : HBoxContainer, IMenuPage
     private static IEnumerable<StructureNode> All(IEnumerable<StructureNode> nodes) =>
         nodes.SelectMany(n => All(n.Children).Prepend(n));
 
-    private static string Heading(string text) => $"[font_size={UiTheme.TitleSize}]{Escape(text)}[/font_size]\n\n";
+    // Le nom de l'élément de la fiche, en gras (forme des menus, 22 décembre 2026).
+    private static string Heading(string text) => SheetText.Heading(text);
 
     private static string Muted(string text) => $"[color=#{UiTheme.Muted.ToHtml(false)}]{Escape(text)}[/color]";
 

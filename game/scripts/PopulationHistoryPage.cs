@@ -12,7 +12,7 @@ namespace Demos.Game;
 /// toute la nation ou une commune : satisfaction de chaque besoin (pour un rang ou tous), membres par rang, adhésion
 /// par pôle, chômage par rang, richesse par membre. Le relevé est pris par l'interface (<see cref="PopulationHistory"/>).
 /// </summary>
-public partial class PopulationHistoryPage : VBoxContainer, IMenuPage
+public partial class PopulationHistoryPage : VBoxContainer, IMenuPage, IPlacePage
 {
     private static readonly string[] NeedOrder = ["Food", "Clothing", "Furniture", "Leisure", "Administration", "Security", "Housing"];
 
@@ -33,7 +33,6 @@ public partial class PopulationHistoryPage : VBoxContainer, IMenuPage
         _view = view;
         _history = history;
         AddThemeConstantOverride("separation", 8);
-        AddChild(_commune.Row());
 
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
@@ -67,12 +66,22 @@ public partial class PopulationHistoryPage : VBoxContainer, IMenuPage
 
     private Rank? SelectedRank => _rank.Selected > 0 ? (Rank)(_rank.Selected - 1) : null;
 
+    // Le lieu se choisit dans la pastille de l'en-tête du panneau (forme des menus, 22 décembre 2026) : toute la nation
+    // ou une commune ; avant, une liste « Commune » en haut de la page.
+    public IReadOnlyList<PlaceOption> Places()
+    {
+        _commune.Fill(_view.Communes());
+        return _commune.Places();
+    }
+
+    public string? PlaceId => _commune.SelectedId;
+
+    public void ChoosePlace(string? id) => _commune.Choose(id);
+
     public void Refresh()
     {
         var communes = _view.Communes();
         _commune.Fill(communes);
-        if (_commune.Button.ItemCount > 0)
-            _commune.Button.SetItemText(0, "Toute la nation");
         // Le rang ne sert qu'aux besoins.
         _rank.Disabled = _measure.Selected != 0;
 

@@ -111,7 +111,7 @@ public partial class Main
         _yearReview.Init(
             () => _hud.Menu.OpenTab(MainMenu.EconomyMenu, "Budget"),
             () => _hud.Menu.OpenTab(MainMenu.SocietyMenu, "Évolution"),
-            () => _hud.Menu.OpenTab(MainMenu.PoliticsMenu, "Légitimité"),
+            () => _hud.Menu.OpenTab(MainMenu.PoliticsMenu, MainMenu.NationLegitimacyPage),
             () => _hud.Menu.OpenTab(MainMenu.PoliticsMenu, "La Promesse"));
         AddChild(_yearReview);
         return _yearReview;

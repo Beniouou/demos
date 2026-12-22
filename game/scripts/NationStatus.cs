@@ -95,7 +95,7 @@ public static class NationStatus
             var stock = view.LegitimacyOf(pole);
             if (stock < 0)
                 alerts.Add(new NationAlert(AlertKind.PoleDebt, $"dette:{pole.Code}", StatusText.PoleInDebt(pole, stock), StatusText.PoleInDebtTooltip,
-                    new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.PoliticsMenu, Tab: "Légitimité"), pole));
+                    new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.PoliticsMenu, Tab: MainMenu.NationLegitimacyPage), pole));
         }
 
         if (view.Promise() is { Torn: false } promise && promise.Gauge < promise.RuptureThreshold)

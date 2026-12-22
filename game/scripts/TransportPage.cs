@@ -109,7 +109,7 @@ public partial class TransportPage : VBoxContainer, IMenuPage
         // Les liaisons de la commune du menu : vers une autre commune, ou vers un de ses bâtiments posés sur la carte.
         bool Touches(string place) => place == communeId || _view.CommuneOf(place) == communeId;
         var links = _view.Roads().Where(l => Touches(l.A) || Touches(l.B)).OrderByDescending(l => l.Level).ThenBy(l => RoadText.Link(_view, l)).ToList();
-        var text = new StringBuilder(SheetText.Heading($"LIAISONS ({links.Count})"));
+        var text = new StringBuilder(SheetText.Part($"Liaisons ({links.Count})"));
         if (links.Count == 0)
             text.AppendLine(SheetText.Muted("Aucune pour cette commune : un sentier s'ouvre quand deux communes échangent assez en un mois, ou quand un bâtiment posé sur la carte produit assez."));
         else
