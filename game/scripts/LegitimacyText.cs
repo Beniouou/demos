@@ -14,9 +14,29 @@ public static class LegitimacyText
     public static string PoleCode(Orientation pole) =>
         $"[color=#{UiTheme.PoleColor(pole).ToHtml(false)}]●[/color] {pole.Code}";
 
-    /// <summary>Un gain ou un solde signé : « +1,25 », « −0,40 », « – » pour rien.</summary>
-    public static string Signed(double value, string format = "N2") =>
-        System.Math.Abs(value) < 0.005 ? "–" : value > 0 ? $"+{value.ToString(format)}" : $"−{(-value).ToString(format)}";
+    /// <summary>
+    /// Un gain ou un solde signé : « +1,25 », « −0,40 », « – » pour rien. Un montant non nul que le format arrondirait à
+    /// zéro s'écrit « &lt; 0,1 » (ou « &lt; 0,01 » en N2) : plus de « −0,0 » ni de « +0,0 » (corrigé le 22 décembre 2026).
+    /// </summary>
+    public static string Signed(double value, string format = "N2")
+    {
+        if (System.Math.Abs(value) < 0.005)
+            return "–";
+        var smallest = System.Math.Pow(10, -Decimals(format));
+        if (System.Math.Abs(value) < smallest / 2)
+            return $"< {smallest.ToString(format)}";
+        return value > 0 ? $"+{value.ToString(format)}" : $"−{(-value).ToString(format)}";
+    }
+
+    /// <summary>
+    /// La légitimité d'un pôle, au même format partout (barre du haut, pages) : une décimale, « 8,6 » ; « 0 » plutôt
+    /// que « −0,0 ».
+    /// </summary>
+    public static string Amount(double value) =>
+        System.Math.Abs(value) < 0.05 ? "0" : value < 0 ? $"−{(-value):N1}" : $"{value:N1}";
+
+    private static int Decimals(string format) =>
+        format.Length > 1 && int.TryParse(format[1..], out var decimals) ? decimals : 2;
 
     /// <summary>Le motif d'une dépense, avec ce qu'elle visait.</summary>
     public static string Spending(LegitimacySpendingView spending)

@@ -71,7 +71,7 @@ public static class PoliticalBoardText
         else if (board.Poles.FirstOrDefault(p => BoardNode.Pole(p.Pole) == node) is { } pole)
         {
             text.AppendLine(WorldText.PoleName(pole.Pole) + $" ({pole.Pole.Code})");
-            text.AppendLine($"Légitimité de la nation : {pole.Stock:N1}");
+            text.AppendLine($"Légitimité de la nation : {LegitimacyText.Amount(pole.Stock)}");
             text.Append($"Produite {Days(board.LedgerDays)}" + (board.CommuneId is null ? "" : $" dans {board.CommuneName}") + $" : {pole.Gained:N2}");
         }
         else if (board.Needs.FirstOrDefault(n => BoardNode.Need(n.NeedId) == node) is { } need)
@@ -150,7 +150,7 @@ public static class PoliticalBoardText
             var poleName = WorldText.PoleName(pole.Pole);
             poleName = poleName.Length > 0 ? char.ToUpperInvariant(poleName[0]) + poleName[1..] : poleName;
             text.AppendLine($"[b]{SheetText.Escape(poleName)}[/b]  {SheetText.Chips([pole.Pole])}  "
-                + SheetText.Muted($"légitimité {pole.Stock:N1} · produite {Days(board.LedgerDays)} : {pole.Gained:N2} · le dernier jour : {pole.LastDay:N3}"));
+                + SheetText.Muted($"légitimité {LegitimacyText.Amount(pole.Stock)} · produite {Days(board.LedgerDays)} : {pole.Gained:N2} · le dernier jour : {pole.LastDay:N3}"));
             AppendGains(text, "Lois qui le nourrissent", links.Where(l => l.Kind == BoardLinkKind.LawPole).Select(l => (Name(l.From), l.Value)));
             AppendGains(text, "Groupes qui le nourrissent", links.Where(l => l.Kind == BoardLinkKind.GroupPole).Select(l => (Name(l.From), l.Value)));
             var items = links.Where(l => l.Kind == BoardLinkKind.BudgetPole).Select(l => Name(l.From)).ToList();
@@ -269,7 +269,7 @@ public static class PoliticalBoardText
         _ => null,
     };
 
-    public static string PoleLabel(BoardPoleView pole) => $"{pole.Pole.Code}  {pole.Stock:N1}";
+    public static string PoleLabel(BoardPoleView pole) => $"{pole.Pole.Code}  {LegitimacyText.Amount(pole.Stock)}";
 
     public static string BudgetLabel(BoardBudgetView line) => $"{Money(line.Spent)} / {Money(line.Voted)}";
 

@@ -185,7 +185,7 @@ public partial class TopBar : PanelContainer
             _speeds[index].SetPressedNoSignal(index == speedIndex);
 
         foreach (var (pole, label) in _legitimacy)
-            label.Text = $"{view.LegitimacyOf(pole):F0}";
+            label.Text = LegitimacyText.Amount(view.LegitimacyOf(pole));
 
         // Les tendances et les bulles changent au plus une fois par jour (ou quand on choisit une autre commune), et à
         // chaque action qui touche au trésor en pause : le relevé du trésor compte ses mouvements.

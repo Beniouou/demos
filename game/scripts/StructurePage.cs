@@ -316,7 +316,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
                 text.AppendLine();
                 text.AppendLine("Légitimité :");
                 foreach (var pole in Demos.Domain.Politics.Orientation.All)
-                    text.AppendLine($"  {Chip(pole)} {WorldText.PoleName(pole)} ({pole.Code}) {_view.LegitimacyOf(pole):F0}");
+                    text.AppendLine($"  {Chip(pole)} {WorldText.PoleName(pole)} ({pole.Code}) {LegitimacyText.Amount(_view.LegitimacyOf(pole))}");
                 break;
             case StructureNodeKind.Prefecture when _view.Prefectures().FirstOrDefault(p => p.Id == node.Id) is { } prefecture:
                 DescribePrefecture(text, prefecture, All(_view.StructureTree()).ToList());

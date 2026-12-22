@@ -617,6 +617,26 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   passe par `MapModeBar.ChosenByHand` → `ChooseByHand` : ce mode l'emporte jusqu'au retour à « Monde ». Carte cachée (Schéma
   de la nation) : rien ne change. Au démarrage, `Hud` signale en erreur un lien vers un domaine ou un mode qui n'existe pas.
   Essai : `-- --carte origine --menu Société`.
+- Erreurs d'affichage corrigées le 22 décembre 2026 (étape 4 de l'analyse des interfaces, inventaire des données sur la carte
+  « origine » au 1er mai 1900, captures 1600 × 900) ; rien de la partie n'y change (simulation 3 ans : 98 130 / 116 698 /
+  118 891, 5 319). **Transport** : la liste des conditions d'un accord (`TransportPage.Accords.cs`) montrait le BBCode de
+  `LegitimacyText.PoleCode` (une `OptionButton` ne l'interprète pas) : texte simple « LI au prix du marché » avec l'insigne du
+  pôle en icône (`AddIconItem`) ; ce texte élargissait la page au-delà du panneau, qui coupait la barre du haut et celle des
+  modes. Le formulaire est un `HFlowContainer` (passe à la ligne), les lignes d'accord et les réponses vont à la ligne
+  (`AutowrapMode`). **Schéma de la nation** (cercle, `PoliticalBoardCanvas.Circle.cs`) : sur les côtés, un nom prend la place
+  jusqu'au bord (120 à 260 px au lieu de 170) et passe sur deux lignes au besoin (`WrapLabel`, coupure à l'espace qui
+  équilibre les lignes). **Chaîne de production** (`ChainDiagram`) : chaque colonne a sa largeur
+  (`ColumnWidths` : 170 px au moins, sinon le plus long titre ou la plus longue ligne « produit · n par jour ») ; avant,
+  215 px pour toutes. **Stocks** : colonne « Répartition » à 240 px (« Première commune seule » entier) ; la retirer reste à
+  décider. **Légitimité** : `LegitimacyText.Amount` (une décimale, « 0 » plutôt que « −0,0 ») dans la barre du haut
+  (`TopBar`, avant arrondie à l'unité), Politique → Légitimité, Gestion des entités (`StructurePage`) et le Schéma
+  (`PoliticalBoardText`) ; la barre tient toujours en 1 600 px (nom de la caisse coupé par `FitCommuneName` s'il le faut).
+  `LegitimacyText.Signed` écrit « < 0,1 » (ou « < 0,01 » en N2) un montant non nul que le format arrondirait à zéro.
+  **Impôts** (`RevenuePage`) : « Recettes et dépenses » montre, pour l'État, les entrées puis les sorties par motif du relevé
+  du trésor (`GameView.TreasuryFlows`, 30 jours, noms `TrendText.FlowName`) et le solde ; pour une commune, une phrase dit
+  que le relevé ne suit que le trésor de l'État ; la fiche n'est remise que si elle change. **Notifications** :
+  `Hud.RefreshStatus` les cache tant que la carte l'est (domaine en plein écran, le Schéma) ; elles vieillissent cachées
+  (durée inchangée, encore à décider) et restent au journal.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

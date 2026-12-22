@@ -21,7 +21,10 @@ namespace Demos.Game;
 /// </summary>
 public partial class ChainDiagram : Control
 {
-    private const float BoxWidth = 215;
+    // Largeur des boîtes : au moins 170 px par colonne, plus si un nom y est plus long (« Matériaux de construction · 9 par
+    // jour » ; corrigé le 22 décembre 2026, avant 215 px pour toutes et les noms longs coupés).
+    private const float MinBoxWidth = 170;
+    private List<float> _columnWidths = [];
     private const float BoxHeight = 46;
     private const float ColumnGap = 74;
     private const float RowGap = 10;
@@ -114,6 +117,7 @@ public partial class ChainDiagram : Control
         _columns = Enumerable.Range(0, lastColumn + 1)
             .Select(c => c == 0 ? ColumnTitles[0] : c == lastColumn ? ColumnTitles[2] : ColumnTitles[1])
             .ToList();
+        _columnWidths = ColumnWidths(buildings, depth, lastColumn + 1);
 
         var bandsOf = buildings.ToDictionary(b => b.Id, b => BandsOf(b, consumersOf, []));
         var bandOf = bandsOf.ToDictionary(b => b.Key, b => b.Value.OrderBy(k => System.Array.IndexOf(BandOrder, k)).First());
@@ -134,13 +138,13 @@ public partial class ChainDiagram : Control
                 var row = 0;
                 foreach (var building in column.OrderBy(b => b.Name))
                 {
-                    var box = new Rect2(ColumnX(column.Key), bandTop + BandPadding + row++ * (BoxHeight + RowGap), BoxWidth, BoxHeight);
-                    var (type, product) = Split(building.Name);
+                    var box = new Rect2(ColumnX(column.Key), bandTop + BandPadding + row++ * (BoxHeight + RowGap), _columnWidths[column.Key], BoxHeight);
+                    var (type, _) = Split(building.Name);
                     var icon = IconRegistry.GetBuildingIcon(building.TypeId, building.Category, 18)
                         ?? IconRegistry.GetBuildingIcon(type, null, 18)
                         ?? IconRegistry.GetProductIcon(building.ProductId, 18)
                         ?? IconRegistry.GetCategoryIcon("Production", 18);
-                    _nodes.Add(new Node(building.Id, type, $"{product ?? building.ProductName} · {building.ProducedToday:N0} par jour",
+                    _nodes.Add(new Node(building.Id, type, Detail(building),
                         UiTheme.OwnershipColor(building.Ownership), building.SupplyShare < 0.995, box)
                     {
                         FullName = building.Name,
@@ -275,7 +279,35 @@ public partial class ChainDiagram : Control
         return kept;
     }
 
-    private static float ColumnX(int column) => Margin + column * (BoxWidth + ColumnGap);
+    /// <summary>La ligne du dessous d'une boîte : le produit et la quantité du jour.</summary>
+    private static string Detail(ChainBuildingView building) =>
+        $"{Split(building.Name).Product ?? building.ProductName} · {building.ProducedToday:N0} par jour";
+
+    /// <summary>
+    /// La largeur de chaque colonne : celle du plus long titre ou de la plus longue ligne du dessous de ses boîtes, icône
+    /// et marges comprises (mêmes tailles que dans <c>_Draw</c>), et au moins <see cref="MinBoxWidth"/>. Chaque colonne a
+    /// la sienne : les matières premières, courtes, laissent la place aux produits finis.
+    /// </summary>
+    private List<float> ColumnWidths(IReadOnlyList<ChainBuildingView> buildings, Dictionary<string, int> depth, int columns)
+    {
+        var widths = Enumerable.Repeat(MinBoxWidth, columns).ToList();
+        var font = GetThemeDefaultFont();
+        if (font is null)
+            return widths;
+        var size = GetThemeDefaultFontSize();
+        const float textOffset = 9 + 18 + 6, rightMargin = 8;
+        foreach (var building in buildings)
+        {
+            var text = System.Math.Max(
+                font.GetStringSize(Split(building.Name).Type, HorizontalAlignment.Left, -1, size).X,
+                font.GetStringSize(Detail(building), HorizontalAlignment.Left, -1, size - 2).X);
+            var column = depth[building.Id];
+            widths[column] = System.Math.Max(widths[column], Mathf.Ceil(textOffset + text + rightMargin));
+        }
+        return widths;
+    }
+
+    private float ColumnX(int column) => Margin + _columnWidths.Take(column).Sum() + column * ColumnGap;
 
     private bool Dimmed(string key) => _followed is not null && !_followed.Contains(key);
 

@@ -46,6 +46,9 @@ public partial class TransportPage : VBoxContainer, IMenuPage
         more.Pressed += () => ChangeCarts(1);
         carts.AddChild(more);
         _answer = UiTheme.Caption("");
+        // La réponse va à la ligne : un long message ne doit pas élargir la page au-delà du panneau.
+        _answer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _answer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         carts.AddChild(_answer);
         AddChild(carts);
 

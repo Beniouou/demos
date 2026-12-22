@@ -167,12 +167,19 @@ public partial class PoliticalBoardCanvas
             Rect2 hit;
             if (System.Math.Abs(cos) > 0.35f)
             {
-                const float width = 170;
-                var textWidth = System.Math.Min(width, font.GetStringSize(item.Label, HorizontalAlignment.Left, -1, small).X);
+                // Sur les côtés, le nom prend la place qui reste jusqu'au bord ; trop long, il passe sur deux lignes.
+                var room = cos > 0 ? Size.X - (at.X + Dot + 5) - 4 : at.X - Dot - 5 - 4;
+                var width = System.Math.Max(120, System.Math.Min(260, room));
+                var lines = WrapLabel(font, item.Label, width, small);
+                var textWidth = lines.Max(l => System.Math.Min(width, font.GetStringSize(l, HorizontalAlignment.Left, -1, small).X));
                 var x = cos > 0 ? at.X + Dot + 5 : at.X - Dot - 5 - textWidth;
-                DrawString(font, new Vector2(x, at.Y + small / 2f - 2), item.Label, HorizontalAlignment.Left, width, small, color,
-                    TextServer.JustificationFlag.None);
-                hit = new Rect2(System.Math.Min(x, at.X - Dot), at.Y - 9, textWidth + Dot * 2 + 5, 18);
+                var lineHeight = small + 2;
+                var firstY = at.Y + small / 2f - 2 - (lines.Count - 1) * lineHeight / 2f;
+                for (var i = 0; i < lines.Count; i++)
+                    DrawString(font, new Vector2(cos > 0 ? x : x + textWidth - System.Math.Min(width, font.GetStringSize(lines[i], HorizontalAlignment.Left, -1, small).X), firstY + i * lineHeight),
+                        lines[i], HorizontalAlignment.Left, width, small, color, TextServer.JustificationFlag.None);
+                var half = 9 + (lines.Count - 1) * lineHeight / 2f;
+                hit = new Rect2(System.Math.Min(x, at.X - Dot), at.Y - half, textWidth + Dot * 2 + 5, half * 2);
             }
             else
             {
@@ -348,6 +355,27 @@ public partial class PoliticalBoardCanvas
                 Arrowhead(points[^2], points[^1], color with { A = System.Math.Max(color.A, 0.6f) }, width);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Le nom d'une pastille en une ligne s'il tient dans <paramref name="width"/>, sinon en deux, coupé à l'espace qui
+    /// équilibre le mieux les deux lignes (un nom de groupe comme « Professions intermédiaires libérales »).
+    /// </summary>
+    private static List<string> WrapLabel(Font font, string label, float width, int size)
+    {
+        float Width(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+        if (Width(label) <= width || !label.Contains(' '))
+            return [label];
+        var best = (First: label, Second: "", Longest: float.MaxValue);
+        for (var i = label.IndexOf(' '); i >= 0; i = label.IndexOf(' ', i + 1))
+        {
+            var first = label[..i];
+            var second = label[(i + 1)..];
+            var longest = System.Math.Max(Width(first), Width(second));
+            if (longest < best.Longest)
+                best = (first, second, longest);
+        }
+        return [best.First, best.Second];
     }
 
     /// <summary>Le point du bord de <paramref name="rect"/> sur la droite qui va de son centre vers <paramref name="toward"/>.</summary>

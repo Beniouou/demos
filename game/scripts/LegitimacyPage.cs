@@ -96,7 +96,7 @@ public partial class LegitimacyPage : ScrollContainer, IMenuPage
             var earned = ledger.Gains.Where(g => g.Pole == pole).Sum(g => g.Total);
             var spent = ledger.Spendings.Where(s => s.Pole == pole).Sum(s => s.Amount);
             text.Append(PopulationText.Cell(LegitimacyText.Pole(pole)));
-            text.Append(PopulationText.Cell($"{_view.LegitimacyOf(pole):N1}"));
+            text.Append(PopulationText.Cell(LegitimacyText.Amount(_view.LegitimacyOf(pole))));
             text.Append(PopulationText.Cell(LegitimacyText.Signed(earned / days)));
             text.Append(PopulationText.Cell(LegitimacyText.Signed(earned, "N1")));
             text.Append(PopulationText.Cell(LegitimacyText.Signed(-spent, "N1")));

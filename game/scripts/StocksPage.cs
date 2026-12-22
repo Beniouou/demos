@@ -66,7 +66,8 @@ public partial class StocksPage : VBoxContainer, IMenuPage
         };
         // Les stocks par propriétaire (décidé le 8 décembre 2026) : ce qui est à l'État, ce qui est aux communes ; le reste
         // est au privé et aux SCOP.
-        var headers = new[] { ("Produit", 0), ("Total", 110), ("Répartition", 150), ("dont État", 100), ("dont communes", 120) };
+        // « Répartition » à 240 px : « Première commune seule » y tient entier (corrigé le 22 décembre 2026).
+        var headers = new[] { ("Produit", 0), ("Total", 110), ("Répartition", 240), ("dont État", 100), ("dont communes", 120) };
         for (var i = 0; i < headers.Length; i++)
         {
             _tree.SetColumnTitle(i, headers[i].Item1);

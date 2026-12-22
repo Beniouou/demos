@@ -80,7 +80,10 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
         _taxLaw.Text = commune is null ? "Préparer une loi d'impôt pour l'État" : $"Préparer une loi d'impôt pour {commune.Name}";
         _taxLaw.Disabled = entityId is null;
 
-        _summary.Text = Summary(entityId, commune);
+        // Le texte n'est remis que s'il a changé : sinon la fiche remonterait en haut à chaque image.
+        var summary = Summary(entityId, commune);
+        if (summary != _summary.Text)
+            _summary.Text = summary;
         // L'État prélève dans toutes les communes ; une commune, chez elle seulement.
         _classes.Text = Classes(commune is null ? communes : [commune], commune is not null);
     }
@@ -146,10 +149,42 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
                 text.AppendLine($"    {SheetText.Escape(SheetText.Subject(brick.Subject))} : {SheetText.Value(BrickFamily.Modifier, brick.Value)}");
         }
 
-        text.Append(SheetText.Section("Recettes et dépenses"));
-        text.AppendLine(SheetText.Muted(
-            "À venir : le détail par source (impôts, ventes, salaires, énergie…) demande que le moteur enregistre "
-            + "chaque entrée et chaque sortie d'argent."));
+        text.Append(SheetText.Section("Recettes et dépenses", "Les entrées et les sorties du trésor de l'État par motif, "
+            + "d'après le relevé des mouvements du trésor (le même que la bulle du trésor dans la barre du haut)."));
+        text.Append(commune is null
+            ? Flows(_view.TreasuryFlows())
+            : SheetText.Muted("Le relevé des mouvements ne suit que le trésor de l'État : choisissez l'État pour voir ses "
+                + "entrées et ses sorties par motif.") + "\n");
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// Les entrées puis les sorties du trésor de l'État par motif, sur les jours du relevé (30 au plus), et le solde
+    /// (corrigé le 22 décembre 2026 : le paragraphe disait « à venir »).
+    /// </summary>
+    private static string Flows(TreasuryFlowsView flows)
+    {
+        if (flows.Flows.Count == 0)
+            return SheetText.Muted("Pas encore de relevé : il commence après la première journée jouée.") + "\n";
+        var text = new StringBuilder();
+        var span = flows.Days > 1 ? $"Sur les {flows.Days} derniers jours" : "Aujourd'hui";
+        var since = flows.Since is { } start && flows.Days > 1 ? $" (depuis le {start:dd/MM/yyyy})" : "";
+        text.AppendLine(SheetText.Muted($"{span}{since}."));
+        var muted = UiTheme.Muted.ToHtml(false);
+        static string Cell(string value, bool right = false) =>
+            right ? $"[cell padding=0,0,16,2][right]{value}[/right][/cell]" : $"[cell padding=0,0,16,2]{value}[/cell]";
+        text.Append("[table=2]");
+        text.Append(Cell($"[b]Entrées[/b]")).Append(Cell($"[b]+{flows.In:N0}[/b]", true));
+        foreach (var flow in flows.Flows.Where(f => f.In >= 0.5).OrderByDescending(f => f.In))
+            text.Append(Cell($"   {SheetText.Escape(TrendText.FlowName(flow.Flow))}")).Append(Cell($"+{flow.In:N0}", true));
+        text.Append(Cell($"[b]Sorties[/b]")).Append(Cell($"[b]−{flows.Out:N0}[/b]", true));
+        foreach (var flow in flows.Flows.Where(f => f.Out >= 0.5).OrderByDescending(f => f.Out))
+            text.Append(Cell($"   {SheetText.Escape(TrendText.FlowName(flow.Flow))}")).Append(Cell($"−{flow.Out:N0}", true));
+        var balance = flows.In - flows.Out;
+        var color = (balance < 0 ? UiTheme.Danger : UiTheme.Rising).ToHtml(false);
+        text.Append(Cell($"[color=#{muted}]Solde[/color]"))
+            .Append(Cell($"[color=#{color}]{(balance < 0 ? "−" : "+")}{System.Math.Abs(balance):N0}[/color]", true));
+        text.AppendLine("[/table]");
         return text.ToString();
     }
 

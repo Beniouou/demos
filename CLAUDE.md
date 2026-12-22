@@ -172,7 +172,12 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   « précédent » de la souris, 30 pages gardées (proposition), sur la commune de la page. Mode de carte lié au domaine (21 décembre
   2026, `DomainMapMode`) : Politique → Légitimité, Société → Besoins, Économie → Propriétaire, les autres rien ; la fermeture rend le
   mode d'avant ; un mode choisi à la main l'emporte jusqu'au retour à « Monde » ; carte cachée, rien ne change. La lecture de la
-  nation est finie.
+  nation est finie. Erreurs d'affichage relevées par l'inventaire des données (étape 4 de l'analyse), **corrigées le
+  22 décembre 2026** : Transport tient dans le panneau (formulaire des accords qui passe à la ligne, conditions en texte
+  simple avec l'insigne du pôle), noms entiers (Schéma : groupes sur deux lignes ; Chaîne de production : largeur par
+  colonne ; Stocks : « Répartition » à 240 px), légitimité au même format partout (`LegitimacyText.Amount`, une décimale,
+  aussi dans la barre du haut ; plus de « −0,0 » : « < 0,1 »), Impôts → « Recettes et dépenses » tirées du relevé du trésor
+  sur 30 jours, notifications cachées tant que le Schéma est en plein écran (durée inchangée).
 - **Outils** : point du 21 décembre 2026 : `simuler` refuse une distance « commune=km » illisible, le rapport nomme un
   emplacement refusé (« hors de la carte ») ; fichiers `.bat` en ASCII et CRLF vérifiés par `SimulationToolTests`.
 

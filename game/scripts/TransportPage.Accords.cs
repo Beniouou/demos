@@ -31,8 +31,10 @@ public partial class TransportPage
         _accords.AddThemeConstantOverride("separation", 2);
         AddChild(_accords);
 
-        var form = new HBoxContainer();
-        form.AddThemeConstantOverride("separation", 6);
+        // Le formulaire passe à la ligne plutôt que d'élargir la page au-delà du panneau.
+        var form = new HFlowContainer();
+        form.AddThemeConstantOverride("h_separation", 6);
+        form.AddThemeConstantOverride("v_separation", 4);
         form.AddChild(new Label { Text = "Envoyer", TooltipText = AccordText.Hint, MouseFilter = MouseFilterEnum.Pass });
         _accordQuantity = new SpinBox { MinValue = 0, MaxValue = 100_000, Step = 10, Suffix = "/jour", AllowGreater = true, CustomMinimumSize = new Vector2(110, 0) };
         _accordQuantity.ValueChanged += _ => RefreshAccordCost();
@@ -44,8 +46,16 @@ public partial class TransportPage
         _accordTo = new OptionButton { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 0) };
         form.AddChild(_accordTo);
         _accordPrice = new OptionButton { FocusMode = FocusModeEnum.None };
+        // Une liste déroulante n'interprète pas le BBCode : texte simple, et l'insigne du pôle en icône.
         foreach (var price in AccordText.Prices)
-            _accordPrice.AddItem($"{LegitimacyText.PoleCode(CommuneAccords.PoleOf(price))} {AccordText.PriceName(price)}");
+        {
+            var pole = CommuneAccords.PoleOf(price);
+            var label = $"{pole.Code} {AccordText.PriceName(price)}";
+            if (IconRegistry.GetPoleIcon(pole, 16) is { } icon)
+                _accordPrice.AddIconItem(icon, label);
+            else
+                _accordPrice.AddItem($"● {label}");
+        }
         _accordPrice.Selected = 0;
         _accordPrice.ItemSelected += _ => RefreshAccordCost();
         form.AddChild(_accordPrice);
@@ -57,6 +67,7 @@ public partial class TransportPage
         _accordCost = UiTheme.Caption("");
         AddChild(_accordCost);
         _accordAnswer = UiTheme.Caption("");
+        _accordAnswer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_accordAnswer);
     }
 
@@ -119,7 +130,12 @@ public partial class TransportPage
             var state = accord.CanTrade
                 ? $"parti hier : {accord.SentLastDay:N0}"
                 : "ne livre pas : aucun bâtiment logistique";
-            row.AddChild(new Label { Text = $"{accord.QuantityPerDay:N0} {accord.ProductName} par jour {direction}, {price} — {state}" });
+            row.AddChild(new Label
+            {
+                Text = $"{accord.QuantityPerDay:N0} {accord.ProductName} par jour {direction}, {price} — {state}",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            });
             var id = accord.Id;
             var breakButton = new Button { Text = "Rompre", FocusMode = FocusModeEnum.None, TooltipText = "Rompre l'accord : gratuit." };
             breakButton.Pressed += () =>
