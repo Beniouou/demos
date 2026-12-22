@@ -68,4 +68,18 @@ public sealed record ProductFigures(double Produced, double Used, double Sent, d
     public ProductFigures Since(ProductFigures before) =>
         new(Produced - before.Produced, Used - before.Used, Sent - before.Sent, Lost - before.Lost,
             LostInTransit - before.LostInTransit, InTransit, Stock, Price);
+
+    /// <summary>
+    /// La ligne du tableau d'Économie → Statistiques (22 décembre 2026) : les flux du mois fini, entre ses deux relevés, mais
+    /// le stock, ce qui est en route et le prix du jour, pour que le stock montré soit celui du volet « Ressources » de la
+    /// barre du haut et d'Économie → Stocks (avant, c'était le stock au 1er du mois, d'où un écart qui grandissait au fil
+    /// du mois).
+    /// </summary>
+    public static ProductFigures ForTable(IEnumerable<ProductFlowView> monthEnd, IEnumerable<ProductFlowView> monthStart,
+        IEnumerable<ProductFlowView> today, string productId, string? communeId)
+    {
+        var now = Of(today, productId, communeId);
+        return Of(monthEnd, productId, communeId).Since(Of(monthStart, productId, communeId))
+            with { InTransit = now.InTransit, Stock = now.Stock, Price = now.Price };
+    }
 }

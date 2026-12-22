@@ -29,6 +29,8 @@
     <Compile Include="..\..\game\scripts\PopulationStats.cs" Link="Game\PopulationStats.cs" />
     <!-- Le mode de carte lié au domaine (21 décembre 2026). -->
     <Compile Include="..\..\game\scripts\Map\DomainMapMode.cs" Link="Game\DomainMapMode.cs" />
+    <!-- Les relevés des produits et la ligne du tableau d'Économie → Statistiques (22 décembre 2026). -->
+    <Compile Include="..\..\game\scripts\ProductionHistory.cs" Link="Game\ProductionHistory.cs" />
   </ItemGroup>
 
   <ItemGroup>

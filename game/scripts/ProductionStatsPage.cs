@@ -8,7 +8,7 @@ namespace Demos.Game;
 /// <summary>
 /// Économie → Statistiques, en lecture : pour la commune du menu (au-dessus des onglets), la courbe jour par jour du produit
 /// choisi (production, utilisé, envoyé vers une autre commune, perdu en route, perdu au stockage, et le stock en fin de mois) ; dessous, un tableau
-/// de tous les produits avec leurs logos officiels pour le dernier mois fini.
+/// de tous les produits avec leurs logos officiels : les flux du dernier mois fini, le stock du jour.
 /// </summary>
 public partial class ProductionStatsPage : VBoxContainer, IMenuPage
 {
@@ -17,10 +17,10 @@ public partial class ProductionStatsPage : VBoxContainer, IMenuPage
     private const string SentHint = "Ce qui est parti vers une autre commune (échanges entre communes), avant la perte de transport.";
     private const string LostInTransitHint = "La part de l'envoyé qui s'est perdue en route vers une autre commune (échanges et lignes d'approvisionnement), selon la distance ; un chemin ou une route la réduit.";
     private const string LostHint = "Ce qui a été perdu dans la commune : faute de place pour stocker, ou parce que le produit s'est périmé.";
-    private const string InTransitHint = "Ce qui est parti de la commune vers une autre et n'est pas encore arrivé, à la fin de la période (après la perte en route).";
-    private const string StockHint = "Ce qui est dans le stockage de la commune, en vente, à la fin de la période.";
+    private const string InTransitHint = "Ce qui est parti de la commune vers une autre et n'est pas encore arrivé, aujourd'hui (après la perte en route).";
+    private const string StockHint = "Ce qui est dans le stockage de la commune, en vente, aujourd'hui : le même chiffre que le volet « Ressources » de la barre du haut et qu'Économie → Stocks.";
     private const string PriceHint = "Le prix du produit ; pour l'instant, les prix restent les prix de départ.";
-    private const string HistoryHint = "Un relevé chaque jour joué, pris par l'interface pendant la partie (un par mois au-delà d'un an) : la courbe montre les flux en moyenne par jour entre deux relevés, et le stock au relevé ; le tableau, le dernier mois fini. Il repart de zéro à chaque lancement.";
+    private const string HistoryHint = "Un relevé chaque jour joué, pris par l'interface pendant la partie (un par mois au-delà d'un an) : la courbe montre les flux en moyenne par jour entre deux relevés, et le stock au relevé ; le tableau, les flux du dernier mois fini, avec le stock, ce qui est en route et le prix du jour. Il repart de zéro à chaque lancement.";
 
     private readonly GameView _view = null!;
     private readonly ProductionHistory _history = null!;
@@ -36,6 +36,8 @@ public partial class ProductionStatsPage : VBoxContainer, IMenuPage
     private readonly Tree _table = null!;
     private string _chartKey = "";
     private string _tableKey = "";
+    // Les lignes de produit du tableau, pour mettre leurs chiffres à jour sans refaire l'arbre.
+    private readonly Dictionary<string, TreeItem> _rows = [];
 
     public ProductionStatsPage(GameView view, ProductionHistory history, CommuneFocus focus)
     {
@@ -239,11 +241,27 @@ public partial class ProductionStatsPage : VBoxContainer, IMenuPage
         _hint.Text = snapshots.Count < 2 ? "(le mois se montre à partir du 1er du mois prochain)" : "";
 
         var products = flows.Select(f => (f.ProductId, f.ProductName)).Distinct().OrderBy(p => p.ProductName).ToList();
-        var key = $"{title}|{communeId}|{string.Join(",", products.Select(p => p.ProductId))}|{now.Count}";
+        // Les flux du mois fini, mais le stock, ce qui est en route et le prix du jour (22 décembre 2026) : le stock est
+        // ainsi celui du volet « Ressources » de la barre du haut et d'Économie → Stocks.
+        var shown = products
+            .Select(p => (p.ProductId, p.ProductName, Figures: ProductFigures.ForTable(now, before, flows, p.ProductId, communeId)))
+            .Where(p => p.Figures.Produced > 0 || p.Figures.Used > 0 || p.Figures.Sent > 0 || p.Figures.Lost > 0
+                || p.Figures.LostInTransit > 0 || p.Figures.InTransit > 0 || p.Figures.Stock > 0)
+            .ToList();
+        var key = $"{title}|{communeId}|{string.Join(",", shown.Select(p => p.ProductId))}|{now.Count}";
         if (key == _tableKey)
+        {
+            // Mêmes lignes : les chiffres du jour mis à jour sur place (la sélection et ce qui est replié restent).
+            foreach (var (productId, _, figures) in shown)
+            {
+                if (_rows.TryGetValue(productId, out var row))
+                    SetFigures(row, figures);
+            }
             return;
+        }
         _tableKey = key;
 
+        _rows.Clear();
         _table.Clear();
         var root = _table.CreateItem();
 
@@ -256,12 +274,6 @@ public partial class ProductionStatsPage : VBoxContainer, IMenuPage
         }
 
         // Une ligne repliable par famille, sans totaux (des quantités de produits différents ne s'additionnent pas).
-        var shown = products
-            .Select(p => (p.ProductId, p.ProductName,
-                Figures: ProductFigures.Of(now, p.ProductId, communeId).Since(ProductFigures.Of(before, p.ProductId, communeId))))
-            .Where(p => p.Figures.Produced > 0 || p.Figures.Used > 0 || p.Figures.Sent > 0 || p.Figures.Lost > 0
-                || p.Figures.LostInTransit > 0 || p.Figures.InTransit > 0 || p.Figures.Stock > 0)
-            .ToList();
         foreach (var (family, items) in ProductFamilies.Group(_view, shown, p => p.ProductId, p => p.ProductName))
         {
             var familyKey = ProductFamilies.KeyOf(family);
@@ -289,17 +301,24 @@ public partial class ProductionStatsPage : VBoxContainer, IMenuPage
         row.SetIcon(0, icon);
         row.SetIconMaxWidth(0, 36);
         row.SetText(0, name);
-
-        row.SetText(1, $"{figures.Produced:N0}");
-        row.SetText(2, $"{figures.Used:N0}");
-        row.SetText(3, $"{figures.Sent:N0}");
-        row.SetText(4, $"{figures.LostInTransit:N0}");
-        row.SetText(5, $"{figures.Lost:N0}");
-        row.SetText(6, $"{figures.InTransit:N0}");
-        row.SetText(7, $"{figures.Stock:N0}");
-        row.SetText(8, $"{figures.Price:N2}");
+        SetFigures(row, figures);
 
         for (var c = 1; c <= 8; c++)
             row.SetTextAlignment(c, HorizontalAlignment.Right);
+        _rows[productId] = row;
+    }
+
+    private static void SetFigures(TreeItem row, ProductFigures figures)
+    {
+        string[] texts =
+        [
+            $"{figures.Produced:N0}", $"{figures.Used:N0}", $"{figures.Sent:N0}", $"{figures.LostInTransit:N0}",
+            $"{figures.Lost:N0}", $"{figures.InTransit:N0}", $"{figures.Stock:N0}", $"{figures.Price:N2}",
+        ];
+        for (var c = 1; c <= texts.Length; c++)
+        {
+            if (row.GetText(c) != texts[c - 1])
+                row.SetText(c, texts[c - 1]);
+        }
     }
 }

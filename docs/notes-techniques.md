@@ -217,7 +217,7 @@ Capacité d'envoi (`World.ShippingCapacity` : réglages `shippingCapacityLevel1/
 communes puis partagée au prorata entre les échanges du soir ; utilisée le dernier jour : `World.ShippingCapacityUsed`.
 Interface (20 novembre 2026) : Communes → Transport (`TransportPage`) — colonne « Durée » des liaisons, sections « Capacité
 d'envoi » et « Chargements en route » (`GameView.TravelDays`, `ShippingCapacityOf`, `ShipmentsFrom` / `ShipmentsTo`) ;
-Statistiques — colonne « En route » (`ProductFlowView.InTransit`, relevé comme le stock). Prix de départ = coût de revient du bâtiment de référence + 30 % ; entreprises privées et SCOP avec caisse propre
+Statistiques — colonne « En route » (`ProductFlowView.InTransit`, relevé comme le stock). Le tableau des Statistiques (corrigé le 22 décembre 2026) : flux du dernier mois fini, mais stock, en-route et prix du jour (`ProductFigures.ForTable`), pour concorder avec le volet « Ressources » et Économie → Stocks. Prix de départ = coût de revient du bâtiment de référence + 30 % ; entreprises privées et SCOP avec caisse propre
 (réserve de 30 jours, le reste aux propriétaires) ; licenciements et embauches au changement de mois (public 2 %,
 SCOP 5 % après une baisse de salaire jusqu'à −20 %, privé 15 %), faillite sans argent ; énergie (chauffage, eau) payée
 par chaque bâtiment ; impôt sur la richesse des habitants (État 0,3 %, commune 0,2 % par jour). Écrits mais

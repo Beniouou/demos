@@ -86,7 +86,7 @@ va dans `docs/notes-techniques.md` (« Historique des références de simulation
   Le chantier de la carte se coordonne avec l'agent Gemini dans `coordination-carte.md` (à côté du dépôt, règles dans
   `GEMINI.md`).
 
-## État du projet (résumé au 21 décembre 2026)
+## État du projet (résumé au 22 décembre 2026)
 
 Détail de chaque point, avec les classes et les réglages : `docs/notes-techniques.md`, à lire **par section** (recherche),
 jamais en entier. Suivi par thème et points en attente : document Claude Docs « Demos — Suivi du projet »
@@ -109,7 +109,10 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   « Prêts aux communes » au pôle LI ; `Simulation.Aid.cs`, `CommuneAid`) et accords entre communes sur le stock
   communal (prix du marché LI, coûtant CO, don EG, légitimité payée à la signature ; `CommuneAccords`,
   `Simulation.Accords.cs`, Communes → Transport). Questions ouvertes : prix dynamiques (`SetPrice` volontairement non
-  branché), usage du trésor, coût du transport.
+  branché), usage du trésor, coût du transport. Corrigé le 22 décembre 2026 : écart de stock entre le volet « Ressources »
+  de la barre du haut et Économie → Statistiques, dont le tableau donnait le stock au 1er du mois ; il garde les flux du
+  mois fini mais montre le stock, l'en-route et le prix du jour (`ProductFigures.ForTable`) ; tests
+  `ResourceReadingsTests` (les lectures de stock de `GameView` concordent) et `ProductionStatsTableTests`.
 - **Chaînes de haut niveau** : plan et validation dans la carte des chaînes (`chaines.bat`, `ChainServer`), lot 1
   passé au jeu le 1er décembre 2026. Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit.
 - **Lois et politique** (codé) : lois à briques, commission des lois, légitimité par pôle (vote à crédit, usure),
@@ -182,4 +185,5 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
 | Organisation du dépôt, lancer le jeu | `README.md` |
 | Travail de l'agent de la carte | `GEMINI.md`, `coordination-carte.md` (à côté du dépôt) |
 | Prompts de sessions prêts | `prompt-*.md` (à côté du dépôt) |
+| Préparer le prompt d'une nouvelle conversation | `editeur-prompt.html` (à côté du dépôt). Il contient les identifiants des onglets du document des règles, les sections des notes techniques et les groupes de conversations : le mettre à jour quand l'un d'eux change. |
 | Maquettes | début de partie : https://claude.ai/artifact/UmQbTMaPwytPTuY7DfLtfX ; trois actes : https://claude.ai/artifact/HbnuktmxhRtVrVS84AUw97 |
