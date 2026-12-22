@@ -27,6 +27,9 @@ public sealed partial class Simulation(World world, GameClock clock)
     public static int FoundingGrantDays => Balance.Current.FoundingGrantDays;
 
     public World World { get; } = WithLegitimacyClock(world, clock);
+
+    /// <summary>Le relevé des besoins du mois en cours (22 décembre 2026), sans effet sur la partie : moyenne et plus bas.</summary>
+    public NeedMonthLedger NeedsThisMonth { get; } = new();
     public GameClock Clock { get; } = clock;
 
     /// <summary>Les dépenses de légitimité notées au relevé portent la date du jeu.</summary>
@@ -1167,6 +1170,8 @@ public sealed partial class Simulation(World world, GameClock clock)
         AdvanceMoves();
         // Les trois actes : traces de l'histoire, pensée de l'Athanor, épreuves, chantier du Grand Œuvre.
         RunActsDaily();
+        // Le relevé des besoins du mois (lecture seule) : la mesure de la règle de l'Athanor, pour la page Besoins et les alertes.
+        NeedsThisMonth.Record(Clock.Today, World.Classes);
     }
 
     private void PaySellers()

@@ -87,7 +87,7 @@ public partial class LegitimacyPage : ScrollContainer, IMenuPage
         text.Append("[table=6]");
         foreach (var (header, hint) in new[]
                  {
-                     ("Pôle", ""), ("Stock", LegitimacyText.Stock), ("Gain/jour", LegitimacyText.PerDay),
+                     ("Pôle", ""), ("Stock", LegitimacyText.Stock), ("Gain/mois", LegitimacyText.PerMonth),
                      ("Gagné", LegitimacyText.Earned), ("Dépensé", LegitimacyText.Spent), ("Solde", LegitimacyText.Balance),
                  })
             text.Append(PopulationText.Cell(hint == "" ? header : SheetText.Hint(header, hint), header: true));
@@ -97,14 +97,14 @@ public partial class LegitimacyPage : ScrollContainer, IMenuPage
             var spent = ledger.Spendings.Where(s => s.Pole == pole).Sum(s => s.Amount);
             text.Append(PopulationText.Cell(LegitimacyText.Pole(pole)));
             text.Append(PopulationText.Cell(LegitimacyText.Amount(_view.LegitimacyOf(pole))));
-            text.Append(PopulationText.Cell(LegitimacyText.Signed(earned / days)));
+            text.Append(PopulationText.Cell(RateText.LegitimacyPerMonth(earned / days)));
             text.Append(PopulationText.Cell(LegitimacyText.Signed(earned, "N1")));
             text.Append(PopulationText.Cell(LegitimacyText.Signed(-spent, "N1")));
             text.Append(PopulationText.Cell(LegitimacyText.Signed(earned - spent, "N1")));
         }
         text.Append("[/table]\n");
 
-        text.Append(SheetText.Section("D'où vient le gain (par jour)", LegitimacyText.ByLaw, "adhesion"));
+        text.Append(SheetText.Section("D'où vient le gain (par mois)", LegitimacyText.ByLaw, "adhesion"));
         var laws = ledger.Gains.GroupBy(g => g.LawId).OrderByDescending(l => l.Sum(g => g.Total)).ToList();
         if (laws.Count == 0)
             text.AppendLine(SheetText.Muted("Aucune loi n'a rapporté de légitimité."));
@@ -118,7 +118,7 @@ public partial class LegitimacyPage : ScrollContainer, IMenuPage
             {
                 text.Append(PopulationText.Cell(SheetText.Escape(law.First().LawName)));
                 foreach (var pole in Orientation.All)
-                    text.Append(PopulationText.Cell(LegitimacyText.Signed(law.Where(g => g.Pole == pole).Sum(g => g.Total) / days)));
+                    text.Append(PopulationText.Cell(RateText.LegitimacyPerMonth(law.Where(g => g.Pole == pole).Sum(g => g.Total) / days)));
             }
             text.Append("[/table]\n");
         }

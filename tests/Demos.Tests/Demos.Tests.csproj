@@ -31,6 +31,8 @@
     <Compile Include="..\..\game\scripts\Map\DomainMapMode.cs" Link="Game\DomainMapMode.cs" />
     <!-- Les relevés des produits et la ligne du tableau d'Économie → Statistiques (22 décembre 2026). -->
     <Compile Include="..\..\game\scripts\ProductionHistory.cs" Link="Game\ProductionHistory.cs" />
+    <!-- Les alertes de la Société et les taux par mois (22 décembre 2026). -->
+    <Compile Include="..\..\game\scripts\SocietyAlerts.cs" Link="Game\SocietyAlerts.cs" />
   </ItemGroup>
 
   <ItemGroup>

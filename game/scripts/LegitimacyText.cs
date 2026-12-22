@@ -65,6 +65,9 @@ public static class LegitimacyText
     public const string PerDay =
         "Le gain moyen par jour sur les jours relevés (30 au plus) : ce que produisent les groupes qui acceptent les lois orientées vers ce pôle.";
 
+    public const string PerMonth =
+        "Le gain d'un mois (30 jours) au rythme moyen des jours relevés (30 au plus) : ce que produisent les groupes qui acceptent les lois orientées vers ce pôle. Le gain par jour est dans la bulle du chiffre.";
+
     public const string Earned = "Ce que les groupes ont produit sur les jours relevés (30 au plus).";
 
     public const string Spent =
@@ -73,13 +76,13 @@ public static class LegitimacyText
     public const string Balance = "Gagné moins dépensé sur les jours relevés.";
 
     public const string ByLaw =
-        "Le gain moyen par jour de chaque loi en vigueur, pôle par pôle. Une loi ne rapporte que dans les groupes du même pôle qu'elle ; les autres la rejettent et ne produisent rien.";
+        "Le gain d'un mois (30 jours) de chaque loi en vigueur, pôle par pôle, au rythme moyen des jours relevés (le gain par jour au survol). Une loi ne rapporte que dans les groupes du même pôle qu'elle ; les autres la rejettent et ne produisent rien.";
 
     public const string Efficiency =
         "La part des effets de la loi qui arrive jusqu'à cette commune (extension et bureaucratie) : une loi mal appliquée rapporte moins.";
 
     public const string Produced =
-        "Le gain moyen par jour de ce groupe, sur les jours relevés. Un groupe qui rejette les lois (adhésion faible) ne produit presque rien.";
+        "Le gain d'un mois (30 jours) de ce groupe, au rythme moyen des jours relevés (le gain par jour au survol). Un groupe qui rejette les lois (adhésion faible) ne produit presque rien.";
 
     public const string History =
         "Le stock de chaque pôle : un point par jour sur les 30 derniers jours, puis un point par mois. Le relevé repart de zéro à chaque lancement.";

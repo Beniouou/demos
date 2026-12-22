@@ -142,6 +142,9 @@ public sealed partial class Simulation
         return total > 0 ? covered / total : 1;
     }
 
+    /// <summary>Les trois besoins que compte la sortie de l'exil (se nourrir, se loger, se distraire).</summary>
+    public static IReadOnlyList<string> ExileNeeds { get; } = [NeedCategory.Food.Id, NeedCategory.Housing.Id, NeedCategory.Leisure.Id];
+
     // Couverture du mois en cours, jour par jour, des trois besoins de la sortie de l'exil.
     private readonly Dictionary<string, (double Sum, int Days)> _monthCoverage = [];
 
@@ -208,7 +211,7 @@ public sealed partial class Simulation
             acts.FoundedOn[commune.Id] = Clock.Today;
         }
 
-        foreach (var need in new[] { NeedCategory.Food.Id, NeedCategory.Housing.Id, NeedCategory.Leisure.Id })
+        foreach (var need in ExileNeeds)
         {
             var (sum, days) = _monthCoverage.GetValueOrDefault(need);
             _monthCoverage[need] = (sum + NeedCoverage(need), days + 1);

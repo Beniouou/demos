@@ -178,7 +178,7 @@ public partial class MainMenu : HBoxContainer
             [
                 new("Budget", () => new BudgetPage(view, desk)),
                 new("Impôts", () => new RevenuePage(view, desk)),
-                new("Stocks", () => new StocksPage(view)),
+                new("Stocks", () => new StocksPage(view, ProductionHistory)),
                 new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message)), Commune: true),
                 new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus), Commune: true),
                 new("Transport", () => new TransportPage(view, desk, Focus), Commune: true),

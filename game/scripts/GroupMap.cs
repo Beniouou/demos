@@ -70,12 +70,22 @@ public partial class GroupMap : Control
         {
             var hover = _drawn.FirstOrDefault(d => d.Center.DistanceTo(motion.Position) <= d.Radius + 2);
             TooltipText = hover.Key is { } key && _bubbles.FirstOrDefault(b => b.Key == key) is { } bubble
-                ? $"{ClassTransitions.RankName(bubble.Rank)} · {string.Join(" ", bubble.Poles.Select(p => p.Code))} · {bubble.Members:N0} membres"
+                ? $"{bubble.Key}\n{ClassTransitions.RankName(bubble.Rank)} · {string.Join(" ", bubble.Poles.Select(p => p.Code))} · {bubble.Members:N0} membres"
                 : "";
         }
     }
 
     public override Control? _MakeCustomTooltip(string forText) => string.IsNullOrEmpty(forText) ? null : UiTheme.Tooltip(forText);
+
+    /// <summary>Le texte coupé en « … » pour tenir dans la largeur.</summary>
+    private static string Fit(Font font, string text, float width, int size)
+    {
+        if (font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X <= width)
+            return text;
+        while (text.Length > 1 && font.GetStringSize(text + "…", HorizontalAlignment.Left, -1, size).X > width)
+            text = text[..^1];
+        return text.TrimEnd() + "…";
+    }
 
     public override void _Draw()
     {
@@ -135,6 +145,17 @@ public partial class GroupMap : Control
             var label = bubble.Members >= 1000 ? $"{bubble.Members / 1000:0.#} k" : $"{bubble.Members:N0}";
             var width = font.GetStringSize(label, HorizontalAlignment.Left, -1, size - 3).X;
             DrawString(font, position + new Vector2(-width / 2, radius >= 12 ? 14 : 4), label, HorizontalAlignment.Left, -1, size - 3, UiTheme.Text);
+            // Le nom court du groupe au-dessus de la bulle (22 décembre 2026, Socle, « Données affichées, Société ») ; le nom
+            // complet est dans la bulle de survol.
+            var name = Fit(font, PopulationText.ShortGroupName(bubble.Key), slot.X - 4, size - 3);
+            var nameWidth = font.GetStringSize(name, HorizontalAlignment.Left, -1, size - 3).X;
+            // Au-dessus de la bulle s'il y a la place dans son quart ; sinon dessous ; sinon dedans, en haut.
+            var nameY = position.Y - radius - 4;
+            if (nameY - (size - 3) < quarterOrigin.Y + 2)
+                nameY = position.Y + radius + size - 2;
+            if (nameY > quarterOrigin.Y + quarter.Y - 2)
+                nameY = position.Y - radius * 0.35f;
+            DrawString(font, new Vector2(position.X - nameWidth / 2, nameY), name, HorizontalAlignment.Left, -1, size - 3, UiTheme.Text);
             _drawn.Add((bubble.Key, position, radius));
         }
     }

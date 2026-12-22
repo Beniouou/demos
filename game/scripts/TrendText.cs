@@ -21,6 +21,10 @@ public static class TrendText
         System.Math.Abs(change) < System.Math.Max(0.5, System.Math.Abs(now) * 0.01) ? Direction.Flat
         : change > 0 ? Direction.Up : Direction.Down;
 
+    /// <summary>Le sens d'un écart de taux (chômage, 22 décembre 2026) : il compte à partir d'un demi-point (proposition d'affichage).</summary>
+    public static Direction RateDirectionOf(double change) =>
+        System.Math.Abs(change) < 0.005 ? Direction.Flat : change > 0 ? Direction.Up : Direction.Down;
+
     /// <summary>La flèche courte : ▲, ▼, ou un trait pour stable.</summary>
     public static string Arrow(Direction direction) => direction switch
     {
@@ -56,6 +60,16 @@ public static class TrendText
     /// <summary>« Habitants de la nation : 1 234 (+12 en 30 jours) ».</summary>
     public static string Residents(double residents, double? change, int days) =>
         $"Habitants de la nation : {residents:N0} ({Over(change, days)})";
+
+    /// <summary>« Chômage dans la nation : 12 % (+1,5 point en 30 jours) », et le seuil de la règle.</summary>
+    public static string Unemployment(double rate, double? change, int days, double threshold)
+    {
+        var trend = change is { } value && days > 0
+            ? $"{(value >= 0 ? "+" : "−")}{System.Math.Abs(value) * 100:0.#} point{(System.Math.Abs(value) * 100 >= 2 ? "s" : "")} en {days} jour{(days > 1 ? "s" : "")}"
+            : "pas encore de tendance";
+        return $"Chômage dans la nation : {RateText.Percent(rate)} des habitants ({trend})\n"
+            + $"Au-delà de {RateText.Percent(threshold)} de chômeurs dans un groupe, une partie d'entre eux descend d'un rang chaque saison.";
+    }
 
     /// <summary>« Légitimité EG (Égalitaire) : 42 (+3 en 30 jours) ».</summary>
     public static string Legitimacy(string code, string poleName, double stock, double? change, int days) =>

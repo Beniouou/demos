@@ -637,6 +637,34 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   que le relevé ne suit que le trésor de l'État ; la fiche n'est remise que si elle change. **Notifications** :
   `Hud.RefreshStatus` les cache tant que la carte l'est (domaine en plein écran, le Schéma) ; elles vieillissent cachées
   (durée inchangée, encore à décider) et restent au journal.
+- Données affichées **codées le 22 décembre 2026** (choix « Données affichées, Économie » et « Société » du Socle, étape 4
+  de l'analyse des interfaces) ; lecture seule, rien de `Demos.Domain` ni de la partie ne change (simulation 3 ans :
+  98 130 / 116 698 / 118 891, 5 319 ; 609 tests). **Budget** (`BudgetPage.Month`) : « Recettes et dépenses du mois » par
+  motif tirées du relevé du trésor (30 derniers jours, `GameView.TreasuryFlows`), solde du mois, puis « au rythme actuel, le
+  trésor monte » ou « serait vide le … » (`GameView.TreasuryOutlook`, `TreasuryOutlookView` : `DailyNet`, `EmptyOn`, rien
+  au-delà d'un siècle). **Doublons** : le trésor n'est plus que dans la barre du haut et Budget, la légitimité dans la barre
+  et Légitimité ; retirés d'Impôts (la section devient « Ce que rapportent les impôts » : impôt d'État et TVA du relevé ; la
+  caisse d'une commune y reste), de Stocks et de la fiche de l'État (`StructurePage`, phrase qui renvoie à Budget et
+  Légitimité) ; Création d'entité ne montre « disponible » que pour le pôle qui paie (`FillPoles(…, payer)`).
+  **Stocks** : colonnes Total, Consommé par jour (moyenne 30 jours, `ProductionHistory.DailyUse`), Jours de réserve
+  (`ProductionHistory.ReserveDays` : stock divisé par la consommation moins la production par jour,
+  `DailyProduction`, moyennes sur 30 jours, décidé le même jour ; en rouge sous 30 jours, `StocksPage.ReserveWarningDays`,
+  proposition ; « monte » ou « stock stable » sans rouge quand la production couvre la consommation, `ReserveText`) ; répartition État · communes · privé et SCOP dans la bulle de la ligne. **Taux** (`RateText`) :
+  ce qu'un taux rapporte par mois (« ≈ 9 % de la richesse par mois », « +2,1 de légitimité par mois », 30 jours), taux par
+  jour dans la bulle : Impôts, Légitimité (colonne « Gain/mois »), Légitimité de la commune, fiche de l'État et salaires
+  de la préfecture. **Chômage** dans la barre du haut après les habitants (`GameView.UnemploymentRate`, tendance 30 jours
+  `TrendHistory.UnemploymentChange`, stable sous un demi-point, proposition d'affichage ; rouge et flèche montante rouge,
+  `UiTheme.ShowTrend(…, upIsBad)`) ; alerte `AlertKind.Unemployment` pour une commune au-dessus de
+  `ClassTransitions.UnemploymentThreshold` ; Habitants écrit les chômeurs en rouge au-dessus. **Besoins** : chaque case
+  donne la moyenne du mois en cours, plus bas du mois dans la bulle (`NeedMonthLedger`, relevé chaque jour par
+  `Simulation.NeedsThisMonth` avec la mesure de l'Athanor `NeedCoverage`, pondéré par les membres, repart au 1er du mois ;
+  `GameView.NeedsThisMonth`) ; alerte `AlertKind.NeedDip` d'un besoin sous 80 % en moyenne du mois
+  (`SocietyAlerts.NeedDipThreshold`, proposition ; Se nourrir écarté si la faim est déjà signalée) ; l'Athanor dit quel
+  besoin est sous 90 % ce mois-ci (`GameView.ExileNeedsThisMonth`, `Simulation.ExileNeeds`). **Noms** : Comparatif
+  « Légitimité surtout » (colonne Commune à 140 px pour que tout tienne en 1 600 px), Habitants « Part des habitants par
+  pôle », Groupes et attentes : nom court sur chaque bulle (`PopulationText.ShortGroupName`, coupé par `GroupMap.Fit`,
+  dessous si la place manque au-dessus), nom complet dans la bulle de survol. Tests `DisplayedDataTests`,
+  `SocietyAlertsTests` (`SocietyAlerts.cs` compilé dans les tests).
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

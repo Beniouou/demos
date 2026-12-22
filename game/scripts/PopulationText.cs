@@ -11,6 +11,13 @@ public static class PopulationText
 {
     public static string RankName(Rank rank) => ClassTransitions.RankName(rank).ToLowerInvariant();
 
+    /// <summary>
+    /// Le nom court d'un groupe, pour les bulles de Groupes et attentes (22 décembre 2026) : « Professions intermédiaires
+    /// libertaires » devient « Interm. libertaires » ; les autres noms restent entiers.
+    /// </summary>
+    public static string ShortGroupName(string name) =>
+        name.StartsWith(ClassTransitions.RankName(Demos.Domain.Population.Rank.Intermediate)) ? "Interm." + name[ClassTransitions.RankName(Demos.Domain.Population.Rank.Intermediate).Length..] : name;
+
     public const string Members =
         "Les membres des groupes locaux de la commune. Ils peuvent différer un peu des habitants, qui comptent les membres "
         + "selon leur commune de résidence.";
@@ -33,7 +40,7 @@ public static class PopulationText
         + "et diminue de 0,6 % à 0 %.";
 
     public const string NeedsTable =
-        "Pour chaque besoin et chaque rang, la part couverte au dernier jour, en moyenne sur les membres des groupes (vert : "
+        "Pour chaque besoin et chaque rang, la part couverte en moyenne depuis le 1er du mois (la mesure de la règle de l'Athanor), pondérée par les membres des groupes ; le plus bas du mois et le dernier jour sont dans la bulle de la case (vert : "
         + "tout couvert, rouge : rien). Un besoin durable (vêtements, meubles) est couvert à hauteur de ce que les membres "
         + "possèdent par rapport à la possession visée de leur rang.";
 

@@ -6,54 +6,29 @@ using Godot;
 namespace Demos.Game;
 
 /// <summary>
-/// Économie → Stocks (décidé le 21 novembre 2026) : le trésor de l'État, puis chaque produit rangé par famille avec son
-/// total dans toutes les communes ; déplié, un produit montre sa répartition entre les communes. En bas, le stockage de
-/// chaque commune.
+/// Économie → Stocks (décidé le 21 novembre 2026) : chaque produit rangé par famille avec son total dans toutes les
+/// communes, ce qu'on en consomme par jour (moyenne sur 30 jours) et les jours de réserve, en rouge sous 30 jours
+/// (22 décembre 2026, Socle, « Données affichées, Économie » ; le trésor n'y est plus). La répartition entre l'État, les
+/// communes et le privé est dans la bulle de la ligne ; déplié, un produit montre sa part dans chaque commune. En bas, le
+/// stockage de chaque commune.
 /// </summary>
 public partial class StocksPage : VBoxContainer, IMenuPage
 {
+    /// <summary>Sous ce nombre de jours de réserve, le chiffre est rouge (proposition, 22 décembre 2026).</summary>
+    public const double ReserveWarningDays = 30;
+
     private readonly GameView _view = null!;
-    private readonly Label _treasuryLabel = null!;
-    private readonly Label _taxLabel = null!;
+    private readonly ProductionHistory _history = null!;
     private readonly Tree _tree = null!;
     private string _lastShape = "";
 
-    public StocksPage(GameView view)
+    public StocksPage(GameView view, ProductionHistory history)
     {
         _view = view;
+        _history = history;
         AddThemeConstantOverride("separation", 10);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         SizeFlagsVertical = SizeFlags.ExpandFill;
-
-        // ---- En-tête : Trésor de l'État ----
-        var headerPanel = new PanelContainer();
-        var headerMargin = UiTheme.Margin(8);
-        headerPanel.AddChild(headerMargin);
-        var headerRow = new HBoxContainer();
-        headerRow.AddThemeConstantOverride("separation", 12);
-        headerMargin.AddChild(headerRow);
-
-        var treasuryIcon = IconRegistry.GetTreasuryIcon(24);
-        if (treasuryIcon != null)
-        {
-            var iconRect = new TextureRect
-            {
-                Texture = treasuryIcon,
-                CustomMinimumSize = new Vector2(treasuryIcon.GetWidth(), treasuryIcon.GetHeight()),
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            };
-            headerRow.AddChild(iconRect);
-        }
-
-        _treasuryLabel = UiTheme.Title("Trésor de l'État : —");
-        headerRow.AddChild(_treasuryLabel);
-
-        headerRow.AddChild(new VSeparator());
-
-        _taxLabel = UiTheme.Caption("Impôt d'État : —");
-        headerRow.AddChild(_taxLabel);
-
-        AddChild(headerPanel);
 
         // ---- Les stocks par produit, puis leur répartition entre les communes ----
         _tree = new Tree
@@ -62,12 +37,10 @@ public partial class StocksPage : VBoxContainer, IMenuPage
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill,
             FocusMode = FocusModeEnum.None,
-            Columns = 5,
+            Columns = 4,
         };
-        // Les stocks par propriétaire (décidé le 8 décembre 2026) : ce qui est à l'État, ce qui est aux communes ; le reste
-        // est au privé et aux SCOP.
-        // « Répartition » à 240 px : « Première commune seule » y tient entier (corrigé le 22 décembre 2026).
-        var headers = new[] { ("Produit", 0), ("Total", 110), ("Répartition", 240), ("dont État", 100), ("dont communes", 120) };
+        // Les colonnes décidées le 22 décembre 2026 ; avant : Répartition, dont État, dont communes (passées dans la bulle).
+        var headers = new[] { ("Produit", 0), ("Total", 110), ("Consommé par jour", 160), ("Jours de réserve", 150) };
         for (var i = 0; i < headers.Length; i++)
         {
             _tree.SetColumnTitle(i, headers[i].Item1);
@@ -75,6 +48,8 @@ public partial class StocksPage : VBoxContainer, IMenuPage
             if (i > 0)
                 _tree.SetColumnCustomMinimumWidth(i, headers[i].Item2);
         }
+        _tree.SetColumnTitleTooltipText(2, $"Ce qu'utilisent chaque jour les habitants et les bâtiments, en moyenne sur les {ProductionHistory.UseDays} derniers jours, dans toutes les communes.");
+        _tree.SetColumnTitleTooltipText(3, $"Le stock divisé par la consommation moins la production par jour : combien de jours il dure à ce rythme. En rouge sous {ReserveWarningDays:0} jours (proposition). « monte » ou « stock stable » quand la production couvre la consommation.");
         _tree.SetColumnTitlesVisible(true);
         _tree.AddThemeColorOverride("font_color", UiTheme.Text);
         _tree.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
@@ -87,9 +62,6 @@ public partial class StocksPage : VBoxContainer, IMenuPage
 
     public void Refresh()
     {
-        _treasuryLabel.Text = $"Trésor de l'État : {_view.TreasuryBalance:N0}";
-        _taxLabel.Text = $"Impôt d'État : {_view.StateTaxRate:P2} par jour";
-
         var communes = _view.Communes();
         var stocks = StocksByProduct(communes);
         // La forme : les produits et, pour chacun, ses communes dans l'ordre de leur part. Elle seule refait l'arbre ;
@@ -149,7 +121,6 @@ public partial class StocksPage : VBoxContainer, IMenuPage
             {
                 var productItem = Row(familyItem, ProductKey(productId), IconRegistry.GetProductIcon(productId, 18));
                 productItem.SetText(0, ProductFamilies.NameOfProduct(_view, productId));
-                productItem.SetCustomColor(2, UiTheme.Muted);
                 foreach (var (commune, _) in stocks[productId])
                 {
                     var shareItem = Row(productItem, ShareKey(productId, commune.Id), null);
@@ -196,10 +167,17 @@ public partial class StocksPage : VBoxContainer, IMenuPage
             var total = shares.Sum(s => s.Quantity);
             if (_items.TryGetValue(ProductKey(productId), out var productItem))
             {
+                var use = _history.DailyUse(productId);
+                var made = _history.DailyProduction(productId);
+                var reserve = ProductionHistory.ReserveDays(total, use, made);
                 Set(productItem, 1, $"{total:N0}");
-                Set(productItem, 2, shares.Count == 1 ? $"{shares[0].Commune.Name} seule" : $"{shares.Count} communes");
-                Set(productItem, 3, $"{shares.Sum(s => s.Commune.StateStock.GetValueOrDefault(productId)):N0}");
-                Set(productItem, 4, $"{shares.Sum(s => s.Commune.CommuneStock.GetValueOrDefault(productId)):N0}");
+                Set(productItem, 2, use is { } perDay ? $"{perDay:N1}" : "–");
+                Set(productItem, 3, ProductionHistory.ReserveText(total, use, made));
+                productItem.SetCustomColor(3, reserve is { } low && low < ReserveWarningDays ? UiTheme.Danger : UiTheme.Text);
+                var state = shares.Sum(s => s.Commune.StateStock.GetValueOrDefault(productId));
+                var commune = shares.Sum(s => s.Commune.CommuneStock.GetValueOrDefault(productId));
+                Tooltip(productItem, StocksTooltip(ProductFamilies.NameOfProduct(_view, productId), total, state, commune, shares.Count,
+                    shares.Count == 1 ? shares[0].Commune.Name : null, use, made));
             }
             foreach (var (commune, quantity) in shares)
             {
@@ -207,10 +185,11 @@ public partial class StocksPage : VBoxContainer, IMenuPage
                     continue;
                 var part = total > 0 ? quantity / total : 0;
                 Set(shareItem, 1, $"{quantity:N0}");
-                Set(shareItem, 2, $"{part:P0}");
-                shareItem.SetIcon(2, Bar(part));
-                Set(shareItem, 3, $"{commune.StateStock.GetValueOrDefault(productId):N0}");
-                Set(shareItem, 4, $"{commune.CommuneStock.GetValueOrDefault(productId):N0}");
+                Set(shareItem, 3, $"{part:P0} du total");
+                shareItem.SetIcon(3, Bar(part));
+                Tooltip(shareItem, $"{commune.Name} : {quantity:N0}\n"
+                    + $"État {commune.StateStock.GetValueOrDefault(productId):N0} · commune {commune.CommuneStock.GetValueOrDefault(productId):N0} · "
+                    + $"privé et SCOP {System.Math.Max(0, quantity - commune.StateStock.GetValueOrDefault(productId) - commune.CommuneStock.GetValueOrDefault(productId)):N0}");
             }
         }
 
@@ -220,9 +199,28 @@ public partial class StocksPage : VBoxContainer, IMenuPage
                 continue;
             var fill = commune.StorageCapacity > 0 ? commune.Stored / commune.StorageCapacity : 0;
             Set(storageItem, 1, $"{commune.Stored:N0} / {commune.StorageCapacity:N0}");
-            Set(storageItem, 2, $"{fill:P0}");
-            storageItem.SetIcon(2, Bar(fill));
+            Set(storageItem, 3, $"{fill:P0} plein");
+            storageItem.SetIcon(3, Bar(fill));
         }
+    }
+
+    /// <summary>
+    /// La bulle d'un produit : sa répartition entre l'État, les communes et le privé (décidé le 22 décembre 2026 : elle était
+    /// en colonnes), ses communes et sa consommation.
+    /// </summary>
+    private static string StocksTooltip(string name, double total, double state, double commune, int communes, string? onlyCommune, double? use, double? made) =>
+        $"{name} : {total:N0} dans {(onlyCommune is { } only ? only + " seule" : $"{communes} communes")}\n"
+        + $"État {state:N0} · communes {commune:N0} · privé et SCOP {System.Math.Max(0, total - state - commune):N0}\n"
+        + (use is { } perDay
+            ? $"Consommé : {perDay:N1} par jour en moyenne sur les {ProductionHistory.UseDays} derniers jours"
+                + (made is { } produced ? $" · produit : {produced:N1} par jour" : "")
+            : "Consommation : pas encore de relevé (il se prend chaque jour joué)");
+
+    private void Tooltip(TreeItem item, string text)
+    {
+        for (var c = 0; c < _tree.Columns; c++)
+            if (item.GetTooltipText(c) != text)
+                item.SetTooltipText(c, text);
     }
 
     // Une petite barre de part (0 à 100 %), une image par pour cent, gardée.

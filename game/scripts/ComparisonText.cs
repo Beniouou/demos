@@ -14,7 +14,7 @@ public static class ComparisonText
         ComparisonColumn.TaxRate => "Impôt",
         ComparisonColumn.Storage => "Stock",
         ComparisonColumn.Adhesion => "Adhésion",
-        _ => "Pôle principal",
+        _ => "Légitimité surtout",
     };
 
     /// <summary>La bulle de l'en-tête : ce que dit la colonne (et le mot du glossaire, s'il y en a un).</summary>
@@ -29,7 +29,7 @@ public static class ComparisonText
         ComparisonColumn.TaxRate => "Impôt communal, par jour (il se change par une loi).",
         ComparisonColumn.Storage => "Part du stockage de la commune occupée (le détail au survol de la case).",
         ComparisonColumn.Adhesion => "Adhésion moyenne des classes de la commune." + GlossaryText.Tooltip("adhesion"),
-        _ => "Le pôle qui tire le plus de légitimité de la commune sur les 30 derniers jours, et sa part." + GlossaryText.Tooltip("legitimite"),
+        _ => "Légitimité surtout : le pôle qui tire le plus de légitimité de la commune sur les 30 derniers jours, et sa part de la légitimité produite (nommée ainsi le 22 décembre 2026 pour ne pas la confondre avec la part des habitants par pôle)." + GlossaryText.Tooltip("legitimite"),
     };
 
     public static string Residents(CommuneRow row) =>

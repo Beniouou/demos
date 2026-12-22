@@ -177,7 +177,12 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   simple avec l'insigne du pôle), noms entiers (Schéma : groupes sur deux lignes ; Chaîne de production : largeur par
   colonne ; Stocks : « Répartition » à 240 px), légitimité au même format partout (`LegitimacyText.Amount`, une décimale,
   aussi dans la barre du haut ; plus de « −0,0 » : « < 0,1 »), Impôts → « Recettes et dépenses » tirées du relevé du trésor
-  sur 30 jours, notifications cachées tant que le Schéma est en plein écran (durée inchangée).
+  sur 30 jours (devenu « Ce que rapportent les impôts »), notifications cachées tant que le Schéma est en plein écran (durée inchangée).
+  Données affichées **codées le 22 décembre 2026** (Socle, « Données affichées ») : Budget avec recettes et dépenses du mois
+  et date où le trésor serait vide ; trésor et légitimité seulement dans la barre du haut et leur page ; Stocks en Total /
+  Consommé par jour / Jours de réserve ; taux montrés par mois (`RateText`) ; chômage dans la barre du haut et alerte ;
+  Besoins en moyenne du mois (`NeedMonthLedger`) et alerte de creux sous 80 % (proposition) ; Athanor qui dit le besoin
+  sous 90 % ; noms courts des groupes. Détail : notes techniques, section Interface.
 - **Outils** : point du 21 décembre 2026 : `simuler` refuse une distance « commune=km » illisible, le rapport nomme un
   emplacement refusé (« hors de la carte ») ; fichiers `.bat` en ASCII et CRLF vérifiés par `SimulationToolTests`.
 

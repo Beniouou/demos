@@ -50,19 +50,19 @@ public partial class CommuneLegitimacyPage : ScrollContainer, IMenuPage
         var nation = ledger.Gains.Sum(g => g.Total) / days;
 
         var text = new StringBuilder(SheetText.Heading($"LÉGITIMITÉ PRODUITE À {commune.Name.ToUpperInvariant()}"));
-        text.AppendLine($"{SheetText.Hint("Par jour", LegitimacyText.PerDay)} {LegitimacyText.Signed(total)}"
+        text.AppendLine($"{SheetText.Hint("Par mois", LegitimacyText.PerMonth)} {RateText.LegitimacyPerMonth(total)}"
             + (nation > 0 ? $" · {total / nation:P0} du pays" : ""));
         text.AppendLine(SheetText.Muted(ledger.Days == 0
             ? "Aucun jour joué encore : les gains s'affichent après le premier jour."
             : $"Moyenne sur les {ledger.Days} derniers jours joués."));
         text.AppendLine(string.Join("   ", Orientation.All.Select(pole =>
-            $"{LegitimacyText.PoleCode(pole)} {LegitimacyText.Signed(gains.Where(g => g.Pole == pole).Sum(g => g.Total) / days)}")));
+            $"{LegitimacyText.PoleCode(pole)} {RateText.LegitimacyPerMonth(gains.Where(g => g.Pole == pole).Sum(g => g.Total) / days)}")));
 
         text.Append(SheetText.Section("Par groupe", LegitimacyText.Produced));
         text.Append("[table=5]");
         foreach (var (header, hint) in new[]
                  {
-                     ("Groupe", ""), ("Membres", ""), ("Pôles", ""), ("Adhésion", LegitimacyText.Adhesion), ("Produit/jour", LegitimacyText.Produced),
+                     ("Groupe", ""), ("Membres", ""), ("Pôles", ""), ("Adhésion", LegitimacyText.Adhesion), ("Produit/mois", LegitimacyText.Produced),
                  })
             text.Append(PopulationText.Cell(hint == "" ? header : SheetText.Hint(header, hint), header: true));
         foreach (var group in commune.Classes.OrderByDescending(c => gains.Where(g => g.ClassId == c.Id).Sum(g => g.Total)))
@@ -71,7 +71,7 @@ public partial class CommuneLegitimacyPage : ScrollContainer, IMenuPage
             text.Append(PopulationText.Cell($"{group.Population:N0}"));
             text.Append(PopulationText.Cell(string.Join(" ", (group.Poles ?? []).Select(LegitimacyText.PoleCode))));
             text.Append(PopulationText.Cell($"{group.Adhesion:P0}"));
-            text.Append(PopulationText.Cell(LegitimacyText.Signed(gains.Where(g => g.ClassId == group.Id).Sum(g => g.Total) / days)));
+            text.Append(PopulationText.Cell(RateText.LegitimacyPerMonth(gains.Where(g => g.ClassId == group.Id).Sum(g => g.Total) / days)));
         }
         text.Append("[/table]\n");
 
@@ -88,7 +88,7 @@ public partial class CommuneLegitimacyPage : ScrollContainer, IMenuPage
         text.Append("[table=3]");
         text.Append(PopulationText.Cell("Loi", header: true));
         text.Append(PopulationText.Cell(SheetText.Hint("Efficacité ici", LegitimacyText.Efficiency), header: true));
-        text.Append(PopulationText.Cell(SheetText.Hint("Produit/jour", LegitimacyText.ByLaw), header: true));
+        text.Append(PopulationText.Cell(SheetText.Hint("Produit/mois", LegitimacyText.ByLaw), header: true));
         foreach (var (lawId, lawName) in lawIds)
         {
             var byPole = Orientation.All
@@ -98,7 +98,7 @@ public partial class CommuneLegitimacyPage : ScrollContainer, IMenuPage
             text.Append(PopulationText.Cell($"{_view.LawEfficiencyIn(lawId, commune.Id):P0}"));
             text.Append(PopulationText.Cell(byPole.Count == 0
                 ? SheetText.Muted("rien ou presque")
-                : string.Join("   ", byPole.Select(p => $"{LegitimacyText.PoleCode(p.Pole)} {LegitimacyText.Signed(p.Value)}"))));
+                : string.Join("   ", byPole.Select(p => $"{LegitimacyText.PoleCode(p.Pole)} {RateText.LegitimacyPerMonth(p.Value)}"))));
         }
         text.Append("[/table]\n");
         return text.ToString();

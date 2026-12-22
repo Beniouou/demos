@@ -44,7 +44,8 @@ public partial class AthanorPage : VBoxContainer, IMenuPage
     public void Refresh()
     {
         var acts = _view.Acts();
-        var shape = $"{acts.Act}|{acts.ExileOver}|{acts.Thought:0}|{acts.Proposals.Count}|{acts.AthanorBuilt}|"
+        System.Collections.Generic.IReadOnlyList<ExileNeedView> exileNeeds = acts.Act == Act.Exile ? _view.ExileNeedsThisMonth() : [];
+        var shape = string.Join(",", exileNeeds.Select(n => $"{n.NeedId}:{n.Average:P0}")) + $"|{acts.Act}|{acts.ExileOver}|{acts.Thought:0}|{acts.Proposals.Count}|{acts.AthanorBuilt}|"
             + string.Join(",", acts.ExileConditions.Select(c => c.Met))
             + string.Join(",", acts.Questions.Select(q => $"{q.AnswerId}:{q.Trial?.Id}:{q.Trial?.Done}:{string.Join("", q.Trial?.Conditions.Select(c => c.Held ? "1" : "0") ?? [])}"));
         if (shape == _shape)
@@ -75,7 +76,7 @@ public partial class AthanorPage : VBoxContainer, IMenuPage
 
         if (acts.Act == Act.Exile)
         {
-            BuildExile(column, acts);
+            BuildExile(column, acts, exileNeeds);
             return;
         }
 
@@ -93,14 +94,28 @@ public partial class AthanorPage : VBoxContainer, IMenuPage
         BuildPath(column, acts);
     }
 
-    private static void BuildExile(VBoxContainer column, ActsView acts)
+    private static void BuildExile(VBoxContainer column, ActsView acts, System.Collections.Generic.IReadOnlyList<ExileNeedView> needs)
     {
         column.AddChild(Wrapped("Le fourneau des alchimistes, où l'œuvre au noir devient blanche. Il se bâtit une fois l'exil derrière vous :"));
         foreach (var (text, met) in acts.ExileConditions)
             column.AddChild(Check(text, met));
+        // Le mois en cours (22 décembre 2026, Socle, « Données affichées, Société ») : la règle compte la moyenne du mois.
+        if (needs.Count > 0)
+            column.AddChild(Wrapped(ExileMonth(needs)));
         column.AddChild(Wrapped(acts.ExileOver
             ? "L'exil est derrière vous : bâtissez l'Athanor (Économie → Construire). L'acte II commencera quand il sera achevé."
             : "Quand tout est rempli, l'Athanor devient constructible."));
+    }
+
+    /// <summary>« Ce mois-ci : Se nourrir 96 %, Se loger 100 %, Se distraire 72 %. Sous les 90 % : Se distraire… »</summary>
+    private static string ExileMonth(System.Collections.Generic.IReadOnlyList<ExileNeedView> needs)
+    {
+        var threshold = needs[0].Threshold;
+        var text = "Ce mois-ci, en moyenne : " + string.Join(", ", needs.Select(n => $"{FlowText.NeedName(n.NeedId)} {n.Average:P0}")) + ". ";
+        var below = needs.Where(n => !n.Met).ToList();
+        return below.Count == 0
+            ? text + $"Tous sont à {threshold:P0} ou plus : le mois comptera s'il finit ainsi."
+            : text + $"Sous les {threshold:P0} : {string.Join(", ", below.Select(n => FlowText.NeedName(n.NeedId)))}. S'il finit ainsi, le mois ne comptera pas et le compte repartira de zéro.";
     }
 
     private static void BuildProgress(VBoxContainer column, ActsView acts)

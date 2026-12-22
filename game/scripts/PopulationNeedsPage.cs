@@ -10,7 +10,7 @@ namespace Demos.Game;
 /// <summary>
 /// Société → Besoins (décidé le 21 novembre 2026), en lecture : pour toute la nation ou une commune, un tableau en
 /// couleurs avec une ligne par besoin et une colonne par rang (plus « Tous »), du vert au rouge selon la part couverte
-/// au dernier jour. Un clic sur une case montre dessous la cause du manque (couvert, faute d'argent, faute de produits
+/// en moyenne sur le mois en cours (22 décembre 2026 ; avant : au dernier jour, qui reste dans la bulle). Un clic sur une case montre dessous la cause du manque (couvert, faute d'argent, faute de produits
 /// ou de places), les groupes de ce rang et ce que leurs manques produisent (croissance, pôles).
 /// </summary>
 public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
@@ -37,7 +37,7 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         content.AddChild(_commune.Row());
 
         var title = Text();
-        title.Text = SheetText.Section("Part de chaque besoin couverte au dernier jour", PopulationText.NeedsTable, "besoin")
+        title.Text = SheetText.Section("Part de chaque besoin couverte, moyenne du mois", PopulationText.NeedsTable, "besoin")
             + SheetText.Muted("Cliquez sur une case pour voir pourquoi ça manque.");
         content.AddChild(title);
 
@@ -70,14 +70,17 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
             _commune.Button.SetItemText(0, "Toute la nation");
         var chosen = _commune.SelectedId is { } id ? communes.Where(c => c.Id == id).ToList() : communes;
         var stats = PopulationStats.Of(chosen);
+        // La moyenne du mois en cours (22 décembre 2026), la mesure de la règle de l'Athanor ; le dernier jour reste dans la bulle.
+        var month = _view.NeedsThisMonth(_commune.SelectedId);
 
         var needs = stats.NeedCells.Keys.Select(k => k.Need).Distinct()
             .OrderBy(n => System.Array.IndexOf(NeedOrder, n) is var i && i >= 0 ? i : int.MaxValue).ThenBy(n => n).ToList();
-        var key = $"{_commune.SelectedId}|{_selected}|" + string.Join(";", stats.NeedCells.Select(c => $"{c.Key}:{c.Value.Coverage:P0}"));
+        var key = $"{_commune.SelectedId}|{_selected}|" + string.Join(";", stats.NeedCells.Select(c => $"{c.Key}:{c.Value.Coverage:P0}"))
+            + "|" + string.Join(";", month.Select(c => $"{c.Key}:{c.Value.Average:P0}:{c.Value.Lowest:P0}"));
         if (key != _gridKey)
         {
             _gridKey = key;
-            BuildGrid(stats, needs);
+            BuildGrid(stats, needs, month);
         }
 
         var detail = Detail(chosen, stats);
@@ -100,7 +103,7 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         }
     }
 
-    private void BuildGrid(PopulationStats stats, IReadOnlyList<string> needs)
+    private void BuildGrid(PopulationStats stats, IReadOnlyList<string> needs, IReadOnlyDictionary<(string Need, Rank? Rank), NeedMonthView> month)
     {
         foreach (var child in _grid.GetChildren())
         {
@@ -130,12 +133,12 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         {
             _grid.AddChild(new Label { Text = FlowText.NeedName(need), TooltipText = PopulationText.NeedHint(need), MouseFilter = MouseFilterEnum.Pass });
             foreach (var rank in ranks)
-                _grid.AddChild(Cell(stats, need, rank));
+                _grid.AddChild(Cell((need, rank), stats, month));
         }
     }
 
     /// <summary>Une case : la part couverte, sur un fond du vert (tout couvert) au rouge (rien) ; un clic la choisit.</summary>
-    private Control Cell((string Need, Rank? Rank) key, PopulationStats stats)
+    private Control Cell((string Need, Rank? Rank) key, PopulationStats stats, IReadOnlyDictionary<(string Need, Rank? Rank), NeedMonthView> month)
     {
         var button = new Button { SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 30) };
         if (!stats.NeedCells.TryGetValue(key, out var cell))
@@ -146,10 +149,12 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
             return button;
         }
 
-        button.Text = $"{cell.Coverage:P0}";
-        var color = UiTheme.Danger.Lerp(UiTheme.Accent, (float)System.Math.Clamp(cell.Coverage * 2, 0, 1));
-        if (cell.Coverage > 0.5)
-            color = UiTheme.Accent.Lerp(Good, (float)System.Math.Clamp((cell.Coverage - 0.5) * 2, 0, 1));
+        // La moyenne du mois en cours ; sans relevé du mois (avant le premier jour joué), le dernier jour.
+        var shown = month.TryGetValue(key, out var thisMonth) ? thisMonth.Average : cell.Coverage;
+        button.Text = $"{shown:P0}";
+        var color = UiTheme.Danger.Lerp(UiTheme.Accent, (float)System.Math.Clamp(shown * 2, 0, 1));
+        if (shown > 0.5)
+            color = UiTheme.Accent.Lerp(Good, (float)System.Math.Clamp((shown - 0.5) * 2, 0, 1));
         var selected = key == _selected;
         foreach (var state in new[] { "normal", "hover", "pressed" })
         {
@@ -164,7 +169,10 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         }
         button.AddThemeColorOverride("font_color", UiTheme.Text);
         button.AddThemeColorOverride("font_hover_color", UiTheme.Text);
-        button.TooltipText = $"Couvert {cell.Coverage:P0} · faute d'argent {cell.MoneyShortfall:P0} · faute de produits ou de places {cell.SupplyShortage:P0}";
+        button.TooltipText = (thisMonth is not null
+                ? $"Moyenne du mois : {thisMonth.Average:P0} sur {thisMonth.Days} jour{(thisMonth.Days > 1 ? "s" : "")} · plus bas du mois : {thisMonth.Lowest:P0}\n"
+                : "Pas encore de relevé du mois : le dernier jour.\n")
+            + $"Dernier jour : couvert {cell.Coverage:P0} · faute d'argent {cell.MoneyShortfall:P0} · faute de produits ou de places {cell.SupplyShortage:P0}";
         button.Pressed += () =>
         {
             _selected = key;
@@ -172,8 +180,6 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         };
         return button;
     }
-
-    private Control Cell(PopulationStats stats, string need, Rank? rank) => Cell((need, rank), stats);
 
     /// <summary>Le vert d'un besoin couvert (le rouge est UiTheme.Danger, l'orange UiTheme.Accent).</summary>
     private static readonly Color Good = new("#46a758");
@@ -186,7 +192,7 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage
         if (!stats.NeedCells.TryGetValue(_selected, out var cell))
             return text + SheetText.Muted("Pas de relevé pour cette case : ce rang n'a pas ce besoin, ou personne dans ce rang.");
 
-        text.AppendLine($"Couvert {cell.Coverage:P0} · {SheetText.Hint("faute d'argent", PopulationText.MoneyShortfall)} {cell.MoneyShortfall:P0} · "
+        text.AppendLine($"Au dernier jour : couvert {cell.Coverage:P0} · {SheetText.Hint("faute d'argent", PopulationText.MoneyShortfall)} {cell.MoneyShortfall:P0} · "
             + $"{SheetText.Hint("faute de produits ou de places", PopulationText.SupplyShortage)} {cell.SupplyShortage:P0}");
 
         // Les groupes concernés, du plus mal servi au mieux servi.

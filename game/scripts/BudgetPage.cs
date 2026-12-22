@@ -17,6 +17,7 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
     private readonly GameView _view = null!;
     private readonly PlayerDesk _desk = null!;
     private readonly RichTextLabel _summary = null!;
+    private readonly RichTextLabel _month = null!;
     private readonly Dictionary<BudgetItem, SpinBox> _spins = [];
     private readonly Dictionary<BudgetItem, Label> _voted = [];
     private readonly Dictionary<BudgetItem, Label> _costs = [];
@@ -27,7 +28,7 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
     private readonly RichTextLabel _pending = null!;
     private readonly Label _message = null!;
     private readonly RichTextLabel _funds = null!;
-    private string _summaryText = "", _fundsText = "", _pendingText = "";
+    private string _summaryText = "", _monthText = "", _fundsText = "", _pendingText = "";
     private bool _filling;
 
     public BudgetPage(GameView view, PlayerDesk desk)
@@ -41,6 +42,9 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
 
         _summary = LegitimacyPage.Text();
         content.AddChild(_summary);
+
+        _month = LegitimacyPage.Text();
+        content.AddChild(_month);
 
         var draftTitle = LegitimacyPage.Text();
         draftTitle.Text = SheetText.Section("Prochain budget (brouillon)", BudgetText.Draft);
@@ -245,6 +249,7 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
 
         // Les textes ne sont remis que s'ils ont changé : sinon la page remonterait en haut à chaque image.
         Set(_summary, ref _summaryText, Summary(budget));
+        Set(_month, ref _monthText, Month(_view.TreasuryOutlook()));
         Set(_pending, ref _pendingText, Pending(budget));
         Set(_funds, ref _fundsText, Funds(budget));
 
@@ -309,6 +314,48 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
         text.Append(PopulationText.Cell($"{budget.Lines.Sum(l => l.Available):N0}"));
         text.Append(PopulationText.Cell($"{budget.Lines.Sum(l => l.Projected):N0}"));
         text.Append("[/table]");
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// Le mois du trésor (22 décembre 2026, Socle, « Données affichées, Économie ») : les recettes puis les dépenses par motif,
+    /// tirées du relevé des mouvements du trésor (30 derniers jours, le même que la bulle du trésor), le solde du mois et,
+    /// au rythme actuel, le jour où le trésor serait vide (ou « le trésor monte »).
+    /// </summary>
+    private static string Month(TreasuryOutlookView outlook)
+    {
+        var flows = outlook.Flows;
+        var text = new StringBuilder(SheetText.Section("Recettes et dépenses du mois", BudgetText.Month));
+        if (flows.Flows.Count == 0)
+            return text.Append(SheetText.Muted("Pas encore de relevé : il commence après la première journée jouée.")).ToString();
+        var since = flows.Since is { } start && flows.Days > 1 ? $", depuis le {WorldText.DayLabel(start)}" : "";
+        text.AppendLine(SheetText.Muted(flows.Days > 1 ? $"Sur les {flows.Days} derniers jours{since}." : "Aujourd'hui seulement."));
+
+        static string Cell(string value, bool right = false) =>
+            right ? $"[cell padding=0,0,16,2][right]{value}[/right][/cell]" : $"[cell padding=0,0,16,2]{value}[/cell]";
+        text.Append("[table=2]");
+        text.Append(Cell("[b]Recettes[/b]")).Append(Cell($"[b]+{flows.In:N0}[/b]", true));
+        foreach (var flow in flows.Flows.Where(f => f.In >= 0.5).OrderByDescending(f => f.In))
+            text.Append(Cell($"   {SheetText.Escape(TrendText.FlowName(flow.Flow))}")).Append(Cell($"+{flow.In:N0}", true));
+        text.Append(Cell("[b]Dépenses[/b]")).Append(Cell($"[b]−{flows.Out:N0}[/b]", true));
+        foreach (var flow in flows.Flows.Where(f => f.Out >= 0.5).OrderByDescending(f => f.Out))
+            text.Append(Cell($"   {SheetText.Escape(TrendText.FlowName(flow.Flow))}")).Append(Cell($"−{flow.Out:N0}", true));
+        var net = outlook.Net;
+        var color = (net < 0 ? UiTheme.Danger : UiTheme.Rising).ToHtml(false);
+        text.Append(Cell(SheetText.Hint("[b]Solde du mois[/b]", BudgetText.MonthBalance)))
+            .Append(Cell($"[b][color=#{color}]{(net < 0 ? "−" : "+")}{System.Math.Abs(net):N0}[/color][/b]", true));
+        text.AppendLine("[/table]");
+
+        var perMonth = outlook.DailyNet * TreasuryLedger.Days;
+        if (outlook.Rising)
+            text.AppendLine($"[color=#{UiTheme.Rising.ToHtml(false)}]Au rythme actuel, le trésor monte[/color] "
+                + SheetText.Muted($"(≈ +{perMonth:N0} par mois)."));
+        else if (outlook.EmptyOn is { } empty)
+            text.AppendLine($"[color=#{UiTheme.Danger.ToHtml(false)}]Au rythme actuel, le trésor serait vide le {WorldText.DayLabel(empty)}[/color] "
+                + SheetText.Muted($"(≈ −{-perMonth:N0} par mois)."));
+        else
+            text.AppendLine($"Au rythme actuel, le trésor baisse, mais ne serait pas vide avant un siècle "
+                + SheetText.Muted($"(≈ −{-perMonth:N0} par mois)."));
         return text.ToString();
     }
 

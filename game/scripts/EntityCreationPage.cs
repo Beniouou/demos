@@ -178,7 +178,7 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
     {
         var settings = Balance.Current;
         // La charte se choisit librement : tous les pôles sont permis.
-        FillPoles(_communePole, 0);
+        FillPoles(_communePole, 0, payer: false);
 
         var text = new StringBuilder();
         var blocked = false;
@@ -327,8 +327,12 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
         FillMembers(entities);
     }
 
-    /// <summary>Les six pôles avec la légitimité disponible ; ceux qui n'ont pas assez pour le coût sont grisés.</summary>
-    private void FillPoles(OptionButton menu, double cost)
+    /// <summary>
+    /// Les six pôles. Pour le pôle qui paie, avec la légitimité disponible ; ceux qui n'ont pas assez pour le coût sont grisés.
+    /// La charte n'est pas un paiement : sans légitimité (22 décembre 2026, pas de doublons : Création d'entité ne garde que le
+    /// pôle qui paie).
+    /// </summary>
+    private void FillPoles(OptionButton menu, double cost, bool payer = true)
     {
         var poles = Orientation.All.ToList();
         if (menu.ItemCount != poles.Count)
@@ -343,7 +347,9 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
         for (var i = 0; i < poles.Count; i++)
         {
             var available = _view.LegitimacyOf(poles[i]);
-            menu.SetItemText(i, $"{poles[i].Code} — {WorldText.PoleName(poles[i])} ({available:F0} disponible)");
+            menu.SetItemText(i, payer
+                ? $"{poles[i].Code} — {WorldText.PoleName(poles[i])} ({LegitimacyText.Amount(available)} disponible)"
+                : $"{poles[i].Code} — {WorldText.PoleName(poles[i])}");
             menu.SetItemDisabled(i, available < cost);
         }
         if (menu.Selected < 0 || menu.IsItemDisabled(menu.Selected))

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Demos.Application;
+using Demos.Domain.Population;
 using Godot;
 using Orientation = Demos.Domain.Politics.Orientation;
 
@@ -32,6 +33,9 @@ public partial class TopBar : PanelContainer
     private Control _residentsBox = null!;
     private Label _residents = null!;
     private Label _residentsTrend = null!;
+    private Control _unemploymentBox = null!;
+    private Label _unemployment = null!;
+    private Label _unemploymentTrend = null!;
     private ResourcesPopup? _resources;
     private CommuneFocus? _focus;
     private readonly Dictionary<Orientation, Label> _legitimacy = [];
@@ -148,6 +152,15 @@ public partial class TopBar : PanelContainer
         _residentsTrend = UiTheme.TrendArrow();
         _residentsBox.AddChild(_residentsTrend);
 
+        // Le taux de chômage de la nation, après les habitants, avec sa tendance (22 décembre 2026, Socle, « Données affichées,
+        // Société »).
+        _unemploymentBox = Group(row);
+        _unemploymentBox.AddChild(UiTheme.Caption("Chômage"));
+        _unemployment = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        _unemploymentBox.AddChild(_unemployment);
+        _unemploymentTrend = UiTheme.TrendArrow();
+        _unemploymentBox.AddChild(_unemploymentTrend);
+
         // La légitimité des six pôles, compacte (16 décembre 2026) : ni le mot « Légitimité » ni le code du pôle, que la bulle
         // de chaque pastille donne (l'insigne dit le pôle), et des pastilles serrées, pour que la barre tienne en 1600 px avec
         // les flèches (le bouton du journal est passé dans la colonne de gauche le 17 décembre 2026).
@@ -180,6 +193,9 @@ public partial class TopBar : PanelContainer
             _communeFund.AddThemeColorOverride("font_color", fund < 0 ? UiTheme.Danger : UiTheme.Text);
         }
         _residents.Text = $"{view.TotalResidents:N0}";
+        var unemployment = view.UnemploymentRate();
+        _unemployment.Text = RateText.Percent(unemployment);
+        _unemployment.AddThemeColorOverride("font_color", unemployment > ClassTransitions.UnemploymentThreshold ? UiTheme.Danger : UiTheme.Text);
 
         for (var index = 0; index < _speeds.Count; index++)
             _speeds[index].SetPressedNoSignal(index == speedIndex);
@@ -220,6 +236,12 @@ public partial class TopBar : PanelContainer
         var residentsChange = Trends.ResidentsChange(residents);
         UiTheme.ShowTrend(_residentsTrend, Direction(residentsChange, residents));
         _residentsBox.TooltipText = TrendText.Residents(residents, residentsChange, days);
+
+        var unemployment = view.UnemploymentRate();
+        var unemploymentChange = Trends.UnemploymentChange(unemployment);
+        UiTheme.ShowTrend(_unemploymentTrend, unemploymentChange is { } shift ? TrendText.RateDirectionOf(shift) : null, upIsBad: true);
+        _unemploymentBox.TooltipText = TrendText.Unemployment(unemployment, unemploymentChange, days, ClassTransitions.UnemploymentThreshold)
+            + GlossaryText.Tooltip("chomage");
 
         foreach (var pole in Orientation.All)
         {

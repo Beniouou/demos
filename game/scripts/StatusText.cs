@@ -17,6 +17,8 @@ public static class StatusText
     public static string KindSummary(AlertKind kind, int count) => kind switch
     {
         AlertKind.Hunger => $"Faim dans {Communes(count)}",
+        AlertKind.Unemployment => $"Chômage élevé dans {Communes(count)}",
+        AlertKind.NeedDip => count > 1 ? $"{count} besoins en creux ce mois-ci" : "Un besoin en creux ce mois-ci",
         AlertKind.EmptyFund => count > 1 ? $"Caisse vide dans {Communes(count)}" : "Caisse vide dans une commune",
         AlertKind.BlockedLine => count > 1 ? $"{count} lignes d'approvisionnement bloquées" : "Une ligne d'approvisionnement bloquée",
         AlertKind.PoleDebt => count > 1 ? $"{count} pôles en dette" : "Un pôle en dette",
@@ -27,6 +29,8 @@ public static class StatusText
     public static string KindTitle(AlertKind kind) => kind switch
     {
         AlertKind.Hunger => "Faim",
+        AlertKind.Unemployment => "Chômage",
+        AlertKind.NeedDip => "Besoins en creux",
         AlertKind.EmptyFund => "Caisses vides",
         AlertKind.BlockedLine => "Lignes bloquées",
         AlertKind.PoleDebt => "Pôles en dette",
@@ -46,6 +50,22 @@ public static class StatusText
     public static string HungerTooltip(string commune, NeedRecord food, double threshold) =>
         $"À {commune}, le besoin « Se nourrir » n'est couvert qu'à {food.Coverage:P0} en moyenne (alerte sous {threshold:P0}).\n"
         + $"Faute d'argent : {food.MoneyShortfall:P0} ; faute de produits au marché : {food.SupplyShortage:P0}.";
+
+    /// <summary>« Chômage à Première commune : 24 % » (22 décembre 2026).</summary>
+    public static string Unemployment(string commune, double rate) => $"Chômage à {commune} : {RateText.Percent(rate)}";
+
+    public static string UnemploymentTooltip(string commune, double rate, double threshold) =>
+        $"À {commune}, {RateText.Percent(rate)} des membres des groupes sont sans emploi (alerte au-dessus de {RateText.Percent(threshold)}).\n"
+        + $"C'est le seuil de la règle : au-delà de {RateText.Percent(threshold)} de chômeurs dans un groupe, une partie d'entre eux descend d'un rang chaque saison.";
+
+    /// <summary>« Se distraire en creux à Première commune : 72 % ce mois-ci » (22 décembre 2026).</summary>
+    public static string NeedDip(string commune, string needId, double average) =>
+        $"{FlowText.NeedName(needId)} en creux à {commune} : {average:P0} ce mois-ci";
+
+    public static string NeedDipTooltip(string commune, string needId, NeedMonthView month, double threshold) =>
+        $"À {commune}, « {FlowText.NeedName(needId)} » n'est couvert qu'à {month.Average:P0} en moyenne depuis le 1er du mois "
+        + $"({month.Days} jour{(month.Days > 1 ? "s" : "")} ; plus bas {month.Lowest:P0}). Alerte sous {threshold:P0} (proposition).\n"
+        + "C'est la moyenne du mois que compte la règle de l'Athanor.";
 
     /// <summary>« Caisse de Première commune vide : −120 ».</summary>
     public static string EmptyFund(string commune, double fund) => $"Caisse de {commune} vide : {fund:N0}";

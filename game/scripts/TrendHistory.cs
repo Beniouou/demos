@@ -21,7 +21,8 @@ public sealed class TrendHistory
         IReadOnlyDictionary<string, double> CommuneFunds,
         double Residents,
         IReadOnlyDictionary<Orientation, double> Legitimacy,
-        IReadOnlyDictionary<string, double> CommuneResidents);
+        IReadOnlyDictionary<string, double> CommuneResidents,
+        double Unemployment);
 
     private readonly List<Snapshot> _snapshots = [];
 
@@ -34,7 +35,8 @@ public sealed class TrendHistory
             view.CommuneNames().ToDictionary(c => c.Id, c => view.CommuneFundOf(c.Id)),
             view.TotalResidents,
             Orientation.All.ToDictionary(pole => pole, view.LegitimacyOf),
-            view.Communes().ToDictionary(c => c.Id, c => c.Residents));
+            view.Communes().ToDictionary(c => c.Id, c => c.Residents),
+            view.UnemploymentRate());
         if (_snapshots.Count > 0 && _snapshots[^1].Date == snapshot.Date)
             _snapshots[^1] = snapshot;
         else
@@ -51,6 +53,9 @@ public sealed class TrendHistory
     public double? TreasuryChange(double now) => Oldest is { } oldest ? now - oldest.Treasury : null;
 
     public double? ResidentsChange(double now) => Oldest is { } oldest ? now - oldest.Residents : null;
+
+    /// <summary>L'écart du taux de chômage de la nation (22 décembre 2026), en part (0,02 = 2 points).</summary>
+    public double? UnemploymentChange(double now) => Oldest is { } oldest ? now - oldest.Unemployment : null;
 
     /// <summary>L'écart de la caisse d'une commune ; null si elle n'existait pas au plus ancien relevé.</summary>
     public double? CommuneFundChange(string communeId, double now) =>

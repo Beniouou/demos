@@ -311,12 +311,12 @@ public partial class StructurePage : HBoxContainer, IMenuPage
         {
             case StructureNodeKind.State:
                 var communes = _view.Communes();
-                text.AppendLine($"Trésor {_view.TreasuryBalance:N0}   impôt d'État {_view.StateTaxRate:P2} par jour");
+                // Ni le trésor ni la légitimité des pôles (22 décembre 2026, pas de doublons) : ils sont dans la barre du haut,
+                // dans Économie → Budget et dans Politique → Légitimité.
+                text.AppendLine($"Impôt d'État : {RateText.WealthPerMonth(_view.StateTaxRate)}");
                 text.AppendLine($"{communes.Count} commune(s), {communes.Sum(c => c.Residents):N0} habitants");
-                text.AppendLine();
-                text.AppendLine("Légitimité :");
-                foreach (var pole in Demos.Domain.Politics.Orientation.All)
-                    text.AppendLine($"  {Chip(pole)} {WorldText.PoleName(pole)} ({pole.Code}) {LegitimacyText.Amount(_view.LegitimacyOf(pole))}");
+                text.AppendLine(Muted("Le trésor est dans Économie → Budget, la légitimité des pôles dans Politique → Légitimité "
+                    + "(et tous deux dans la barre du haut)."));
                 break;
             case StructureNodeKind.Prefecture when _view.Prefectures().FirstOrDefault(p => p.Id == node.Id) is { } prefecture:
                 DescribePrefecture(text, prefecture, All(_view.StructureTree()).ToList());
@@ -357,7 +357,7 @@ public partial class StructurePage : HBoxContainer, IMenuPage
         text.AppendLine(prefecture.BuildingId is null
             ? $"Bâtiment de la préfecture en chantier : encore {prefecture.ConstructionDaysLeft} jour(s)"
             : "Bâtiment de la préfecture en service");
-        text.AppendLine($"Emplois : {prefecture.Jobs:N0} · salaires {prefecture.DailyWages:N0} par jour, payés par le trésor");
+        text.AppendLine($"Emplois : {prefecture.Jobs:N0} · salaires {RateText.AmountPerMonth(prefecture.DailyWages)}, payés par le trésor");
     }
 
     /// <summary>

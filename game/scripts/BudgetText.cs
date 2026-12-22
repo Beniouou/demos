@@ -52,5 +52,12 @@ public static class BudgetText
     public const string Cost =
         "Chaque poste qui augmente coûte, dans son pôle, un coût de base plus une part de l'augmentation (pour les dotations : la hausse par habitant × les habitants du pays). Baisser ou reconduire ne coûte rien. On peut voter à crédit, comme une loi.";
 
+    public const string Month =
+        "Ce qui est entré au trésor de l'État et ce qui en est sorti, par motif, sur les 30 derniers jours : le relevé des mouvements du trésor, "
+        + "le même que la bulle du trésor dans la barre du haut. Les dépenses comptent les postes du budget, mais aussi les bâtiments de l'État et l'allocation chômage.";
+
+    public const string MonthBalance =
+        "Recettes moins dépenses sur ces jours : c'est de combien le trésor a changé. La date où il serait vide suppose que ce rythme continue.";
+
     public const string Funds = "La caisse de chaque commune, ses habitants et la dotation qu'elle reçoit chaque mois avec le budget en vigueur.";
 }

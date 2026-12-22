@@ -54,7 +54,7 @@ public partial class AlertBadges : HBoxContainer
     }
 
     /// <summary>
-    /// Le logo d'une sorte d'alerte : pain, trésor, logistique, insigne du pôle le plus endetté, « § » pour la jauge de La
+    /// Le logo d'une sorte d'alerte : pain, ouvrier (chômage), habitants (besoin en creux), trésor, logistique, insigne du pôle le plus endetté, « § » pour la jauge de La
     /// Promesse (faute d'icône).
     /// </summary>
     public static Control Icon(AlertKind kind, IReadOnlyList<NationAlert> cases, int size)
@@ -62,6 +62,8 @@ public partial class AlertBadges : HBoxContainer
         var texture = kind switch
         {
             AlertKind.Hunger => IconRegistry.GetProductIcon("pain", size),
+            AlertKind.Unemployment => IconRegistry.GetRankIcon(Demos.Domain.Population.Rank.Workers, size),
+            AlertKind.NeedDip => IconRegistry.GetMenuIcon("Population", size),
             AlertKind.EmptyFund => IconRegistry.GetTreasuryIcon(size),
             AlertKind.BlockedLine => IconRegistry.GetCategoryIcon("Logistique", size),
             AlertKind.PoleDebt => PoleIcon(cases, size),

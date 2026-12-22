@@ -88,13 +88,14 @@ public static class UiTheme
         ownership == Ownership.Public && !stateOwned ? CommuneOwned : OwnershipColor(ownership);
 
     /// <summary>Montre une tendance sur sa flèche : verte si elle monte, rouge si elle baisse, discrète si stable ou inconnue.</summary>
-    public static void ShowTrend(Label arrow, TrendText.Direction? direction)
+    /// <param name="upIsBad">Vrai pour un chiffre qu'on veut voir baisser (le chômage, 22 décembre 2026) : ▲ rouge, ▼ vert.</param>
+    public static void ShowTrend(Label arrow, TrendText.Direction? direction, bool upIsBad = false)
     {
         arrow.Text = direction is { } d ? TrendText.Arrow(d) : "";
         arrow.AddThemeColorOverride("font_color", direction switch
         {
-            TrendText.Direction.Up => Rising,
-            TrendText.Direction.Down => Danger,
+            TrendText.Direction.Up => upIsBad ? Danger : Rising,
+            TrendText.Direction.Down => upIsBad ? Rising : Danger,
             _ => Muted,
         });
     }

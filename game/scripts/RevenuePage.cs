@@ -124,16 +124,17 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
         var text = new StringBuilder();
         if (commune is null)
         {
-            text.Append(SheetText.Heading("TRÉSOR DE L'ÉTAT"));
-            text.AppendLine($"Solde : {_view.TreasuryBalance:N0}");
-            text.AppendLine($"Impôt d'État de base : {_view.StateTaxRate:P2} de la richesse par jour, dans toutes les communes");
+            // Le trésor ne s'affiche plus ici : barre du haut et Budget seulement (22 décembre 2026, pas de doublons).
+            text.Append(SheetText.Heading("IMPÔT D'ÉTAT"));
+            text.AppendLine($"Impôt d'État de base : {RateText.WealthPerMonth(_view.StateTaxRate)}, dans toutes les communes");
         }
         else
         {
             text.Append(SheetText.Heading($"CAISSE DE {commune.Name.ToUpperInvariant()}"));
             text.AppendLine($"Solde : {commune.Fund:N0}");
-            text.AppendLine($"Impôt communal de base : {commune.TaxRate:P2} de la richesse par jour");
-            text.AppendLine(SheetText.Muted($"S'y ajoute l'impôt d'État, {_view.StateTaxRate:P2} par jour, versé au trésor."));
+            text.AppendLine($"Impôt communal de base : {RateText.WealthPerMonth(commune.TaxRate)}");
+            text.AppendLine(SheetText.Muted("S'y ajoute l'impôt d'État, versé au trésor : ")
+                + RateText.WealthPerMonth(_view.StateTaxRate) + SheetText.Muted("."));
         }
 
         text.Append(SheetText.Section("Lois sur l'impôt"));
@@ -149,51 +150,34 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
                 text.AppendLine($"    {SheetText.Escape(SheetText.Subject(brick.Subject))} : {SheetText.Value(BrickFamily.Modifier, brick.Value)}");
         }
 
-        text.Append(SheetText.Section("Recettes et dépenses", "Les entrées et les sorties du trésor de l'État par motif, "
-            + "d'après le relevé des mouvements du trésor (le même que la bulle du trésor dans la barre du haut)."));
+        // Le relevé entier du trésor (recettes, dépenses, solde) est passé dans Économie → Budget le 22 décembre 2026 (pas de
+        // doublons) ; il reste ici ce que les impôts ont rapporté au trésor.
+        text.Append(SheetText.Section("Ce que rapportent les impôts", "Ce que l'impôt d'État et la TVA ont fait entrer au trésor de l'État, "
+            + "d'après le relevé des mouvements du trésor. Toutes les recettes et dépenses, et le solde, sont dans Économie → Budget."));
         text.Append(commune is null
-            ? Flows(_view.TreasuryFlows())
-            : SheetText.Muted("Le relevé des mouvements ne suit que le trésor de l'État : choisissez l'État pour voir ses "
-                + "entrées et ses sorties par motif.") + "\n");
+            ? Collected(_view.TreasuryFlows())
+            : SheetText.Muted("Le relevé des mouvements ne suit que le trésor de l'État : choisissez l'État pour voir ce que "
+                + "rapporte l'impôt d'État.") + "\n");
         return text.ToString();
     }
 
-    /// <summary>
-    /// Les entrées puis les sorties du trésor de l'État par motif, sur les jours du relevé (30 au plus), et le solde
-    /// (corrigé le 22 décembre 2026 : le paragraphe disait « à venir »).
-    /// </summary>
-    private static string Flows(TreasuryFlowsView flows)
+    /// <summary>Ce que l'impôt d'État et la TVA ont rapporté sur les jours du relevé (30 au plus).</summary>
+    private static string Collected(TreasuryFlowsView flows)
     {
         if (flows.Flows.Count == 0)
             return SheetText.Muted("Pas encore de relevé : il commence après la première journée jouée.") + "\n";
-        var text = new StringBuilder();
-        var span = flows.Days > 1 ? $"Sur les {flows.Days} derniers jours" : "Aujourd'hui";
-        var since = flows.Since is { } start && flows.Days > 1 ? $" (depuis le {start:dd/MM/yyyy})" : "";
-        text.AppendLine(SheetText.Muted($"{span}{since}."));
-        var muted = UiTheme.Muted.ToHtml(false);
-        static string Cell(string value, bool right = false) =>
-            right ? $"[cell padding=0,0,16,2][right]{value}[/right][/cell]" : $"[cell padding=0,0,16,2]{value}[/cell]";
-        text.Append("[table=2]");
-        text.Append(Cell($"[b]Entrées[/b]")).Append(Cell($"[b]+{flows.In:N0}[/b]", true));
-        foreach (var flow in flows.Flows.Where(f => f.In >= 0.5).OrderByDescending(f => f.In))
-            text.Append(Cell($"   {SheetText.Escape(TrendText.FlowName(flow.Flow))}")).Append(Cell($"+{flow.In:N0}", true));
-        text.Append(Cell($"[b]Sorties[/b]")).Append(Cell($"[b]−{flows.Out:N0}[/b]", true));
-        foreach (var flow in flows.Flows.Where(f => f.Out >= 0.5).OrderByDescending(f => f.Out))
-            text.Append(Cell($"   {SheetText.Escape(TrendText.FlowName(flow.Flow))}")).Append(Cell($"−{flow.Out:N0}", true));
-        var balance = flows.In - flows.Out;
-        var color = (balance < 0 ? UiTheme.Danger : UiTheme.Rising).ToHtml(false);
-        text.Append(Cell($"[color=#{muted}]Solde[/color]"))
-            .Append(Cell($"[color=#{color}]{(balance < 0 ? "−" : "+")}{System.Math.Abs(balance):N0}[/color]", true));
-        text.AppendLine("[/table]");
-        return text.ToString();
+        var span = flows.Days > 1 ? $"sur les {flows.Days} derniers jours" : "aujourd'hui";
+        double In(TreasuryFlow flow) => flows.Flows.Where(f => f.Flow == flow).Sum(f => f.In);
+        return $"{TrendText.FlowName(TreasuryFlow.Taxes)} : +{In(TreasuryFlow.Taxes):N0} · {TrendText.FlowName(TreasuryFlow.Vat)} : +{In(TreasuryFlow.Vat):N0} "
+            + SheetText.Muted($"({span}).") + "\n";
     }
 
     private string Classes(IReadOnlyList<CommuneView> communes, bool withCommuneTax)
     {
         var text = new StringBuilder(SheetText.Heading("IMPÔT DE CHAQUE CLASSE"));
         text.AppendLine(SheetText.Muted(withCommuneTax
-            ? "Taux du jour (État + commune), selon les lois, et impôts payés depuis le début de la saison."
-            : "Taux d'impôt d'État du jour, selon les lois, et impôts payés depuis le début de la saison (État et commune)."));
+            ? "Ce que prend l'impôt (État + commune) en un mois, selon les lois (le taux par jour au survol), et impôts payés depuis le début de la saison."
+            : "Ce que prend l'impôt d'État en un mois, selon les lois (le taux par jour au survol), et impôts payés depuis le début de la saison (État et commune)."));
         foreach (var commune in communes)
         {
             text.Append(SheetText.Section(commune.Name));
@@ -204,7 +188,7 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
                 var rate = withCommuneTax ? stateRate + socialClass.TaxFactor * commune.TaxRate : stateRate;
                 var change = socialClass.TaxFactor == 1 ? "" : SheetText.Muted($"  ({socialClass.TaxFactor - 1:+0 %;−0 %} par les lois)");
                 text.AppendLine($"{SheetText.Escape(socialClass.Name)}");
-                text.AppendLine($"    {RankName(socialClass.Rank)} · {rate:P2} par jour{change} · payé cette saison : {socialClass.SeasonTaxes:N0}");
+                text.AppendLine($"    {RankName(socialClass.Rank)} · {RateText.WealthPerMonth(rate)}{change} · payé cette saison : {socialClass.SeasonTaxes:N0}");
             }
         }
         return text.ToString();
@@ -219,7 +203,7 @@ public partial class RevenuePage : HBoxContainer, IMenuPage
 
     private static RichTextLabel Sheet()
     {
-        var sheet = new RichTextLabel
+        var sheet = new HintText
         {
             BbcodeEnabled = true,
             SizeFlagsHorizontal = SizeFlags.ExpandFill,

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Demos.Application;
+using Demos.Domain.Population;
 using Orientation = Demos.Domain.Politics.Orientation;
 
 namespace Demos.Game;
@@ -20,8 +21,8 @@ public enum StatusLinkKind
 
 public sealed record StatusLink(StatusLinkKind Kind, string? Id = null, string? Menu = null, string? Tab = null);
 
-/// <summary>Les sortes d'alertes, dans l'ordre des logos (un logo par sorte, avec le nombre de cas ; 16 décembre 2026).</summary>
-public enum AlertKind { Hunger, EmptyFund, BlockedLine, PoleDebt, PromiseGauge }
+/// <summary>Les sortes d'alertes, dans l'ordre des logos (un logo par sorte, avec le nombre de cas ; 16 décembre 2026 ; chômage et besoin en creux le 22 décembre 2026).</summary>
+public enum AlertKind { Hunger, Unemployment, NeedDip, EmptyFund, BlockedLine, PoleDebt, PromiseGauge }
 
 /// <summary>Une alerte : un problème en cours, qui reste tant qu'il dure (sa clé le suit d'un relevé à l'autre).</summary>
 /// <param name="Pole">Pour une dette : le pôle (son insigne sert de logo).</param>
@@ -63,6 +64,19 @@ public static class NationStatus
                     StatusText.HungerTooltip(commune.Name, food, HungerThreshold),
                     new StatusLink(StatusLinkKind.CommuneTab, commune.Id, Tab: "Habitants")));
         }
+
+        // Le chômage au-dessus du seuil de la règle et les besoins en creux (22 décembre 2026, Socle, « Données affichées, Société »).
+        foreach (var unemployment in SocietyAlerts.Unemployment(view))
+            alerts.Add(new NationAlert(AlertKind.Unemployment, $"chomage:{unemployment.CommuneId}",
+                StatusText.Unemployment(unemployment.CommuneName, unemployment.Rate),
+                StatusText.UnemploymentTooltip(unemployment.CommuneName, unemployment.Rate, ClassTransitions.UnemploymentThreshold),
+                new StatusLink(StatusLinkKind.CommuneTab, unemployment.CommuneId, Tab: "Habitants")));
+        var hungry = alerts.Where(a => a.Kind == AlertKind.Hunger).Select(a => a.Link.Id).ToHashSet();
+        foreach (var dip in SocietyAlerts.NeedDips(view, (communeId, need) => need == FoodNeed && hungry.Contains(communeId)))
+            alerts.Add(new NationAlert(AlertKind.NeedDip, $"creux:{dip.CommuneId}:{dip.NeedId}",
+                StatusText.NeedDip(dip.CommuneName, dip.NeedId, dip.Month.Average),
+                StatusText.NeedDipTooltip(dip.CommuneName, dip.NeedId, dip.Month, SocietyAlerts.NeedDipThreshold),
+                new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.SocietyMenu, Tab: "Besoins")));
 
         foreach (var commune in view.CommuneNames())
         {

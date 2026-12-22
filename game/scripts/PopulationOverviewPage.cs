@@ -48,7 +48,7 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
         content.AddChild(_ranks);
 
         var poles = Text();
-        poles.Text = SheetText.Section("Par pôle", PopulationText.Poles, "pole");
+        poles.Text = SheetText.Section("Part des habitants par pôle", PopulationText.Poles, "pole");
         content.AddChild(poles);
         foreach (var axis in System.Enum.GetValues<IdeologicalAxis>())
         {
@@ -110,7 +110,7 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
         var text = new StringBuilder(SheetText.Heading(title));
         text.AppendLine($"{SheetText.Hint("Habitants", PopulationText.Members)} {stats.Residents:N0} · "
             + $"{SheetText.Hint("logements", PopulationText.Housing)} {stats.HousingPlaces:N0} places · "
-            + $"{SheetText.Hint("chômeurs", PopulationText.Unemployed)} {stats.Unemployed:N0}");
+            + $"{SheetText.Hint("chômeurs", PopulationText.Unemployed)} {Unemployed(stats)}");
         text.AppendLine($"{SheetText.Hint("Emplois pourvus", PopulationText.Jobs)} {stats.JobsFilled:N0} / {stats.Jobs:N0} · "
             + $"groupes locaux {stats.Groups}");
         text.AppendLine($"{SheetText.Hint("Besoins couverts", PopulationText.Needs)} {stats.Needs:P0} · "
@@ -118,6 +118,20 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
             + $"{SheetText.Hint("adhésion", PopulationText.Adhesion)} {stats.Adhesion:P0}");
         text.Append($"{SheetText.Hint("Richesse", PopulationText.Wealth)} {stats.Wealth:N0} ({stats.WealthPerMember:N1} par membre)");
         return text.ToString();
+    }
+
+    /// <summary>
+    /// Les chômeurs et leur part, en rouge au-dessus du seuil où la règle fait descendre des chômeurs d'un rang
+    /// (<see cref="ClassTransitions.UnemploymentThreshold"/>, 22 décembre 2026).
+    /// </summary>
+    private static string Unemployed(PopulationStats stats)
+    {
+        var rate = stats.UnemploymentRate(null);
+        var text = $"{stats.Unemployed:N0} ({RateText.Percent(rate)})";
+        return rate > ClassTransitions.UnemploymentThreshold
+            ? SheetText.Hint($"[color=#{UiTheme.Danger.ToHtml(false)}]{text}[/color]",
+                $"Plus de {RateText.Percent(ClassTransitions.UnemploymentThreshold)} de chômeurs : au-delà, dans un groupe, une partie d'entre eux descend d'un rang chaque saison.")
+            : text;
     }
 
     /// <summary>Le tableau commune par commune, pour toutes les communes (vide s'il n'y en a qu'une).</summary>
@@ -141,7 +155,7 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
             text.Append(PopulationText.Cell(SheetText.Escape(commune.Name)));
             text.Append(PopulationText.Cell($"{row.Residents:N0}"));
             text.Append(PopulationText.Cell($"{row.HousingPlaces:N0}"));
-            text.Append(PopulationText.Cell($"{row.Unemployed:N0}"));
+            text.Append(PopulationText.Cell(Unemployed(row)));
             text.Append(PopulationText.Cell($"{row.Needs:P0}"));
             text.Append(PopulationText.Cell($"{row.Housed:P0}"));
             text.Append(PopulationText.Cell($"{row.Adhesion:P0}"));
