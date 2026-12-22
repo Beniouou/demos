@@ -625,7 +625,7 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   modes. Le formulaire est un `HFlowContainer` (passe à la ligne), les lignes d'accord et les réponses vont à la ligne
   (`AutowrapMode`). **Schéma de la nation** (cercle, `PoliticalBoardCanvas.Circle.cs`) : sur les côtés, un nom prend la place
   jusqu'au bord (120 à 260 px au lieu de 170) et passe sur deux lignes au besoin (`WrapLabel`, coupure à l'espace qui
-  équilibre les lignes). **Chaîne de production** (`ChainDiagram`) : chaque colonne a sa largeur
+  équilibre les lignes). En haut et en bas, un nom qui touche un nom déjà posé s'écarte d'un cran de plus (quatre au plus, trait jusqu'à sa pastille) : « Loi d'extension » et « Quotas d'extraction » se chevauchaient. **Chaîne de production** (`ChainDiagram`) : chaque colonne a sa largeur
   (`ColumnWidths` : 170 px au moins, sinon le plus long titre ou la plus longue ligne « produit · n par jour ») ; avant,
   215 px pour toutes. **Stocks** : colonne « Répartition » à 240 px (« Première commune seule » entier) ; la retirer reste à
   décider. **Légitimité** : `LegitimacyText.Amount` (une décimale, « 0 » plutôt que « −0,0 ») dans la barre du haut

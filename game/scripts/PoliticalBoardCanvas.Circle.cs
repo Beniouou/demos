@@ -152,6 +152,8 @@ public partial class PoliticalBoardCanvas
         // haut et au-dessous en bas (là, le nom se coupe à la place qu'il a).
         var spacingTop = a * step;
         var stagger = 0;
+        // Les noms déjà posés : un nom du haut ou du bas s'en écarte.
+        var placed = new List<Rect2>();
         foreach (var item in items)
         {
             var angle = angles[item.Key];
@@ -179,17 +181,25 @@ public partial class PoliticalBoardCanvas
                     DrawString(font, new Vector2(cos > 0 ? x : x + textWidth - System.Math.Min(width, font.GetStringSize(lines[i], HorizontalAlignment.Left, -1, small).X), firstY + i * lineHeight),
                         lines[i], HorizontalAlignment.Left, width, small, color, TextServer.JustificationFlag.None);
                 var half = 9 + (lines.Count - 1) * lineHeight / 2f;
+                placed.Add(new Rect2(x - 3, firstY - small, textWidth + 6, lines.Count * lineHeight + 4));
                 hit = new Rect2(System.Math.Min(x, at.X - Dot), at.Y - half, textWidth + Dot * 2 + 5, half * 2);
             }
             else
             {
-                // En haut et en bas, un nom sur deux est un cran plus loin : chacun a la place de deux pas.
-                var far = stagger++ % 2 == 1;
+                // En haut et en bas, un nom sur deux part un cran plus loin ; s'il touche encore un nom déjà posé (la pente de
+                // l'ellipse rapproche deux crans voisins), il s'écarte d'un cran de plus, au plus quatre (corrigé le
+                // 22 décembre 2026 : « Loi d'extension » et « Quotas d'extraction » se chevauchaient).
                 var width = System.Math.Max(50, spacingTop * 2 - 8);
                 var textWidth = System.Math.Min(width, font.GetStringSize(item.Label, HorizontalAlignment.Left, -1, small).X);
-                var shift = far ? small + 4 : 0;
-                var y = sin < 0 ? at.Y - Dot - 5 - shift : at.Y + Dot + small + 3 + shift;
-                if (far)
+                var rowStep = small + 4;
+                float BaseLine(int level) => sin < 0 ? at.Y - Dot - 5 - level * rowStep : at.Y + Dot + small + 3 + level * rowStep;
+                Rect2 TextRect(float baseLine) => new(at.X - textWidth / 2 - 3, baseLine - small, textWidth + 6, small + 4);
+                var level = stagger++ % 2;
+                while (level < 4 && placed.Any(r => r.Intersects(TextRect(BaseLine(level)))))
+                    level++;
+                var y = BaseLine(level);
+                placed.Add(TextRect(y));
+                if (level > 0)
                     DrawLine(at + new Vector2(0, sin < 0 ? -Dot : Dot), new Vector2(at.X, sin < 0 ? y + 3 : y - small), UiTheme.Border with { A = fade }, 1);
                 DrawString(font, new Vector2(at.X - textWidth / 2, y), item.Label, HorizontalAlignment.Left, width, small, color,
                     TextServer.JustificationFlag.None);
