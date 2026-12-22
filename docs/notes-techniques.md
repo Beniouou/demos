@@ -1,4 +1,3 @@
-notes2?
 # Projet Démos — notes techniques
 
 Détail de l'implémentation, sorti du CLAUDE.md le 5 décembre 2026 pour l'alléger. Ce fichier est une référence :

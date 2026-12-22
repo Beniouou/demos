@@ -271,7 +271,7 @@ public sealed class RoadPlanner(ReliefGrid? relief, BalanceSettings settings)
                         continue;
                     var step = _cell * Math.Sqrt(dx * dx + dy * dy);
                     // La pente en % : mètres de dénivelé pour 100 m.
-                    var slope = Math.Abs(_altitudes[next] - _altitudes[index]) / (step * MapScale.MetersPerUnit) * 100;
+                    var slope = Math.Abs(_altitudes![next] - _altitudes[index]) / (step * MapScale.MetersPerUnit) * 100;
                     if (slope > settings.RoadMaxSlope)
                         continue;
                     var cost = step * (1 + settings.RoadSlopeWeight * slope) * (onRoad[next] ? settings.RoadReuseFactor : 1);
