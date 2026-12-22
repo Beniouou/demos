@@ -9,7 +9,8 @@ namespace Demos.Game;
 /// <summary>
 /// La carte des groupes sociaux (décidé le 21 novembre 2026), dessinée par Godot : deux axes idéologiques au choix, un
 /// quart par paire de pôles ; chaque groupe est une bulle de la taille de ses membres, placée dans son quart selon son
-/// rang (colonnes) et son pôle sur le troisième axe (lignes), colorée par ce pôle. Un clic choisit un groupe.
+/// rang (colonnes) et son pôle sur le troisième axe (lignes). La bulle a la couleur du rang, la pastille à son bord
+/// celle du pôle sur le troisième axe (décidé le 22 décembre 2026). Un clic choisit un groupe.
 /// </summary>
 public partial class GroupMap : Control
 {
@@ -35,7 +36,7 @@ public partial class GroupMap : Control
         MouseFilter = MouseFilterEnum.Stop;
     }
 
-    /// <summary>Le troisième axe, celui que montre la couleur des bulles.</summary>
+    /// <summary>Le troisième axe, celui que montre la pastille au bord des bulles.</summary>
     public IdeologicalAxis ThirdAxis => System.Enum.GetValues<IdeologicalAxis>().First(a => a != _x && a != _y);
 
     public void SetAxes(IdeologicalAxis x, IdeologicalAxis y)
@@ -123,7 +124,7 @@ public partial class GroupMap : Control
         var third = ThirdAxis;
         var quarter = area.Size / 2;
         var slot = new Vector2(quarter.X / 3, quarter.Y / 2);
-        var maxRadius = System.Math.Min(slot.X, slot.Y) / 2 - 2;
+        var maxRadius = System.Math.Min(slot.X, slot.Y) / 2 - 7; // la place de l'anneau du groupe choisi
         var maxMembers = _bubbles.Max(b => b.Members);
 
         foreach (var bubble in _bubbles.OrderByDescending(b => b.Members))
@@ -136,26 +137,42 @@ public partial class GroupMap : Control
             var row = PoleOn(third) == Pole.A ? 0 : 1;
             var position = quarterOrigin + new Vector2((column + 0.5f) * slot.X, (row + 0.5f) * slot.Y);
             var radius = (float)(6 + (maxRadius - 6) * System.Math.Sqrt(maxMembers > 0 ? bubble.Members / maxMembers : 0));
-            var color = UiTheme.PoleColor(new Orientation(third, PoleOn(third)));
+            // Le nombre s'écrit dans la bulle si elle est assez large, en sombre sur la couleur du rang ; sinon à sa droite.
+            var inside = radius >= 22;
 
-            DrawCircle(position, radius, color with { A = 0.55f });
-            DrawArc(position, radius, 0, Mathf.Tau, 48, bubble.Key == Selected ? UiTheme.Text : color, bubble.Key == Selected ? 2.5f : 1, true);
-            if (IconRegistry.GetRankIcon(bubble.Rank, 10) is { } rankIcon && radius >= 12)
-                DrawTextureRect(rankIcon, new Rect2(position - rankIcon.GetSize() / 2 - new Vector2(0, 6), rankIcon.GetSize()), false);
+            DrawCircle(position, radius, UiTheme.RankColor(bubble.Rank) with { A = 0.9f }, antialiased: true);
+            // Le groupe choisi : un anneau détaché de la bulle, pour se voir aussi autour de l'ivoire des cadres.
+            if (bubble.Key == Selected)
+                DrawArc(position, radius + 4, 0, Mathf.Tau, 64, UiTheme.Text, 2.5f, true);
+            var badge = Mathf.Clamp(radius * 0.3f, 5, 9);
+            var badgeCenter = position + new Vector2(radius, -radius) * 0.75f;
+            DrawCircle(badgeCenter, badge + 2, UiTheme.Background, antialiased: true);
+            DrawCircle(badgeCenter, badge, UiTheme.PoleColor(new Orientation(third, PoleOn(third))), antialiased: true);
+            if (inside && IconRegistry.GetRankIcon(bubble.Rank, 16) is { } rankIcon)
+                DrawTextureRect(rankIcon, new Rect2(position - rankIcon.GetSize() / 2 - new Vector2(0, 8), rankIcon.GetSize()), false);
             var label = bubble.Members >= 1000 ? $"{bubble.Members / 1000:0.#} k" : $"{bubble.Members:N0}";
             var width = font.GetStringSize(label, HorizontalAlignment.Left, -1, size - 3).X;
-            DrawString(font, position + new Vector2(-width / 2, radius >= 12 ? 14 : 4), label, HorizontalAlignment.Left, -1, size - 3, UiTheme.Text);
+            DrawString(font, position + (inside ? new Vector2(-width / 2, 17) : new Vector2(radius + 6, 8)), label,
+                HorizontalAlignment.Left, -1, size - 3, inside ? UiTheme.Background : UiTheme.Text);
             // Le nom court du groupe au-dessus de la bulle (22 décembre 2026, Socle, « Données affichées, Société ») ; le nom
             // complet est dans la bulle de survol.
-            var name = Fit(font, PopulationText.ShortGroupName(bubble.Key), slot.X - 4, size - 3);
+            // Seul sur sa ligne dans son quart, le nom prend la largeur du quart ; sinon celle de sa colonne.
+            var alone = !_bubbles.Any(b => b.Key != bubble.Key && new[] { _x, _y, third }.All(axis =>
+                b.Poles.FirstOrDefault(p => p.Axis == axis).Pole == PoleOn(axis)));
+            var name = Fit(font, PopulationText.ShortGroupName(bubble.Key), alone ? quarter.X - 8 : slot.X - 4, size - 3);
             var nameWidth = font.GetStringSize(name, HorizontalAlignment.Left, -1, size - 3).X;
             // Au-dessus de la bulle s'il y a la place dans son quart ; sinon dessous ; sinon dedans, en haut.
-            var nameY = position.Y - radius - 4;
+            var nameX = Mathf.Clamp(position.X - nameWidth / 2, quarterOrigin.X + 4, quarterOrigin.X + quarter.X - nameWidth - 4);
+            var nameColor = UiTheme.Text;
+            var nameY = position.Y - radius - 6;
             if (nameY - (size - 3) < quarterOrigin.Y + 2)
-                nameY = position.Y + radius + size - 2;
+                nameY = position.Y + radius + size;
             if (nameY > quarterOrigin.Y + quarter.Y - 2)
+            {
                 nameY = position.Y - radius * 0.35f;
-            DrawString(font, new Vector2(position.X - nameWidth / 2, nameY), name, HorizontalAlignment.Left, -1, size - 3, UiTheme.Text);
+                nameColor = UiTheme.Background;
+            }
+            DrawString(font, new Vector2(nameX, nameY), name, HorizontalAlignment.Left, -1, size - 3, nameColor);
             _drawn.Add((bubble.Key, position, radius));
         }
     }

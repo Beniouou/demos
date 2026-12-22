@@ -128,6 +128,8 @@ public partial class PopulationNeedsPage : ScrollContainer, IMenuPage, IPlacePag
             if (rank is { } r && IconRegistry.GetRankIcon(r, 16) is { } icon)
                 header.AddChild(new TextureRect { Texture = icon, StretchMode = TextureRect.StretchModeEnum.KeepCentered, SizeFlagsVertical = SizeFlags.ShrinkCenter });
             var label = UiTheme.Caption(rank is { } rr ? ClassTransitions.RankName(rr) : "Tous");
+            if (rank is { } colored)
+                label.AddThemeColorOverride("font_color", UiTheme.RankColor(colored));
             header.AddChild(label);
             _grid.AddChild(header);
         }

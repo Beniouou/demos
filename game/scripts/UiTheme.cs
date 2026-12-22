@@ -128,7 +128,22 @@ public static class UiTheme
         ["LI"] = new("#f5c542"),
     };
 
-    // Couleurs des courbes et des barres d'un graphique (une par commune, un par rang…), distinctes sur le fond sombre.
+    /// <summary>
+    /// La couleur d'un rang social, la même sur toutes les pages (décidé le 22 décembre 2026) : ouvriers turquoise,
+    /// professions intermédiaires rose, cadres ivoire. Aucune n'est la teinte d'un pôle.
+    /// </summary>
+    public static Color RankColor(Demos.Domain.Population.Rank rank) => rank switch
+    {
+        Demos.Domain.Population.Rank.Workers => WorkersRank,
+        Demos.Domain.Population.Rank.Intermediate => IntermediateRank,
+        _ => ExecutivesRank,
+    };
+
+    private static readonly Color WorkersRank = new("#45d0e0");
+    private static readonly Color IntermediateRank = new("#f28cc8");
+    private static readonly Color ExecutivesRank = new("#f2ead6");
+
+    // Couleurs des courbes et des barres d'un graphique (une par commune, une par besoin…), distinctes sur le fond sombre.
     private static readonly Color[] SeriesColors =
     [
         new("#d9a441"), new("#4c8df6"), new("#30a46c"), new("#e5484d"), new("#9a6ce0"), new("#3dd6b5"),

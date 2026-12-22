@@ -111,7 +111,7 @@ public partial class PopulationHistoryPage : VBoxContainer, IMenuPage, IPlacePag
                 break;
             case 1:
                 _chart.SetData(labels,
-                    ranks.Select((r, index) => Series(ClassTransitions.RankName(r), UiTheme.SeriesColor(index), s => s.ByRank.GetValueOrDefault(r)))
+                    ranks.Select(r => Series(ClassTransitions.RankName(r), UiTheme.RankColor(r), s => s.ByRank.GetValueOrDefault(r)))
                         .Append(Series("Total", UiTheme.Text, s => s.Members)).ToList(),
                     v => v.ToString("N0"));
                 break;
@@ -123,7 +123,7 @@ public partial class PopulationHistoryPage : VBoxContainer, IMenuPage, IPlacePag
                 break;
             case 3:
                 _chart.SetData(labels,
-                    ranks.Select((r, index) => Series(ClassTransitions.RankName(r), UiTheme.SeriesColor(index), s => s.UnemploymentRate(r)))
+                    ranks.Select(r => Series(ClassTransitions.RankName(r), UiTheme.RankColor(r), s => s.UnemploymentRate(r)))
                         .Append(Series("Tous", UiTheme.Text, s => s.UnemploymentRate(null))).ToList(),
                     v => v.ToString("P0"));
                 break;

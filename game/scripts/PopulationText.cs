@@ -11,6 +11,9 @@ public static class PopulationText
 {
     public static string RankName(Rank rank) => ClassTransitions.RankName(rank).ToLowerInvariant();
 
+    /// <summary>Le nom d'un rang précédé d'un carré à sa couleur, pour une fiche ou une légende en BBCode (22 décembre 2026).</summary>
+    public static string RankMark(Rank rank) => $"[color=#{UiTheme.RankColor(rank).ToHtml(false)}]■[/color] {RankName(rank)}";
+
     /// <summary>
     /// Le nom court d'un groupe, pour les bulles de Groupes et attentes (22 décembre 2026) : « Professions intermédiaires
     /// libertaires » devient « Interm. libertaires » ; les autres noms restent entiers.

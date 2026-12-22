@@ -10,8 +10,8 @@ namespace Demos.Game;
 
 /// <summary>
 /// Société → Groupes et attentes (décidé le 21 novembre 2026), en lecture : à gauche la carte des groupes (une bulle
-/// par classe, rang et idéologie, de la taille de ses membres, sur deux axes idéologiques au choix, le troisième en
-/// couleur), pour toute la nation ou une commune ; à droite la fiche du groupe choisi : ce qu'il veut (ses pôles), son
+/// par classe, rang et idéologie, de la taille de ses membres, sur deux axes idéologiques au choix ; couleur : le rang,
+/// pastille : le pôle sur le troisième axe), pour toute la nation ou une commune ; à droite la fiche du groupe choisi : ce qu'il veut (ses pôles), son
 /// adhésion aux lois, les lois qu'il rejette et accepte, les pressions qui peuvent changer son idéologie comparées à leur
 /// seuil, puis ses besoins, sa richesse, son éducation et ses lieux de travail, commune par commune.
 /// </summary>
@@ -33,7 +33,7 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage, IPlacePage
     private readonly CommuneChoice _commune = new();
     private readonly OptionButton _xAxis = null!;
     private readonly OptionButton _yAxis = null!;
-    private readonly Label _colorLegend = null!;
+    private readonly RichTextLabel _colorLegend = null!;
     private readonly GroupMap _map = new();
     private readonly RichTextLabel _sheet = null!;
     private string? _selected;
@@ -57,8 +57,8 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage, IPlacePage
         axes.AddChild(_yAxis);
         left.AddChild(axes);
 
-        _colorLegend = UiTheme.Caption("");
-        _colorLegend.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _colorLegend = new HintText { BbcodeEnabled = true, FitContent = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectionEnabled = false };
+        _colorLegend.AddThemeColorOverride("default_color", UiTheme.Muted);
         left.AddChild(_colorLegend);
         _map.SizeFlagsVertical = SizeFlags.ExpandFill;
         _map.Chosen += key =>
@@ -139,9 +139,9 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage, IPlacePage
             _map.SetAxes(Axes[_xAxis.Selected], Axes[_yAxis.Selected]);
             _map.SetGroups(groups.Select(g => new GroupMap.Bubble(g.Name, g.Rank, g.Poles, g.Members)).ToList(), _selected);
             var third = _map.ThirdAxis;
-            _colorLegend.Text = $"Couleur : {AxisName(third).ToLowerInvariant()} — "
-                + $"{WorldText.PoleName(new Orientation(third, Pole.A))} en haut de chaque case, {WorldText.PoleName(new Orientation(third, Pole.B))} en bas ; "
-                + "colonnes : ouvriers, intermédiaires, cadres.";
+            string PoleMark(Pole pole) => $"[color=#{UiTheme.PoleColor(new Orientation(third, pole)).ToHtml(false)}]●[/color] {WorldText.PoleName(new Orientation(third, pole))}";
+            _colorLegend.Text = "Bulle, le rang : " + string.Join("   ", System.Enum.GetValues<Rank>().Select(PopulationText.RankMark))
+                + $"\nPastille, axe {AxisName(third)} : {PoleMark(Pole.A)} (en haut)   {PoleMark(Pole.B)} (en bas)";
         }
 
         var text = groups.FirstOrDefault(g => g.Name == _selected) is { } group
@@ -164,7 +164,7 @@ public partial class PopulationGroupsPage : HBoxContainer, IMenuPage, IPlacePage
         var text = new StringBuilder(SheetText.Heading(group.Name));
         text.AppendLine($"{SheetText.Hint("Membres", PopulationText.Members)} {group.Members:N0}"
             + (nation ? $" · {group.Locals.Count} commune(s)" : "")
-            + $" · {SheetText.Hint("rang", PopulationText.Rank(group.Rank))} {PopulationText.RankName(group.Rank)}");
+            + $" · {SheetText.Hint("rang", PopulationText.Rank(group.Rank))} {PopulationText.RankMark(group.Rank)}");
 
         // Ce qu'il veut : ses pôles, donc des lois qui vont vers eux.
         text.Append(SheetText.Section("Ce qu'il veut", PopulationText.Poles, "aspiration"));

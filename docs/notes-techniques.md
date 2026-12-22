@@ -725,6 +725,12 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   (sauf pour le Schéma) : le mode lié au domaine s'applique même si sa première page est en plein écran. Le centrage sur la commune
   (`_centerOn`) attend que la carte soit de nouveau visible. `ChainDiagram.AvailableWidth` écarte les colonnes de 74 à 200 px
   (proposition) pour remplir la largeur. `--verifier-pages` contrôle aussi le plein écran. 613 tests.
+- Couleur par rang social (22 décembre 2026, choix de l'utilisateur parmi trois dessins) : `UiTheme.RankColor` (ouvriers #45d0e0, professions
+  intermédiaires #f28cc8, cadres #f2ead6), hors des teintes des pôles ; avant, les rangs prenaient `SeriesColor`, dont le bleu et le vert
+  sont ceux de SE et EC. `GroupMap` : bulle à la couleur du rang, pastille au bord pour le pôle du troisième axe, anneau détaché
+  autour du groupe choisi, nombre dans la bulle (à sa droite sous 22 px de rayon), nom sur la largeur du quart quand le groupe est
+  seul sur sa ligne. `PopulationText.RankMark` (carré et nom, BBCode) : légende et fiche de Groupes et attentes, Habitants. Barre et courbes par rang
+  (Habitants, Évolution) et en-têtes de Besoins dans les mêmes couleurs. 618 tests.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

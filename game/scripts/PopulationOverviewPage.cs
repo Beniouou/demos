@@ -39,8 +39,7 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
         var ranks = Text();
         // Le titre et la légende des couleurs : une part trop étroite n'a pas la place d'écrire son nom.
         ranks.Text = SheetText.Section("Par rang", string.Join("\n", System.Enum.GetValues<Rank>().Select(PopulationText.Rank)), "rang")
-            + string.Join("   ", System.Enum.GetValues<Rank>().Select((rank, index) =>
-                $"[color=#{UiTheme.SeriesColor(index).ToHtml(false)}]■[/color] {PopulationText.RankName(rank)}"));
+            + string.Join("   ", System.Enum.GetValues<Rank>().Select(PopulationText.RankMark));
         content.AddChild(ranks);
         content.AddChild(_ranks);
 
@@ -86,8 +85,8 @@ public partial class PopulationOverviewPage : ScrollContainer, IMenuPage
         SetText(_table, selectedId is null ? Table(communes) : "");
 
         var ranks = System.Enum.GetValues<Rank>();
-        _ranks.SetParts(ranks.Select((rank, index) =>
-            new StackedBar.Part(PopulationText.RankName(rank), stats.ByRank[rank], UiTheme.SeriesColor(index))).ToList(),
+        _ranks.SetParts(ranks.Select(rank =>
+            new StackedBar.Part(PopulationText.RankName(rank), stats.ByRank[rank], UiTheme.RankColor(rank))).ToList(),
             (part, share) => $"{part.Name} {part.Value:N0} ({share:P0})");
         foreach (var (axis, bar) in _axes)
             bar.SetParts(new[] { Pole.A, Pole.B }.Select(pole => new Orientation(axis, pole))
