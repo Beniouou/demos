@@ -112,6 +112,9 @@ public sealed partial class GameView
     /// <summary>L'épilogue composé, ou null avant l'achèvement.</summary>
     public IReadOnlyList<(string Part, string Text)>? Epilogue() => simulation.Epilogue();
 
+    /// <summary>L'acte où en est la partie, sans le reste de <see cref="Acts"/> (lu à chaque image par les menus grisés).</summary>
+    public Act CurrentAct => World.Acts.Act;
+
     /// <summary>L'an de l'exil d'une date.</summary>
     public int ExileYearOf(DateOnly date) => simulation.ExileYearOf(date);
 

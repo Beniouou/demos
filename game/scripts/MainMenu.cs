@@ -22,11 +22,16 @@ public partial class MainMenu : HBoxContainer
 {
     /// <summary>
     /// Une page : son titre dans la colonne, de quoi la construire, si elle montre la commune choisie (barre ◀ ▶ au-dessus
-    /// d'elle) et sa clé quand deux pages d'un domaine ont le même titre (la légitimité de la nation et celle de la commune).
+    /// d'elle), sa clé quand deux pages d'un domaine ont le même titre (la légitimité de la nation et celle de la commune), et
+    /// pourquoi elle est grisée (null quand elle a un contenu ; pages vides, décidé le 22 décembre 2026, <see cref="PageAvailability"/>).
     /// </summary>
-    private sealed record Page(string Title, System.Func<Control> Create, bool Commune = false, string? Key = null)
+    private sealed record Page(string Title, System.Func<Control> Create, bool Commune = false, string? Key = null,
+        System.Func<string?>? Greyed = null)
     {
         public string Id => Key ?? Title;
+
+        /// <summary>La raison au survol d'une page grisée, ou null si elle s'ouvre.</summary>
+        public string? GreyedReason => Greyed?.Invoke();
     }
 
     /// <summary>
@@ -152,7 +157,7 @@ public partial class MainMenu : HBoxContainer
             // Le pouvoir : La Promesse (maquette du 27 novembre 2026), les lois, la légitimité et les entités politiques.
             new(PoliticsMenu,
             [
-                new("La Promesse", () => new PromisePage(view, desk)),
+                new("La Promesse", () => new PromisePage(view, desk), Greyed: () => PageAvailability.Promise(view)),
                 new("Code civil", () => new CivilCodePage(view, desk)),
                 new("Éditeur de lois", () => new LawCommissionPage(view, desk)),
                 new("Légitimité", () => new LegitimacyPage(view, LegitimacyHistory)),
@@ -190,7 +195,8 @@ public partial class MainMenu : HBoxContainer
             [
                 new("L'Athanor", () => new AthanorPage(view, desk, message => Message?.Invoke(message))),
                 Coming("Projets de recherche", "Viser un objectif précis, plus cher et plus lent."),
-                new("Le chantier du Grand Œuvre", () => new GreatWorkPage(view, desk, message => Message?.Invoke(message))),
+                new("Le chantier du Grand Œuvre", () => new GreatWorkPage(view, desk, message => Message?.Invoke(message)),
+                    Greyed: () => PageAvailability.GreatWork(view)),
             ], Wide: true, Shortcut: Key.R),
             // Le journal des événements et le réglage des messages, en bas de la colonne avant l'Aide (17 décembre 2026 ;
             // avant, un bouton de la barre du haut).
@@ -385,6 +391,10 @@ public partial class MainMenu : HBoxContainer
             _centerOn = null;
             _map.CenterOnCommune(pending.Id);
         }
+        UpdateGreyed();
+        if (_open >= 0 && _page >= 0 && _menus[_open].Pages[_page].GreyedReason is not null
+            && OpenPage(_menus[_open], _page, 1) != _page)
+            ShowPage(_page);
         if (_communeBar.Visible)
         {
             // La commune choisie (la première tant qu'aucune ne l'est), et les flèches s'il y en a plusieurs.
@@ -464,8 +474,9 @@ public partial class MainMenu : HBoxContainer
     }
 
     /// <summary>
-    /// Ouvre un domaine sur la page de ce titre ou de cette clé (alertes, liste du suivi, « Voir » du schéma) ; une page
-    /// inconnue ouvre la première.
+    /// Ouvre un domaine sur la page de ce titre ou de cette clé (alertes, liste du suivi, « Voir » du schéma, « --onglet ») ; une
+    /// page inconnue ouvre la première. Une page grisée ne s'ouvre pas (22 décembre 2026) : une notification dit pourquoi ; le
+    /// domaine déjà ouvert garde sa page, sinon il s'ouvre sur la page suivante qui a un contenu.
     /// </summary>
     public void OpenTab(string title, string tabTitle)
     {
@@ -476,7 +487,14 @@ public partial class MainMenu : HBoxContainer
         var page = System.Array.FindIndex(pages, p => p.Id == tabTitle);
         if (page < 0)
             page = System.Array.FindIndex(pages, p => p.Title == tabTitle);
-        Open(menu, System.Math.Max(0, page));
+        page = System.Math.Max(0, page);
+        if (pages[page].GreyedReason is { } reason)
+        {
+            Message?.Invoke($"{Heading(pages[page])} : {reason}");
+            if (_open == menu)
+                return;
+        }
+        Open(menu, page);
     }
 
     /// <summary>Le bouton du Journal montre le nombre d'événements non lus : « Journal (3) ».</summary>
@@ -523,7 +541,7 @@ public partial class MainMenu : HBoxContainer
             if (_open < 0 || _menus[_open].Pages.Length < 2)
                 return false;
             var count = _menus[_open].Pages.Length;
-            ShowPage((_page + (shift ? count - 1 : 1)) % count);
+            ShowPage((_page + (shift ? count - 1 : 1)) % count, shift ? -1 : 1);
             return true;
         }
         var menu = System.Array.FindIndex(_menus, m => m.Shortcut == key);
@@ -559,6 +577,7 @@ public partial class MainMenu : HBoxContainer
             _page = -1;
             _buttons[menu].SetPressedNoSignal(true);
             _pageLists[menu].Visible = _menus[menu].Pages.Length > 1;
+            UpdateGreyed();
             SetWide(_menus[menu].Wide, _menus[menu].Full);
             _panel.Visible = true;
             DomainChanged?.Invoke(_menus[menu].Title);
@@ -566,13 +585,16 @@ public partial class MainMenu : HBoxContainer
         ShowPage(page);
     }
 
-    /// <summary>Affiche une page du domaine ouvert (construite à sa première visite, gardée tant que le domaine reste ouvert).</summary>
-    private void ShowPage(int page)
+    /// <summary>
+    /// Affiche une page du domaine ouvert (construite à sa première visite, gardée tant que le domaine reste ouvert). Une page
+    /// grisée laisse la place à la suivante qui s'ouvre, dans le sens <paramref name="step"/> (Maj+Tab : en arrière).
+    /// </summary>
+    private void ShowPage(int page, int step = 1)
     {
         if (_open < 0)
             return;
         var menu = _menus[_open];
-        page = System.Math.Clamp(page, 0, menu.Pages.Length - 1);
+        page = OpenPage(menu, System.Math.Clamp(page, 0, menu.Pages.Length - 1), step);
         _page = page;
         _lastPage[_open] = page;
         if (!_built.TryGetValue(page, out var control))
@@ -657,6 +679,35 @@ public partial class MainMenu : HBoxContainer
         return commune is null ? title : $"{title} ({commune})";
     }
 
+    // La première page qui s'ouvre à partir de celle-ci, dans un sens ; la page elle-même si toutes sont grisées.
+    private static int OpenPage(Menu menu, int page, int step)
+    {
+        var count = menu.Pages.Length;
+        for (var i = 0; i < count; i++)
+        {
+            var candidate = ((page + i * step) % count + count) % count;
+            if (menu.Pages[candidate].GreyedReason is null)
+                return candidate;
+        }
+        return page;
+    }
+
+    // Les pages du domaine ouvert : grisées sans contenu, leur raison au survol (pages vides, 22 décembre 2026). Relu à chaque
+    // image : La Promesse et le chantier du Grand Œuvre s'ouvrent dès qu'ils ont un contenu.
+    private void UpdateGreyed()
+    {
+        if (_open < 0)
+            return;
+        var pages = _menus[_open].Pages;
+        var buttons = _pageButtons[_open];
+        for (var index = 0; index < pages.Length; index++)
+        {
+            var reason = pages[index].GreyedReason;
+            buttons[index].Disabled = reason is not null;
+            buttons[index].TooltipText = reason ?? "";
+        }
+    }
+
     // Le titre de la page dans l'en-tête du panneau : celle de la commune le dit (« Légitimité de la commune »).
     private static string Heading(Page page) => page.Key ?? page.Title;
 
@@ -712,8 +763,9 @@ public partial class MainMenu : HBoxContainer
         _ => null,
     };
 
+    // Une page pas encore faite : grisée, « À venir » et ce qu'elle contiendra au survol (pages vides, 22 décembre 2026).
     private static Page Coming(string title, string description) =>
-        new(title, () => new TextPage(null, $"À venir.\n\n{description}"));
+        new(title, () => new TextPage(null, $"À venir.\n\n{description}"), Greyed: () => $"{PageAvailability.ComingSoon}. {description}");
 
     private static Page Text(string title, System.Func<string> describe) =>
         new(title, () => new TextPage(describe));

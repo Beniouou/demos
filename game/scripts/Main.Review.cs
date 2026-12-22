@@ -77,7 +77,7 @@ public partial class Main
         {
             var now = PeriodSnapshot.Take(_view);
             var communeId = FocusedCommuneId();
-            Note(MessageCategory.Reviews, ReviewText.MonthEnded(_monthStart, now, communeId, communeId is null ? null : _view.NameOf(communeId)),
+            Note(MessageCategory.MonthReview, ReviewText.MonthEnded(_monthStart, now, communeId, communeId is null ? null : _view.NameOf(communeId)),
                 EventWeight.Important, () => _hud.Menu.OpenTab(MainMenu.EconomyMenu, "Budget"));
             _monthStart = now;
         }

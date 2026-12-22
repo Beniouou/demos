@@ -381,7 +381,7 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   `PactTornScreen` (terminer avec un bilan, continuer sans promesse, refonder : `PromiseWizard` sans lois puis
   `OathScreen`) ; actions dans `PlayerDesk.Promise.cs`. Le menu La Promesse n'a pas encore d'icône.
 - Menus dans `game/scripts/MainMenu.cs` (Carte, Lois, Structure, Population, Communes, Recherche, Économie, Aide) ; une page
-  par fichier (`*Page.cs`) ; `Coming(...)` = entrée grisée « à venir ». Lecture de la partie par `GameView`
+  par fichier (`*Page.cs`) ; `Coming(...)` = entrée grisée « à venir » (pages vides grisées avec leur raison, 22 décembre 2026 : `PageAvailability`). Lecture de la partie par `GameView`
   (`src/Demos.Application/GameView.cs`), **actions du joueur par `PlayerDesk`** (`game/scripts/PlayerDesk.cs`, qui
   appelle `Simulation`) ; textes de partie dans `WorldText.cs`, couleurs et styles dans `UiTheme.cs`.
 - Affichage des ressources (8 décembre 2026) : la barre du haut (`TopBar`) montre le trésor et « Caisse de {commune} »
@@ -665,6 +665,22 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   pôle », Groupes et attentes : nom court sur chaque bulle (`PopulationText.ShortGroupName`, coupé par `GroupMap.Fit`,
   dessous si la place manque au-dessus), nom complet dans la bulle de survol. Tests `DisplayedDataTests`,
   `SocietyAlertsTests` (`SocietyAlerts.cs` compilé dans les tests).
+- Messages et pages vides **codés le 22 décembre 2026** (Socle, « Données affichées, messages et pages vides » ; derniers choix
+  de l'inventaire des données) ; rien de `Demos.Domain` ni de la partie ne change (simulation 3 ans : 98 130 / 116 698 /
+  118 891, 5 319 ; 613 tests). **Bilan du mois** : catégorie à part `MessageCategory.MonthReview` (« Bilan du mois »,
+  `Main.ReviewPeriods`), en « Journal seulement » par défaut dans `MessageSettings` ; `Reviews` devient « Saison et bilan de
+  l'année », toujours en notification ; le joueur remet le bilan du mois en notification dans Journal → Réglage des messages
+  (la page liste les catégories de l'énumération). Pause du 1er janvier et durée des notifications (7 s, quatre au plus)
+  inchangées. **Pages grisées** (`MainMenu`) : `Page.Greyed` donne la raison au survol, null quand la page a un contenu ;
+  `PageAvailability` (sans Godot, compilé dans les tests) : `ComingSoon` (Organisme, Projets de recherche, par `Coming(...)` :
+  « À venir. » et ce que la page contiendra), `Promise` (grisée sans Promesse : « Sans exil : cette partie n'a pas de
+  Promesse. », `GameView.HasPromise`, vrai aussi pour un pacte déchiré), `GreatWork` (grisé avant l'acte III, qui commence au
+  choix de l'Œuvre, `GameView.CurrentAct`). `MainMenu.UpdateGreyed` relit l'état à chaque image (domaine ouvert) : bouton
+  `Disabled`, raison en `TooltipText`. Une page grisée ne s'affiche jamais : `ShowPage` passe à la suivante qui s'ouvre
+  (`OpenPage`, dans le sens de Tab ou Maj+Tab ; Politique s'ouvre donc sur le Code civil en bac à sable), `Refresh` quitte une
+  page devenue grisée (continuer sans promesse) ; `OpenTab` (liens, alertes, notifications, `--onglet`) vers une page grisée
+  donne une notification « page : raison » et garde la page du domaine déjà ouvert, sinon ouvre la suivante. Le lien « La
+  Promesse » du bilan de l'année était déjà caché sans jauge. Tests `MessagesAndEmptyPagesTests`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

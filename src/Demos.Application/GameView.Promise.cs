@@ -7,6 +7,9 @@ namespace Demos.Application;
 /// <summary>La Promesse en lecture (décidé le 25 novembre 2026) : sa jauge, ses axes, ses engagements et leurs blessures.</summary>
 public sealed partial class GameView
 {
+    /// <summary>Vrai si la partie a une Promesse (même déchirée) ; faux en bac à sable. Lecture légère, pour les menus grisés.</summary>
+    public bool HasPromise => World.PromiseState is not null;
+
     /// <summary>La Promesse de la partie et l'état de sa jauge ; null en bac à sable.</summary>
     public PromiseView? Promise()
     {
