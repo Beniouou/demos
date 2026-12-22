@@ -153,35 +153,69 @@ public static class UiTheme
     /// <summary>La couleur de la série n° <paramref name="index"/> d'un graphique ; au-delà de huit, les couleurs reviennent.</summary>
     public static Color SeriesColor(int index) => SeriesColors[index % SeriesColors.Length];
 
-    // Le cadre d'un fournisseur ou d'un client hors de la commune : bleu dans une autre commune de la même préfecture,
-    // violet dans une autre préfecture.
+    /// <summary>Le bleu des groupes et de leurs liens dans le Schéma de la nation.</summary>
     public static readonly Color OtherCommune = new("#4c8df6");
-    public static readonly Color OtherPrefecture = new("#b07cf0");
 
-    /// <summary>La couleur du cadre d'un bout de flux selon où il se trouve (null : dans la même commune, cadre normal).</summary>
-    public static Color? RelationColor(Demos.Application.PlaceRelation relation) => relation switch
-    {
-        Demos.Application.PlaceRelation.OtherCommune => OtherCommune,
-        Demos.Application.PlaceRelation.OtherPrefecture => OtherPrefecture,
-        _ => null,
-    };
+    // Dans les schémas de production, la couleur ne dit que le propriétaire (22 décembre 2026) : le lieu se lit à la forme du
+    // cadre, gris clair, et les matières manquantes à un triangle « ! ». Avant, le cadre bleu (autre commune) se confondait
+    // avec le bleu du privé, et le cadre orange (matières manquantes) avec le jaune des SCOP.
 
     /// <summary>
-    /// La légende des cadres de couleur : autre commune, autre préfecture. Elle passe à la ligne quand la place manque (le
-    /// panneau a une largeur fixe depuis le 22 décembre 2026).
+    /// Le cadre d'un bout de flux hors de la commune : pointillés dans une autre commune de la même préfecture, trait
+    /// plein dans une autre préfecture ; rien dans la même commune.
+    /// </summary>
+    public static void DrawRelationFrame(CanvasItem canvas, Rect2 rect, Demos.Application.PlaceRelation relation, float alpha = 1)
+    {
+        var color = RelationFrame with { A = alpha };
+        if (relation == Demos.Application.PlaceRelation.OtherPrefecture)
+        {
+            canvas.DrawRect(rect, color, filled: false, width: 2);
+        }
+        else if (relation == Demos.Application.PlaceRelation.OtherCommune)
+        {
+            var (topRight, bottomLeft) = (new Vector2(rect.End.X, rect.Position.Y), new Vector2(rect.Position.X, rect.End.Y));
+            foreach (var (from, to) in new[] { (rect.Position, topRight), (topRight, rect.End), (rect.End, bottomLeft), (bottomLeft, rect.Position) })
+                canvas.DrawDashedLine(from, to, color, 2, 5);
+        }
+    }
+
+    private static readonly Color RelationFrame = new("#c4c9d2");
+
+    /// <summary>Le triangle « ! » d'un bâtiment dont les matières ont manqué, centré sur un point.</summary>
+    public static void DrawShortageMark(CanvasItem canvas, Vector2 center, float alpha = 1)
+    {
+        canvas.DrawColoredPolygon([center + new Vector2(0, -11), center + new Vector2(12, 9), center + new Vector2(-12, 9)], Background with { A = alpha });
+        canvas.DrawColoredPolygon([center + new Vector2(0, -8), center + new Vector2(9, 7), center + new Vector2(-9, 7)], Accent with { A = alpha });
+        canvas.DrawRect(new Rect2(center + new Vector2(-1, -3), new Vector2(2, 5)), Background with { A = alpha });
+        canvas.DrawRect(new Rect2(center + new Vector2(-1, 3.5f), new Vector2(2, 2)), Background with { A = alpha });
+    }
+
+    /// <summary>Une entrée de légende : un petit dessin, puis son nom.</summary>
+    public static HBoxContainer LegendMark(Vector2 size, System.Action<Control> draw, string name)
+    {
+        var item = new HBoxContainer();
+        item.AddThemeConstantOverride("separation", 6);
+        var mark = new Control { CustomMinimumSize = size, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
+        mark.Draw += () => draw(mark);
+        item.AddChild(mark);
+        item.AddChild(Caption(name));
+        return item;
+    }
+
+    /// <summary>
+    /// La légende des cadres : autre commune, autre préfecture. Elle passe à la ligne quand la place manque (le panneau a
+    /// une largeur fixe depuis le 22 décembre 2026).
     /// </summary>
     public static HFlowContainer RelationLegend()
     {
         var legend = new HFlowContainer();
         legend.AddThemeConstantOverride("h_separation", 14);
-        foreach (var (color, name) in new[] { (OtherCommune, "cadre bleu : autre commune"), (OtherPrefecture, "cadre violet : autre préfecture") })
-        {
-            var item = new HBoxContainer();
-            item.AddThemeConstantOverride("separation", 6);
-            item.AddChild(new TextureRect { Texture = Square(color, 12, 12), StretchMode = TextureRect.StretchModeEnum.KeepCentered });
-            item.AddChild(Caption(name));
-            legend.AddChild(item);
-        }
+        foreach (var (relation, name) in new[]
+                 {
+                     (Demos.Application.PlaceRelation.OtherCommune, "cadre en pointillés : autre commune"),
+                     (Demos.Application.PlaceRelation.OtherPrefecture, "cadre plein : autre préfecture"),
+                 })
+            legend.AddChild(LegendMark(new Vector2(26, 14), mark => DrawRelationFrame(mark, new Rect2(1, 1, 24, 12), relation), name));
         return legend;
     }
 

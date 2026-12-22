@@ -731,6 +731,11 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   autour du groupe choisi, nombre dans la bulle (à sa droite sous 22 px de rayon), nom sur la largeur du quart quand le groupe est
   seul sur sa ligne. `PopulationText.RankMark` (carré et nom, BBCode) : légende et fiche de Groupes et attentes, Habitants. Barre et courbes par rang
   (Habitants, Évolution) et en-têtes de Besoins dans les mêmes couleurs. 618 tests.
+- Cadres des schémas de production (22 décembre 2026, demande de l'utilisateur ; remplace les cadres bleu, violet et orange décrits plus haut
+  et plus bas) : la couleur ne dit que le propriétaire. `UiTheme.DrawRelationFrame` : cadre gris clair, en pointillés (autre commune)
+  ou plein (autre préfecture) ; `UiTheme.DrawShortageMark` : triangle « ! » au coin de la boîte quand des matières ont manqué ;
+  `UiTheme.LegendMark` : entrée de légende dessinée. `ChainDiagram`, `FlowDiagram`, `RelationLegend` ; `RelationColor` et
+  `OtherPrefecture` retirés, `FlowText.Line` écrit le lieu sans couleur.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

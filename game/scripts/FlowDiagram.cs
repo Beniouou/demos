@@ -7,8 +7,8 @@ namespace Demos.Game;
 
 /// <summary>
 /// Le petit schéma d'un bâtiment dans Économie → Unités de production, dessiné par Godot : à gauche d'où viennent
-/// ses matières, au milieu le bâtiment, à droite où part sa production ; une flèche porte le produit. Le cadre d'une
-/// boîte est bleu dans une autre commune, violet dans une autre préfecture ; une ligne d'approvisionnement est une
+/// ses matières, au milieu le bâtiment, à droite où part sa production ; une flèche porte le produit. Une boîte a un
+/// cadre en pointillés dans une autre commune, plein dans une autre préfecture ; une ligne d'approvisionnement est une
 /// flèche blanche épaisse ; un fournisseur que ses réglages d'achat écartent est voilé et barré, sans flèche. Les boîtes
 /// prennent toute la largeur disponible. Un clic sur un autre bâtiment le choisit.
 /// </summary>
@@ -22,7 +22,7 @@ public partial class FlowDiagram : Control
     private const float CenterShare = 0.8f;
 
     /// <summary>Une boîte : sa colonne (-1 gauche, 0 milieu, 1 droite), sa ligne, ce qu'elle écrit et dessine.</summary>
-    private sealed record Box(int Column, int Row, string Title, string Detail, Color? Strip, Color? Frame, string? StructureId, bool Line)
+    private sealed record Box(int Column, int Row, string Title, string Detail, Color? Strip, PlaceRelation Relation, string? StructureId, bool Line)
     {
         /// <summary>Un fournisseur que les réglages d'achat écartent : estompé et barré.</summary>
         public bool Blocked { get; init; }
@@ -56,7 +56,7 @@ public partial class FlowDiagram : Control
         Box BoxOf(FlowEndView end, int column, int row) => new(column, row, TypeOf(end.Name),
             $"{end.ProductName} · {FlowText.Detail(view, history, flows, end)}",
             end.Ownership is { } ownership ? UiTheme.OwnershipColor(ownership) : null,
-            UiTheme.RelationColor(end.Relation), end.StructureId, end.Kind == FlowKind.Line) { Blocked = end.Blocked };
+            end.Relation, end.StructureId, end.Kind == FlowKind.Line) { Blocked = end.Blocked };
 
         for (var row = 0; row < flows.Sources.Count; row++)
             _boxes.Add(BoxOf(flows.Sources[row], -1, row));
@@ -70,7 +70,7 @@ public partial class FlowDiagram : Control
         var detail = produced is null ? "sans recette" : $"{produced.ProductName} · {produced.ProducedToday:N0} par jour";
         _rows = System.Math.Max(1, System.Math.Max(flows.Sources.Count, flows.Destinations.Count));
         _boxes.Add(new Box(0, 0, TypeOf(name), detail,
-            view.OwnershipOf(flows.BuildingId) is { } owner ? UiTheme.OwnershipColor(owner) : null, null, flows.BuildingId, false));
+            view.OwnershipOf(flows.BuildingId) is { } owner ? UiTheme.OwnershipColor(owner) : null, PlaceRelation.SameCommune, flows.BuildingId, false));
         CustomMinimumSize = new Vector2(0, Top + _rows * (BoxHeight + RowGap));
         QueueRedraw();
     }
@@ -145,8 +145,7 @@ public partial class FlowDiagram : Control
         DrawRect(rect, box.Column == 0 ? UiTheme.Hover : UiTheme.Raised);
         if (box.Strip is { } strip)
             DrawRect(new Rect2(rect.Position, new Vector2(5, rect.Size.Y)), strip);
-        if (box.Frame is { } frame)
-            DrawRect(rect, frame, filled: false, width: 2);
+        UiTheme.DrawRelationFrame(this, rect.Grow(-1), box.Relation);
         DrawString(font, rect.Position + new Vector2(12, 18), box.Title, HorizontalAlignment.Left, rect.Size.X - 18, size, UiTheme.Text);
         DrawString(font, rect.Position + new Vector2(12, 36), box.Detail, HorizontalAlignment.Left, rect.Size.X - 18, size - 2, UiTheme.Muted);
         // Un fournisseur écarté par les réglages d'achat : voilé et barré.

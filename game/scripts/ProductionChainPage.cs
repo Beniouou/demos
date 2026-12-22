@@ -9,7 +9,7 @@ namespace Demos.Game;
 /// Économie → Chaîne de production, en lecture (décidé le 19 novembre 2026) : le schéma de la chaîne d'une commune,
 /// en bandes par besoin, et un produit à suivre. Un clic sur un bâtiment ouvre Économie → Unités de production sur
 /// lui : c'est là qu'il se règle (recette, lignes d'approvisionnement…). Un bâtiment qui a une ligne
-/// d'approvisionnement avec une autre commune a un cadre extérieur bleu (même préfecture) ou violet (autre préfecture).
+/// d'approvisionnement avec une autre commune a un cadre extérieur en pointillés (même préfecture) ou plein (autre préfecture).
 /// </summary>
 public partial class ProductionChainPage : VBoxContainer, IMenuPage
 {
@@ -37,8 +37,8 @@ public partial class ProductionChainPage : VBoxContainer, IMenuPage
         AddChild(row);
 
         var legend = UiTheme.OwnershipLegend();
-        legend.AddChild(new TextureRect { Texture = UiTheme.Square(UiTheme.Accent, 12, 12), StretchMode = TextureRect.StretchModeEnum.KeepCentered });
-        legend.AddChild(UiTheme.Caption("cadre orange : des matières ont manqué le dernier jour"));
+        legend.AddChild(UiTheme.LegendMark(new Vector2(20, 18), mark => UiTheme.DrawShortageMark(mark, new Vector2(10, 9)),
+            "des matières ont manqué le dernier jour"));
         AddChild(legend);
         var lines = UiTheme.RelationLegend();
         lines.AddChild(new TextureRect { Texture = UiTheme.Square(UiTheme.Text, 16, 3), StretchMode = TextureRect.StretchModeEnum.KeepCentered });

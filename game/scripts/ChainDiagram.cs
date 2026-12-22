@@ -13,11 +13,11 @@ namespace Demos.Game;
 /// d'autres, une flèche descend vers elles. Dans chaque bande, les colonnes suivent la profondeur dans la chaîne
 /// (matières premières, transformation, produits finis), et ce qui va droit au besoin est dans la dernière ; le nom du
 /// produit est écrit sur chaque flèche. Chaque boîte (le type en titre, le produit dessous) a
-/// la couleur de son propriétaire à gauche, un cadre orange quand ses matières ont manqué ; les lignes
+/// la couleur de son propriétaire à gauche, un triangle « ! » à son coin quand ses matières ont manqué ; les lignes
 /// d'approvisionnement du joueur sont des flèches blanches épaisses. En bas, une bande « Sans recette » montre les
 /// bâtiments qui ne produisent rien et ce qu'ils offrent. Un produit suivi garde ses fournisseurs et ses clients en vue,
-/// le reste s'estompe. Un bâtiment relié par une ligne à une autre commune a un cadre extérieur bleu (même préfecture)
-/// ou violet (autre préfecture). Un clic choisit un bâtiment (avec ou sans recette).
+/// le reste s'estompe. Un bâtiment relié par une ligne à une autre commune a un cadre extérieur gris, en pointillés (même
+/// préfecture) ou plein (autre préfecture). Un clic choisit un bâtiment (avec ou sans recette).
 /// </summary>
 public partial class ChainDiagram : Control
 {
@@ -395,13 +395,13 @@ public partial class ChainDiagram : Control
             var small = box.Size.Y < BoxHeight;
             DrawRect(box, UiTheme.Raised with { A = alpha });
             DrawRect(new Rect2(box.Position, new Vector2(5, box.Size.Y)), node.Strip with { A = alpha });
-            if (node.Short)
-                DrawRect(box, UiTheme.Accent with { A = alpha }, filled: false, width: 2);
-            // Un bâtiment relié par une ligne à une autre commune : un cadre extérieur bleu ou violet.
-            if (_outside.TryGetValue(node.Key, out var relation) && UiTheme.RelationColor(relation) is { } frame)
-                DrawRect(box.Grow(3), frame with { A = alpha }, filled: false, width: 2);
+            // Un bâtiment relié par une ligne à une autre commune : un cadre extérieur, en pointillés ou plein.
+            if (_outside.TryGetValue(node.Key, out var relation))
+                UiTheme.DrawRelationFrame(this, box.Grow(3), relation, alpha);
             if (node.Key == _selected)
                 DrawRect(box.Grow(2), UiTheme.Text, filled: false, width: 2);
+            if (node.Short)
+                UiTheme.DrawShortageMark(this, new Vector2(box.End.X - 4, box.Position.Y + 2), alpha);
 
             var textOffsetX = 12f;
             if (node.Icon is not null)

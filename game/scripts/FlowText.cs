@@ -48,14 +48,14 @@ public static class FlowText
         return $"{ProductFigures.Of(view.ProductFlows(), productId, communeId).Sent:N0} envoyés depuis le début (toute la commune)";
     }
 
-    /// <summary>Un bout de flux en BBCode : le carré du propriétaire, le nom, le produit et le détail ; coloré hors de la commune.</summary>
+    /// <summary>Un bout de flux en BBCode : le carré du propriétaire, le nom, le produit et le détail ; le lieu est dit hors de la commune.</summary>
     public static string Line(GameView view, ProductionHistory history, BuildingFlowView flows, FlowEndView end)
     {
         var name = end.StructureId is { } id ? SheetText.Structure(view, id) : SheetText.Escape(end.Name);
         var where = end.Relation switch
         {
-            PlaceRelation.OtherCommune => $" [color=#{UiTheme.OtherCommune.ToHtml(false)}](autre commune)[/color]",
-            PlaceRelation.OtherPrefecture => $" [color=#{UiTheme.OtherPrefecture.ToHtml(false)}](autre préfecture)[/color]",
+            PlaceRelation.OtherCommune => " (autre commune)",
+            PlaceRelation.OtherPrefecture => " (autre préfecture)",
             _ => "",
         };
         return $"{name}{where} · {SheetText.Escape(end.ProductName)} · {SheetText.Muted(Detail(view, history, flows, end))}";

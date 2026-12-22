@@ -11,7 +11,7 @@ namespace Demos.Game;
 /// du bâtiment en descendant la hiérarchie (entité politique → organisme → bâtiment), et en dessous les décisions du
 /// joueur sur ce bâtiment (postes ouverts d'un bâtiment public, recette, lignes d'approvisionnement, achats et ventes
 /// d'un bâtiment public, chauffage, vente au privé, nationalisation).
-/// À droite, un petit schéma (d'où viennent ses matières, où part sa production ; cadre bleu ou violet hors de la commune ;
+/// À droite, un petit schéma (d'où viennent ses matières, où part sa production ; cadre en pointillés ou plein hors de la commune ;
 /// un clic sur un autre bâtiment le choisit), puis les informations du bâtiment, en direct.
 /// </summary>
 public partial class BuildingsPage : HBoxContainer, IMenuPage
