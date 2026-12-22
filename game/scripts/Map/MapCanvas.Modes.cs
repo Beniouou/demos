@@ -14,6 +14,9 @@ public partial class MapCanvas
 {
     public MapMode Mode { get; private set; } = MapMode.World;
 
+    /// <summary>La vue du mode Légitimité ; gardée d'une ouverture à l'autre (Adhésion au départ).</summary>
+    public LegitimacyMapView LegitimacyView { get; private set; } = LegitimacyMapView.Adhesion;
+
     /// <summary>Le jour des chiffres du mode affichés : ils ne se recalculent qu'au jour suivant ou au changement de mode.</summary>
     private System.DateOnly? _modeDay;
 
@@ -30,6 +33,17 @@ public partial class MapCanvas
             RefreshMode(view);
     }
 
+    /// <summary>Choisit la vue du mode Légitimité, que ce mode soit affiché ou non.</summary>
+    public void SetLegitimacyView(LegitimacyMapView view)
+    {
+        if (view == LegitimacyView)
+            return;
+        LegitimacyView = view;
+        _modeDay = null;
+        if (Mode == MapMode.Legitimacy && GameView is { } game)
+            RefreshMode(game);
+    }
+
     /// <summary>Refait les chiffres du mode choisi s'il le faut (un nouveau jour), puis redessine son calque.</summary>
     public void RefreshMode(GameView view)
     {
@@ -43,34 +57,57 @@ public partial class MapCanvas
                 layer.CommuneValues = view.Communes().ToDictionary(c => c.Id, c =>
                 {
                     var rate = PopulationStats.Of([c]).UnemploymentRate(null);
-                    return (rate / MapModes.UnemploymentScale, $"{rate:P0}");
+                    return (Shade(rate / MapModes.UnemploymentScale), $"{rate:P0}");
                 });
                 break;
             case MapMode.Needs:
                 layer.CommuneValues = view.Communes().ToDictionary(c => c.Id, c =>
                 {
                     var needs = PopulationStats.Of([c]).Needs;
-                    return (needs, $"{needs:P0}");
+                    return (Shade(needs), $"{needs:P0}");
                 });
                 break;
             case MapMode.Legitimacy:
-            {
-                var produced = view.LegitimacyLedger().Gains.Where(g => g.CommuneId is not null)
-                    .GroupBy(g => g.CommuneId!).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
-                var total = produced.Values.Where(v => v > 0).Sum();
-                var most = produced.Values.DefaultIfEmpty(0).Max();
-                layer.CommuneValues = view.Communes().ToDictionary(c => c.Id, c =>
-                {
-                    var value = produced.GetValueOrDefault(c.Id);
-                    return (most > 0 ? value / most : 0, total > 0 ? $"{value / total:P0}" : "0 %");
-                });
+                layer.CommuneValues = LegitimacyValues(view);
                 break;
-            }
             case MapMode.Owner:
                 OwnersOf(view, layer);
                 break;
         }
         Redraw(MapChange.Filters);
+    }
+
+    /// <summary>La couleur d'une part (0 à 1) dans la teinte du mode affiché.</summary>
+    private Color Shade(double share) => UiTheme.ModeColor(MapModes.Hue(Mode), share);
+
+    /// <summary>La couleur et le texte de chaque commune dans la vue choisie du mode Légitimité (22 décembre 2026).</summary>
+    private Dictionary<string, (Color, string)> LegitimacyValues(GameView view)
+    {
+        switch (LegitimacyView)
+        {
+            case LegitimacyMapView.Production:
+            {
+                var produced = LegitimacyMap.ProductionPerMonth(view.LegitimacyLedger());
+                var most = produced.Values.DefaultIfEmpty(0).Max();
+                return view.Communes().ToDictionary(c => c.Id, c =>
+                {
+                    var value = produced.GetValueOrDefault(c.Id);
+                    var text = LegitimacyText.Signed(value, "N1");
+                    return (Shade(most > 0 ? value / most : 0), text == "–" ? "aucune" : $"{text}/mois");
+                });
+            }
+            case LegitimacyMapView.MainPole:
+            {
+                var poles = CommuneComparison.MainPoles(view.LegitimacyLedger().Gains);
+                return view.Communes().ToDictionary(c => c.Id, c => poles.TryGetValue(c.Id, out var main)
+                    ? (UiTheme.PoleColor(main.Pole), $"Surtout {main.Pole.Code}")
+                    : (UiTheme.Muted, "aucune"));
+            }
+            default:
+                // Une commune sans habitant n'a pas d'adhésion : rien plutôt qu'un « 0 % » trompeur.
+                return view.Communes().Select(c => (c.Id, Stats: PopulationStats.Of([c]))).Where(c => c.Stats.Members > 0)
+                    .ToDictionary(c => c.Id, c => (Shade(c.Stats.Adhesion), $"Adhésion {c.Stats.Adhesion:P0}"));
+        }
     }
 
     /// <summary>Le propriétaire de chaque bâtiment, et la part de chacun parmi les bâtiments de chaque commune.</summary>

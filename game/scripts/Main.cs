@@ -223,6 +223,12 @@ public partial class Main : Node
         var mode = System.Array.IndexOf(args, "--mode");
         if (mode >= 0 && mode + 1 < args.Length)
             _hud.SelectMapMode(args[mode + 1]);
+        // « --vues » : la liste des vues de la légitimité ouverte ; « --capitale » : la carte centrée sur la capitale (essais,
+        // captures, 22 décembre 2026). Une seconde après le départ, une fois l'écran en place.
+        if (System.Array.IndexOf(args, "--vues") >= 0)
+            GetTree().CreateTimer(1).Timeout += _hud.OpenLegitimacyViews;
+        if (System.Array.IndexOf(args, "--capitale") >= 0)
+            GetTree().CreateTimer(0.5).Timeout += _hud.Map.CenterOnCapital;
         // « --calques » : les calques de la carte ouverts (essais, captures, 21 décembre 2026).
         if (System.Array.IndexOf(args, "--calques") >= 0)
             Callable.From(_hud.ToggleMapLayers).CallDeferred();

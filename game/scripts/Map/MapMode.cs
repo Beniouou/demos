@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Demos.Game.Map;
@@ -14,7 +15,7 @@ public enum MapMode
     Unemployment,
     /// <summary>La satisfaction moyenne des besoins des habitants de chaque commune.</summary>
     Needs,
-    /// <summary>La part de chaque commune dans la légitimité produite sur les 30 derniers jours.</summary>
+    /// <summary>La légitimité, en trois vues au choix (<see cref="LegitimacyMapView"/>).</summary>
     Legitimacy,
     /// <summary>Le propriétaire des bâtiments : État, commune, SCOP, privé.</summary>
     Owner,
@@ -31,7 +32,7 @@ public static class MapModes
         (MapMode.World, "Monde", "La carte seule, sans mode."),
         (MapMode.Unemployment, "Chômage", "La part de chômeurs dans chaque commune : plus la couleur est franche, plus il y en a (20 % et plus : la plus franche)."),
         (MapMode.Needs, "Besoins", "La satisfaction moyenne des besoins des habitants de chaque commune : plus la couleur est franche, mieux ils sont couverts."),
-        (MapMode.Legitimacy, "Légitimité", "La part de chaque commune dans la légitimité produite sur les 30 derniers jours, tous pôles : la plus franche pour celle qui en produit le plus."),
+        (MapMode.Legitimacy, "Légitimité", "La légitimité de chaque commune, en trois vues au choix : adhésion des habitants, production par mois, pôle principal."),
         (MapMode.Owner, "Propriétaire", "Le propriétaire des bâtiments : un cercle autour de chaque bâtiment posé, un anneau des bâtiments de chaque commune."),
     ];
 
@@ -43,10 +44,14 @@ public static class MapModes
     };
 
     /// <summary>La légende du mode : ses deux bouts, ou les couleurs des propriétaires.</summary>
-    public static IReadOnlyList<(Color Color, string Text)> Legend(MapMode mode) => mode switch
+    public static IReadOnlyList<(Color Color, string Text)> Legend(MapMode mode, LegitimacyMapView view) => mode switch
     {
         MapMode.Unemployment => [(UiTheme.ModeColor(Hue(mode), 0), "0 %"), (UiTheme.ModeColor(Hue(mode), 1), "20 % et plus")],
         MapMode.Needs => [(UiTheme.ModeColor(Hue(mode), 0), "0 %"), (UiTheme.ModeColor(Hue(mode), 1), "100 %")],
+        MapMode.Legitimacy when view == LegitimacyMapView.Adhesion =>
+            [(UiTheme.ModeColor(Hue(mode), 0), "0 %"), (UiTheme.ModeColor(Hue(mode), 1), "100 %")],
+        MapMode.Legitimacy when view == LegitimacyMapView.MainPole =>
+            [.. Demos.Domain.Politics.Orientation.All.Select(pole => (UiTheme.PoleColor(pole), pole.Code)), (UiTheme.Muted, "aucune")],
         MapMode.Legitimacy => [(UiTheme.ModeColor(Hue(mode), 0), "aucune"), (UiTheme.ModeColor(Hue(mode), 1), "la plus forte")],
         MapMode.Owner =>
         [

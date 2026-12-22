@@ -7,7 +7,8 @@ namespace Demos.Game.Map;
 /// <summary>
 /// La barre des modes de carte, en haut à gauche de la carte (décidé le 16 décembre 2026, Socle, « Lecture de la nation ») :
 /// un bouton par mode, un seul enfoncé, et la légende du mode choisi en dessous. Sur une carte étroite (menu ouvert), les
-/// boutons passent à la ligne (<see cref="FitWidth"/>).
+/// boutons passent à la ligne (<see cref="FitWidth"/>). « Légitimité ▾ » ouvre en plus la liste de ses trois vues, une seule à
+/// la fois (22 décembre 2026).
 /// </summary>
 public partial class MapModeBar : PanelContainer
 {
@@ -16,6 +17,7 @@ public partial class MapModeBar : PanelContainer
     private HFlowContainer _legend = null!;
     private readonly Dictionary<MapMode, Button> _buttons = [];
     private Button _layers = null!;
+    private PopupMenu _views = null!;
     private VBoxContainer _column = null!;
     private MapPage? _drop;
 
@@ -51,10 +53,23 @@ public partial class MapModeBar : PanelContainer
             {
                 Choose(mode);
                 ChosenByHand?.Invoke(name);
+                if (mode == MapMode.Legitimacy)
+                    OpenViews();
             };
             _row.AddChild(button);
             _buttons[mode] = button;
         }
+
+        // Les trois vues du mode Légitimité, à choix unique : la liste se referme après le clic.
+        _views = new PopupMenu();
+        foreach (var (view, name, tooltip) in LegitimacyMap.All)
+        {
+            _views.AddRadioCheckItem(name, (int)view);
+            _views.SetItemTooltip(_views.GetItemIndex((int)view), tooltip);
+        }
+        _views.IdPressed += id => ChooseView((LegitimacyMapView)(int)id);
+        AddChild(_views);
+        ShowViewName();
 
         // Les calques de l'ancien menu Carte (relief, biomes, gisements, politique, production et transport, leur légende)
         // et le recadrage sur la capitale, dans la même barre que les modes (décidé le 21 décembre 2026).
@@ -118,6 +133,34 @@ public partial class MapModeBar : PanelContainer
         return width + separation * System.Math.Max(0, count - 1);
     }
 
+    /// <summary>Déroule la liste des vues sous le bouton « Légitimité ▾ », la vue active cochée.</summary>
+    public void OpenViews()
+    {
+        foreach (var (view, _, _) in LegitimacyMap.All)
+            _views.SetItemChecked(_views.GetItemIndex((int)view), view == _map.LegitimacyView);
+        var button = _buttons[MapMode.Legitimacy];
+        _views.Position = (Vector2I)(button.GetScreenPosition() + new Vector2(0, button.Size.Y));
+        _views.ResetSize();
+        _views.Popup();
+    }
+
+    private void ChooseView(LegitimacyMapView view)
+    {
+        _map.SetLegitimacyView(view);
+        ShowViewName();
+        if (_map.Mode == MapMode.Legitimacy)
+            ShowLegend(MapMode.Legitimacy);
+    }
+
+    /// <summary>Le bouton porte le nom de la vue active : « Légitimité : Adhésion ▾ ».</summary>
+    private void ShowViewName()
+    {
+        var button = _buttons[MapMode.Legitimacy];
+        var (_, name, tooltip) = LegitimacyMap.All.First(v => v.View == _map.LegitimacyView);
+        button.Text = $"Légitimité : {name} ▾";
+        button.TooltipText = $"{tooltip}\nUn clic ouvre la liste des trois vues.";
+    }
+
     /// <summary>Ouvre ou ferme les calques (bouton « Calques ▾ », touche M).</summary>
     public void ToggleLayers() => _layers.ButtonPressed = !_layers.ButtonPressed;
 
@@ -147,9 +190,15 @@ public partial class MapModeBar : PanelContainer
     /// </summary>
     public event System.Action<string>? ChosenByHand;
 
-    /// <summary>Choisit un mode par son nom dans la barre, comme d'un clic (essais : « --mode Chômage »).</summary>
+    /// <summary>Choisit un mode par son nom dans la barre, comme d'un clic (essais : « --mode Chômage »). Le nom d'une vue de la
+    /// légitimité (« --mode Production ») choisit cette vue et son mode.</summary>
     public void Select(string name)
     {
+        if (LegitimacyMap.ViewOf(name) is { } view)
+        {
+            ChooseView(view);
+            name = MapModes.All.First(m => m.Mode == MapMode.Legitimacy).Name;
+        }
         if (Show(name))
             ChosenByHand?.Invoke(name);
     }
@@ -174,9 +223,14 @@ public partial class MapModeBar : PanelContainer
     private void Choose(MapMode mode)
     {
         _map.SetMode(mode);
+        ShowLegend(mode);
+    }
+
+    private void ShowLegend(MapMode mode)
+    {
         foreach (var child in _legend.GetChildren())
             child.QueueFree();
-        var legend = MapModes.Legend(mode);
+        var legend = MapModes.Legend(mode, _map.LegitimacyView);
         _legend.Visible = legend.Count > 0;
         foreach (var (color, text) in legend)
         {

@@ -72,27 +72,35 @@ public static class CommuneComparison
         System.Func<string, double, double?> residentsChange,
         IEnumerable<LegitimacyGainView> gains)
     {
-        var byCommune = gains.Where(g => g.CommuneId is not null && g.Total > 0)
-            .GroupBy(g => g.CommuneId!)
-            .ToDictionary(g => g.Key, g => g.GroupBy(x => x.Pole).ToDictionary(p => p.Key, p => p.Sum(x => x.Total)));
+        var mainPoles = MainPoles(gains);
 
         return communes.Select(commune =>
         {
             var stats = PopulationStats.Of([commune]);
             Orientation? pole = null;
             var share = 0.0;
-            if (byCommune.TryGetValue(commune.Id, out var poles) && poles.Count > 0)
-            {
-                var best = poles.OrderByDescending(p => p.Value).ThenBy(p => p.Key.Code).First();
-                pole = best.Key;
-                share = best.Value / poles.Values.Sum();
-            }
+            if (mainPoles.TryGetValue(commune.Id, out var main))
+                (pole, share) = (main.Pole, main.Share);
             return new CommuneRow(commune.Id, commune.Name, pins.IsPinned(commune.Id), commune.Residents,
                 residentsChange(commune.Id, commune.Residents), stats.UnemploymentRate(null), stats.Needs,
                 commune.HousingPlaces - commune.Residents, commune.Fund, commune.TaxRate, commune.Stored,
                 commune.StorageCapacity, stats.Adhesion, pole, share);
         }).ToList();
     }
+
+    /// <summary>
+    /// Le pôle qui tire le plus de légitimité de chaque commune, et sa part de la légitimité produite ; une commune qui n'en
+    /// produit pas n'y est pas. Sert aussi au mode de carte Légitimité, vue « Pôle principal ».
+    /// </summary>
+    public static Dictionary<string, (Orientation Pole, double Share)> MainPoles(IEnumerable<LegitimacyGainView> gains) =>
+        gains.Where(g => g.CommuneId is not null && g.Total > 0)
+            .GroupBy(g => g.CommuneId!)
+            .ToDictionary(g => g.Key, g =>
+            {
+                var best = g.GroupBy(x => x.Pole).Select(p => (Pole: p.Key, Value: p.Sum(x => x.Total)))
+                    .OrderByDescending(p => p.Value).ThenBy(p => p.Pole.Code).First();
+                return (best.Pole, best.Value / g.Sum(x => x.Total));
+            });
 
     /// <summary>Les lignes triées par une colonne, les communes épinglées toujours en tête (dans le même ordre de tri).</summary>
     public static List<CommuneRow> Sort(IEnumerable<CommuneRow> rows, ComparisonColumn column, bool descending)

@@ -18,9 +18,9 @@ public sealed class MapModeLayer : MapLayer
 
     public MapMode Mode { get; set; } = MapMode.World;
 
-    /// <summary>Pour chaque commune : la part qui donne sa couleur (0 à 1) et le texte écrit à côté.</summary>
-    public IReadOnlyDictionary<string, (double Share, string Text)> CommuneValues { get; set; } =
-        new Dictionary<string, (double, string)>();
+    /// <summary>Pour chaque commune : sa couleur dans le mode choisi et le texte écrit à côté.</summary>
+    public IReadOnlyDictionary<string, (Color Color, string Text)> CommuneValues { get; set; } =
+        new Dictionary<string, (Color, string)>();
 
     /// <summary>Mode Propriétaire : la couleur de chaque bâtiment.</summary>
     public IReadOnlyDictionary<string, Color> BuildingOwners { get; set; } = new Dictionary<string, Color>();
@@ -40,14 +40,13 @@ public sealed class MapModeLayer : MapLayer
             return;
         }
 
-        var hue = MapModes.Hue(Mode);
         var radius = c.Data.CommuneRadius() * c.Zoom;
         foreach (var (id, _, worldPos, _) in c.Data.Communes())
         {
             if (!CommuneValues.TryGetValue(id, out var value))
                 continue;
             var center = c.ToScreen(worldPos);
-            var color = UiTheme.ModeColor(hue, value.Share);
+            var color = value.Color;
             c.Pen.DrawCircle(center, radius, new Color(color, 0.55f));
             c.Pen.DrawArc(center, radius, 0, Mathf.Tau, 64, color.Darkened(0.3f), 2f, true);
         }

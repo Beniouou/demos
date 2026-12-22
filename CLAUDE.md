@@ -171,7 +171,10 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   sans raccourci. Retour à la page précédente (21 décembre 2026) : bouton « ◀ Retour » du panneau, Retour arrière ou bouton
   « précédent » de la souris, 30 pages gardées (proposition), sur la commune de la page. Mode de carte lié au domaine (21 décembre
   2026, `DomainMapMode`) : Politique → Légitimité, Société → Besoins, Économie → Propriétaire, les autres rien ; la fermeture rend le
-  mode d'avant ; un mode choisi à la main l'emporte jusqu'au retour à « Monde » ; carte cachée, rien ne change. La lecture de la
+  mode d'avant ; un mode choisi à la main l'emporte jusqu'au retour à « Monde » ; carte cachée, rien ne change. Mode de
+  carte Légitimité en trois vues, **codé le 22 décembre 2026** (`LegitimacyMap`, `MapModeBar` ; Socle, « Lecture de la nation ») : « Légitimité ▾ »
+  ouvre une liste à choix unique, Adhésion (par défaut), Production par mois, Pôle principal, à la place de la part de la
+  commune dans la légitimité du pays ; ouvrir Politique affiche la dernière vue choisie. La lecture de la
   nation est finie. Erreurs d'affichage relevées par l'inventaire des données (étape 4 de l'analyse), **corrigées le
   22 décembre 2026** : Transport tient dans le panneau (formulaire des accords qui passe à la ligne, conditions en texte
   simple avec l'insigne du pôle), noms entiers (Schéma : groupes sur deux lignes ; Chaîne de production : largeur par

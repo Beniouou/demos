@@ -616,6 +616,11 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   passe par `MapModeBar.ChosenByHand` → `ChooseByHand` : ce mode l'emporte jusqu'au retour à « Monde ». Carte cachée (Schéma
   de la nation) : rien ne change. Au démarrage, `Hud` signale en erreur un lien vers un domaine ou un mode qui n'existe pas.
   Essai : `-- --carte origine --menu Société`.
+- Mode Légitimité en trois vues (22 décembre 2026) : `Map/LegitimacyMap.cs`, sans Godot (testé par `LegitimacyMapTests`) : noms,
+  bulles, production par mois. `MapCanvas.LegitimacyView` garde la vue choisie pour la partie ; `LegitimacyValues` donne la couleur et
+  le texte (`MapModeLayer.CommuneValues` porte maintenant une couleur, plus une part). Pôle principal : `CommuneComparison.MainPoles`,
+  partagé avec le comparatif. Une commune sans habitant n'a pas de chiffre d'adhésion. `MapModeBar.OpenViews` : `PopupMenu` à choix
+  unique. Essais : `-- --mode Production` (ou Adhésion, « Pôle principal »), `--vues` (liste ouverte), `--capitale` (carte centrée).
 - Erreurs d'affichage corrigées le 22 décembre 2026 (étape 4 de l'analyse des interfaces, inventaire des données sur la carte
   « origine » au 1er mai 1900, captures 1600 × 900) ; rien de la partie n'y change (simulation 3 ans : 98 130 / 116 698 /
   118 891, 5 319). **Transport** : la liste des conditions d'un accord (`TransportPage.Accords.cs`) montrait le BBCode de

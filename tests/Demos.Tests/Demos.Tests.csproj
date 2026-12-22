@@ -30,6 +30,8 @@
     <Compile Include="..\..\game\scripts\PopulationStats.cs" Link="Game\PopulationStats.cs" />
     <!-- Le mode de carte lié au domaine (21 décembre 2026). -->
     <Compile Include="..\..\game\scripts\Map\DomainMapMode.cs" Link="Game\DomainMapMode.cs" />
+    <!-- Les trois vues du mode de carte Légitimité (22 décembre 2026). -->
+    <Compile Include="..\..\game\scripts\Map\LegitimacyMap.cs" Link="Game\LegitimacyMap.cs" />
     <!-- Les relevés des produits et la ligne du tableau d'Économie → Statistiques (22 décembre 2026). -->
     <Compile Include="..\..\game\scripts\ProductionHistory.cs" Link="Game\ProductionHistory.cs" />
     <!-- Les alertes de la Société et les taux par mois (22 décembre 2026). -->
