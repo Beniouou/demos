@@ -25,11 +25,11 @@ public partial class MainMenu : HBoxContainer
     /// Une page : son titre dans la colonne, de quoi la construire, si elle montre la commune choisie (◀ ▶ dans la pastille
     /// de l'en-tête), sa clé quand deux pages d'un domaine ont le même titre, et
     /// pourquoi elle est grisée (null quand elle a un contenu ; pages vides, décidé le 22 décembre 2026, <see cref="PageAvailability"/>).
-    /// Forme des menus (22 décembre 2026) : une page large (deux colonnes) prend la largeur large du panneau, les autres la
-    /// largeur normale ; une page de toute la nation montre « Toute la nation » dans la pastille de l'en-tête.
+    /// Une page en plein écran (22 décembre 2026 : peu lisible dans le panneau) cache la carte, ses modes et ses alertes, comme
+    /// le Schéma ; une page de toute la nation montre « Toute la nation » dans la pastille de l'en-tête.
     /// </summary>
     private sealed record Page(string Title, System.Func<Control> Create, bool Commune = false, string? Key = null,
-        System.Func<string?>? Greyed = null, bool Wide = false, bool Nation = false)
+        System.Func<string?>? Greyed = null, bool Full = false, bool Nation = false)
     {
         public string Id => Key ?? Title;
 
@@ -38,11 +38,10 @@ public partial class MainMenu : HBoxContainer
     }
 
     /// <summary>
-    /// Un domaine et ses pages ; un domaine en plein écran prend toute la place : la carte est cachée tant qu'il est ouvert. Les
-    /// autres ont un panneau de largeur fixe (forme des menus, 22 décembre 2026), normale ou large selon la page. Sa touche
-    /// l'ouvre ou le ferme.
+    /// Un domaine et ses pages. Chaque page a un panneau de largeur fixe à côté de la carte, ou tout l'écran
+    /// (<see cref="Page.Full"/>). Sa touche l'ouvre ou le ferme.
     /// </summary>
-    private sealed record Menu(string Title, Page[] Pages, bool Full = false, Key Shortcut = Key.None);
+    private sealed record Menu(string Title, Page[] Pages, Key Shortcut = Key.None);
 
     /// <summary>Le schéma de la nation (ancien Lois → Tableau politique), domaine à lui seul en plein écran depuis le 17 décembre 2026.</summary>
     public const string NationSchemeMenu = "Schéma de la nation";
@@ -73,7 +72,7 @@ public partial class MainMenu : HBoxContainer
             ("M", "les calques de la carte (relief, biomes, gisements, politique, production et transport)"),
             ("C", "fonder une commune (Politique → Création d'entité politique), puis choisir l'emplacement sur la carte"),
             ("Retour arrière", "revenir à la page vue juste avant (aussi le bouton « précédent » de la souris)"),
-            ("Échap", "fermer le menu ouvert"),
+            ("Échap", "fermer le menu ouvert et revenir à la carte"),
         })
         + SheetText.Section("À la souris")
         + SheetText.Rows(new (string, string)[]
@@ -92,11 +91,10 @@ public partial class MainMenu : HBoxContainer
             ("Les dépenses de l'État", "Économie → Budget, poste par poste"),
         });
 
-    // Les deux largeurs du panneau (forme des menus, 22 décembre 2026 ; proposition : 900 et 990 px en 1600 × 900). Chaque page
-    // garde toujours la même largeur, la carte et ses boutons ne sautent plus d'une page à l'autre ; une page plus longue
-    // défile dans le panneau. Dans une fenêtre plus étroite, le panneau rétrécit pour laisser sa place minimale à la carte.
+    // La largeur du panneau à côté de la carte (forme des menus, 22 décembre 2026 ; proposition : 900 px en 1600 × 900). Les pages
+    // qui demandaient plus (deux colonnes, grand tableau, schéma) sont en plein écran ; une page plus longue défile dans le
+    // panneau. Dans une fenêtre plus étroite, le panneau rétrécit pour laisser sa place minimale à la carte.
     public const float PanelWidth = 900;
-    public const float WidePanelWidth = 990;
     private const float MapMinWidth = 320;
 
     // La largeur de la colonne : « Gestion des entités politiques » doit y tenir, en retrait sous son domaine.
@@ -181,14 +179,14 @@ public partial class MainMenu : HBoxContainer
             // écran pour la lisibilité. Sans raccourci (décidé le 17 décembre 2026).
             new(NationSchemeMenu,
             [
-                new(NationSchemeMenu, () => new PoliticalBoardPage(view, (menu, tab) => Callable.From(() => OpenTab(menu, tab)).CallDeferred())),
-            ], Full: true),
+                new(NationSchemeMenu, () => new PoliticalBoardPage(view, (menu, tab) => Callable.From(() => OpenTab(menu, tab)).CallDeferred()), Full: true),
+            ]),
             // Le pouvoir : La Promesse (maquette du 27 novembre 2026), les lois, la légitimité et les entités politiques.
             new(PoliticsMenu,
             [
                 new("La Promesse", () => new PromisePage(view, desk), Greyed: () => PageAvailability.Promise(view)),
-                new("Code civil", () => new CivilCodePage(view, desk), Wide: true),
-                new("Éditeur de lois", () => new LawCommissionPage(view, desk)),
+                new("Code civil", () => new CivilCodePage(view, desk), Full: true),
+                new("Éditeur de lois", () => new LawCommissionPage(view, desk), Full: true),
                 new(NationLegitimacyPage, () => new LegitimacyPage(view, LegitimacyHistory), Nation: true),
                 new("Gestion des entités politiques", () => new StructurePage(view, desk, ProductionHistory)),
                 new("Création d'entité politique", () => new EntityCreationPage(view, desk,
@@ -201,9 +199,9 @@ public partial class MainMenu : HBoxContainer
             new(SocietyMenu,
             [
                 new("Besoins", () => new PopulationNeedsPage(view)),
-                new("Groupes et attentes", () => new PopulationGroupsPage(view)),
+                new("Groupes et attentes", () => new PopulationGroupsPage(view), Full: true),
                 new("Évolution", () => new PopulationHistoryPage(view, History)),
-                new("Comparatif des communes", () => new CommuneComparisonPage(view, Pins, trends, Focus, ShowCommune), Nation: true, Wide: true),
+                new("Comparatif des communes", () => new CommuneComparisonPage(view, Pins, trends, Focus, ShowCommune), Nation: true, Full: true),
                 new("Habitants", () => new PopulationOverviewPage(view, Focus), Commune: true),
             ], Shortcut: Key.S),
             // L'État (budget, impôts, stocks) et la production de la commune choisie (ancien menu Communes, décidé le
@@ -213,10 +211,10 @@ public partial class MainMenu : HBoxContainer
                 new("Budget", () => new BudgetPage(view, desk), Nation: true),
                 new("Impôts", () => new RevenuePage(view, desk)),
                 new("Stocks", () => new StocksPage(view, ProductionHistory), Nation: true),
-                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message)), Commune: true, Wide: true),
-                new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus), Commune: true, Wide: true),
+                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message)), Commune: true, Full: true),
+                new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus), Commune: true, Full: true),
                 new("Transport", () => new TransportPage(view, desk, Focus), Commune: true),
-                new("Chaîne de production", () => new ProductionChainPage(view, ShowBuilding, Focus), Commune: true),
+                new("Chaîne de production", () => new ProductionChainPage(view, ShowBuilding, Focus), Commune: true, Full: true),
                 new("Statistiques", () => new ProductionStatsPage(view, ProductionHistory, Focus), Commune: true),
             ], Shortcut: Key.E),
             // Les trois actes (décidé le 30 novembre 2026) : la recherche de l'Athanor (acte II), puis le chantier du Grand Œuvre (acte III).
@@ -405,36 +403,40 @@ public partial class MainMenu : HBoxContainer
         _onCommunePage = false;
         _panel.Visible = false;
         _place.ShowNone();
-        SetWidth(null, full: false);
+        SetWidth(open: false, full: false);
         if (wasOpen)
             DomainChanged?.Invoke(null);
     }
 
     /// <summary>
-    /// La largeur du panneau pour une page (forme des menus, 22 décembre 2026) : normale ou large, fixe ; un domaine en plein
-    /// écran prend toute la place et cache la carte (elle revient à sa fermeture ou à l'ouverture d'un autre domaine).
+    /// La largeur du panneau pour une page (forme des menus, 22 décembre 2026) : fixe ; une page en plein écran prend toute
+    /// la place et cache la carte, avec ses modes et ses alertes (elle revient à la fermeture ou sur une page du panneau).
     /// </summary>
-    private void SetWidth(Page? page, bool full)
+    private void SetWidth(bool open, bool full)
     {
         _map.Visible = !full;
         SizeFlagsHorizontal = full ? SizeFlags.ExpandFill : SizeFlags.Fill;
         _panel.SizeFlagsHorizontal = full ? SizeFlags.ExpandFill : SizeFlags.Fill;
-        var width = page is null || full ? 0 : PanelWidthFor(page.Wide, GetViewportRect().Size.X);
+        var width = !open || full ? 0 : PanelWidthFor(GetViewportRect().Size.X);
         if (!Mathf.IsEqualApprox(_panel.CustomMinimumSize.X, width))
             _panel.CustomMinimumSize = new Vector2(width, 0);
     }
 
     /// <summary>La largeur du panneau dans une fenêtre de cette largeur : la carte garde au moins 320 px.</summary>
-    public static float PanelWidthFor(bool wide, float windowWidth) =>
-        Mathf.Max(0, Mathf.Min(wide ? WidePanelWidth : PanelWidth, windowWidth - ColumnWidth - MapMinWidth));
+    public static float PanelWidthFor(float windowWidth) =>
+        Mathf.Max(0, Mathf.Min(PanelWidth, windowWidth - ColumnWidth - MapMinWidth));
 
     /// <summary>Met à jour la page affichée (l'état de la partie change chaque jour).</summary>
     public void Refresh()
     {
-        if (_centerOn is { } pending && Engine.GetProcessFrames() > pending.Frame + 1)
+        // Carte cachée par une page en plein écran : sa largeur n'est pas la bonne, le centrage attend qu'elle revienne.
+        if (_centerOn is not null && !_map.Visible)
+            _centerOn = Engine.GetProcessFrames();
+        else if (_centerOn is { } asked && Engine.GetProcessFrames() > asked + 1)
         {
             _centerOn = null;
-            _map.CenterOnCommune(pending.Id);
+            if (Focus.Current(_view.Communes()) is { } centered)
+                _map.CenterOnCommune(centered.Id);
         }
         UpdateGreyed();
         if (_open >= 0 && _columnCommunes[_open] is { } focusMenu)
@@ -443,7 +445,7 @@ public partial class MainMenu : HBoxContainer
             && OpenPage(_menus[_open], _page, 1) != _page)
             ShowPage(_page);
         if (_open >= 0 && _page >= 0)
-            SetWidth(_menus[_open].Pages[_page], _menus[_open].Full);
+            SetWidth(open: true, _menus[_open].Pages[_page].Full);
         _place.Refresh();
         if (_onCommunePage)
         {
@@ -624,7 +626,9 @@ public partial class MainMenu : HBoxContainer
             _buttons[menu].SetPressedNoSignal(true);
             _pageLists[menu].Visible = _menus[menu].Pages.Length > 1;
             UpdateGreyed();
-            SetWidth(null, _menus[menu].Full);
+            // La carte reste montrée jusqu'à la page (ShowPage), sauf pour le Schéma : elle prend le mode du domaine même si sa
+            // première page est en plein écran, pour l'avoir en passant à une page du panneau.
+            SetWidth(open: false, full: _menus[menu].Pages.All(p => p.Full));
             _panel.Visible = true;
             DomainChanged?.Invoke(_menus[menu].Title);
         }
@@ -658,7 +662,7 @@ public partial class MainMenu : HBoxContainer
 
         var entry = menu.Pages[page];
         _panelTitle.Text = menu.Pages.Length > 1 ? $"{menu.Title} › {Heading(entry)}" : menu.Title;
-        SetWidth(entry, menu.Full);
+        SetWidth(open: true, entry.Full);
         if (entry.Commune)
             _place.ShowCommune();
         else if (control is IPlacePage placePage)
@@ -668,9 +672,10 @@ public partial class MainMenu : HBoxContainer
         else
             _place.ShowNone();
         // Une page de la commune ouverte en venant d'ailleurs : la carte se centre sur la commune, à l'image suivante, une
-        // fois le menu élargi (avant, la carte a encore toute la largeur et la commune sortirait de sa part visible).
-        if (entry.Commune && !_onCommunePage && Focus.Current(_view.Communes()) is { } commune)
-            _centerOn = (commune.Id, Engine.GetProcessFrames());
+        // fois le menu élargi (avant, la carte a encore toute la largeur et la commune sortirait de sa part visible). Après une
+        // page en plein écran, au retour de la carte.
+        if (entry.Commune && (!_onCommunePage || entry.Full))
+            _centerOn = Engine.GetProcessFrames();
         _onCommunePage = entry.Commune;
         Remember(new Visit(_open, page, entry.Commune ? Focus.Current(_view.Communes())?.Id : null));
         Refresh();
@@ -778,8 +783,8 @@ public partial class MainMenu : HBoxContainer
     // Une case vide de la taille des icônes : les pages sans icône gardent leur titre aligné sur les autres.
     private static readonly Texture2D NoIcon = UiTheme.Square(Colors.Transparent, 16, 16);
 
-    // Une commune sur laquelle centrer la carte, et l'image où on l'a demandé.
-    private (string Id, ulong Frame)? _centerOn;
+    // L'image où l'on a demandé de centrer la carte sur la commune choisie, ou null.
+    private ulong? _centerOn;
 
     private static Control Indented(Control child, int left)
     {
@@ -836,7 +841,8 @@ public partial class MainMenu : HBoxContainer
 
     /// <summary>
     /// L'essai « --verifier-pages » (forme des menus, 22 décembre 2026) : ouvre l'une après l'autre chaque page qui a un contenu
-    /// (sauf le plein écran) et écrit en « ERROR » celles plus larges que le panneau, qui défileraient de côté. Il faut une
+    /// et écrit en « ERROR » celles plus larges que le panneau, qui défileraient de côté, et celles
+    /// en plein écran qui laisseraient voir la carte (ou l'inverse). Il faut une
     /// fenêtre : sans écran, les tailles ne veulent rien dire.
     /// </summary>
     public async void CheckPageWidths()
@@ -849,8 +855,6 @@ public partial class MainMenu : HBoxContainer
         var checkedPages = 0;
         for (var menu = 0; menu < _menus.Length; menu++)
         {
-            if (_menus[menu].Full)
-                continue;
             for (var page = 0; page < _menus[menu].Pages.Length; page++)
             {
                 if (_menus[menu].Pages[page].GreyedReason is not null)
@@ -861,6 +865,9 @@ public partial class MainMenu : HBoxContainer
                 var needed = _host.GetCombinedMinimumSize().X;
                 var room = _pageScroll.Size.X;
                 checkedPages++;
+                var full = _menus[menu].Pages[page].Full;
+                if (_map.IsVisibleInTree() == full)
+                    GD.PrintErr($"ERROR: {_menus[menu].Title} › {Heading(_menus[menu].Pages[page])} : carte {(full ? "visible en plein écran" : "cachée")}");
                 var name = $"{_menus[menu].Title} › {Heading(_menus[menu].Pages[page])}";
                 if (needed > room + 0.5f)
                     GD.PrintErr($"ERROR: page plus large que le panneau : {name} demande {needed:0} px pour {room:0}");

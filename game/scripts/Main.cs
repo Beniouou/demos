@@ -200,6 +200,9 @@ public partial class Main : Node
         // « --essai-suivi » : une alerte de chaque sorte et une longue liste du suivi ; « --verifier-coin » : ce qui se recouvre
         // sur la carte, en ERROR (essais, 17 décembre 2026).
         _hud.SampleStatus = System.Array.IndexOf(args, "--essai-suivi") >= 0;
+        // « --essai-notifications » : une importante et un résultat d'action (en plein écran, seule la première se voit).
+        if (System.Array.IndexOf(args, "--essai-notifications") >= 0)
+            _hud.ShowSampleNotifications();
         // « --onglet <titre> » : avec « --menu », cet onglet du menu ; « --epingler » : la première commune épinglée ;
         // « --glossaire <mot> » : Aide → Glossaire sur ce mot (essais, captures, 17 décembre 2026).
         var tab = System.Array.IndexOf(args, "--onglet");

@@ -19,6 +19,7 @@ public partial class ProductionChainPage : VBoxContainer, IMenuPage
     private readonly OptionButton _follow = null!;
     private readonly List<string> _followIds = [];
     private readonly ChainDiagram _diagram = new();
+    private readonly ScrollContainer _scroll = null!;
     private string _chainKey = "";
 
     public ProductionChainPage(GameView view, System.Action<string> manage, CommuneFocus focus)
@@ -44,9 +45,9 @@ public partial class ProductionChainPage : VBoxContainer, IMenuPage
         lines.AddChild(UiTheme.Caption("ligne d'approvisionnement"));
         AddChild(lines);
 
-        var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        scroll.AddChild(_diagram);
-        AddChild(scroll);
+        _scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        _scroll.AddChild(_diagram);
+        AddChild(_scroll);
         // Un clic sur un bâtiment : il se règle dans Unités de production.
         _diagram.BuildingChosen += id => _manage(id);
 
@@ -66,13 +67,16 @@ public partial class ProductionChainPage : VBoxContainer, IMenuPage
         var plain = communeId is null ? [] : _view.BuildingsWithoutRecipe(communeId);
         FillFollow(chain);
 
-        // Le schéma n'est refait que quand ses chiffres ou les choix changent (une fois par jour au plus).
+        // Le schéma n'est refait que quand ses chiffres ou les choix changent (une fois par jour au plus), ou la
+        // largeur de la page (moins la barre de défilement).
+        var width = System.Math.Max(0, _scroll.Size.X - 16);
         var (links, outside) = Lines(chain, communeId);
-        var key = $"{communeId}|{FollowedProduct}|{_view.Today}|{string.Join(",", chain.Select(b => b.Id + b.ProductId))}"
+        var key = $"{width:0}|{communeId}|{FollowedProduct}|{_view.Today}|{string.Join(",", chain.Select(b => b.Id + b.ProductId))}"
             + $"|{string.Join(",", plain.Select(b => b.Id))}|{string.Join(",", links)}|{string.Join(",", outside)}";
         if (key == _chainKey)
             return;
         _chainKey = key;
+        _diagram.AvailableWidth = width;
         _diagram.SetChain(chain, plain, FlowText.NeedName, FollowedProduct, links, outside);
     }
 

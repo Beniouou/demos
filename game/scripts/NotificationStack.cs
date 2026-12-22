@@ -7,7 +7,8 @@ namespace Demos.Game;
 /// Les notifications (décidé le 16 décembre 2026) : les événements importants (liseré doré) et le résultat des actions
 /// du joueur (liseré neutre) s'empilent quelques secondes en bas
 /// à droite de la carte, au plus quatre (le plus ancien part le premier). Un clic ouvre le sujet de l'événement et ferme
-/// la notification ; la souris dessus la retient. Les événements restent dans le journal, pas les résultats d'action.
+/// la notification ; la souris dessus la retient. Sur une page en plein écran, seuls les événements importants se montrent
+/// (décidé le 22 décembre 2026). Les événements restent dans le journal, pas les résultats d'action.
 /// </summary>
 public partial class NotificationStack : VBoxContainer
 {
@@ -17,6 +18,23 @@ public partial class NotificationStack : VBoxContainer
     private const float CardWidth = 360;
 
     private readonly List<Card> _cards = [];
+    private bool _importantOnly;
+
+    /// <summary>Vrai sur une page en plein écran : les autres notifications vieillissent cachées et reviennent avec la carte.</summary>
+    public bool ImportantOnly
+    {
+        get => _importantOnly;
+        set
+        {
+            if (_importantOnly == value)
+                return;
+            _importantOnly = value;
+            foreach (var card in _cards)
+                card.Panel.Visible = IsShown(card.Entry);
+        }
+    }
+
+    private bool IsShown(JournalEntry entry) => !_importantOnly || entry.Weight == EventWeight.Important;
 
     private sealed record Card(PanelContainer Panel, JournalEntry Entry)
     {
@@ -52,6 +70,7 @@ public partial class NotificationStack : VBoxContainer
         {
             CustomMinimumSize = new Vector2(CardWidth, 0),
             MouseFilter = MouseFilterEnum.Stop,
+            Visible = IsShown(entry),
             MouseDefaultCursorShape = entry.Open is null ? CursorShape.Arrow : CursorShape.PointingHand,
             TooltipText = entry.Open is null ? "" : "Cliquer pour voir",
         };
@@ -86,8 +105,9 @@ public partial class NotificationStack : VBoxContainer
 
         AddChild(panel);
         _cards.Add(card);
+        // Trop de notifications : d'abord la plus ancienne des cachées, pour ne pas chasser une importante, sinon la plus ancienne.
         while (_cards.Count > MaxVisible)
-            Remove(_cards[0]);
+            Remove(_cards.Find(c => !IsShown(c.Entry)) ?? _cards[0]);
     }
 
     public override void _Process(double delta)

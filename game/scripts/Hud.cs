@@ -152,10 +152,9 @@ public partial class Hud : Control
     /// </summary>
     public void RefreshStatus()
     {
-        // Les notifications sont posées sur la carte : tant qu'un domaine en plein écran la cache (le Schéma de la
-        // nation), elles le sont aussi, pour ne pas recouvrir le schéma (corrigé le 22 décembre 2026). Leur durée ne
-        // change pas : elles vieillissent cachées, et restent au journal.
-        _notifications.Visible = Map.Visible;
+        // Page en plein écran (carte cachée) : seules les notifications importantes se montrent, par-dessus la page (décidé le
+        // 22 décembre 2026 ; avant, aucune). Les autres vieillissent cachées ; les événements restent au journal.
+        _notifications.ImportantOnly = !Map.Visible;
         PlaceCorners();
         var now = Time.GetTicksMsec();
         if (_view.Today == _statusDay && now - _statusAt < 500)

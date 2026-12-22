@@ -31,6 +31,13 @@ public partial class Hud
         return (allAlerts, allItems);
     }
 
+    /// <summary>Essai « --essai-notifications » : un événement important et un résultat d'action (captures, 22 décembre 2026).</summary>
+    public void ShowSampleNotifications()
+    {
+        _notifications.Show(new JournalEntry(_view.Today, "Exemple : événement important", EventWeight.Important));
+        _notifications.Show(new JournalEntry(_view.Today, "Exemple : résultat d'une action", EventWeight.Action));
+    }
+
     /// <summary>Relève, après une seconde, ce qui sort de l'écran ou se recouvre sur la carte.</summary>
     public void CheckOverlaysLater() =>
         GetTree().CreateTimer(1.0).Timeout += () =>

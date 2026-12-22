@@ -710,6 +710,16 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   et les titres (« Amender », « Abroger », « Préparer la loi », « En préparation (n) ») ; les messages de `PlayerDesk` et
   les bulles le gardent. Reste : l'avertissement CS8602 de `src/Demos.Domain/Map/Roads.cs` (domaine, non touché) ; avec
   une page large, la barre des modes de la carte passe sur trois lignes.
+- Pages en plein écran (22 décembre 2026, choix de l'utilisateur : peu lisibles dans le panneau) : `Page.Full` remplace `Menu.Full` et
+  `Page.Wide` (et `WidePanelWidth`, 990 px). En plein écran : le Schéma, Éditeur de lois, Groupes et attentes, Unités de production et
+  Chaîne de production (demandées), Code civil, Construire et Comparatif des communes (anciennes pages larges) ; les autres
+  gardent `PanelWidth` 900. `SetWidth(open, full)` cache la carte, donc la barre des modes et le panneau Alertes / Suivi (ses
+  enfants). Notifications en plein écran, Schéma compris (décidé le 22 décembre 2026) : seules celles de poids `EventWeight.Important` se
+  montrent, par-dessus la page (`NotificationStack.ImportantOnly`, posé par `Hud.RefreshStatus`) ; les autres vieillissent
+  cachées ; au-delà de quatre, une cachée part avant une visible. Essai : `--essai-notifications`. À l'ouverture d'un domaine, la carte reste montrée jusqu'à `ShowPage`
+  (sauf pour le Schéma) : le mode lié au domaine s'applique même si sa première page est en plein écran. Le centrage sur la commune
+  (`_centerOn`) attend que la carte soit de nouveau visible. `ChainDiagram.AvailableWidth` écarte les colonnes de 74 à 200 px
+  (proposition) pour remplir la largeur. `--verifier-pages` contrôle aussi le plein écran. 613 tests.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

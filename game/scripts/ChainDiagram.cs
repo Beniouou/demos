@@ -26,7 +26,10 @@ public partial class ChainDiagram : Control
     private const float MinBoxWidth = 170;
     private List<float> _columnWidths = [];
     private const float BoxHeight = 46;
-    private const float ColumnGap = 74;
+    private const float MinColumnGap = 74;
+    // En plein écran (22 décembre 2026), les colonnes s'écartent pour remplir la largeur ; au plus 200 px (proposition).
+    private const float MaxColumnGap = 200;
+    private float _columnGap = MinColumnGap;
     private const float RowGap = 10;
     private const float BandPadding = 10;
     private const float LabelWidth = 150;
@@ -75,6 +78,9 @@ public partial class ChainDiagram : Control
     private HashSet<string>? _followed;
     private string? _selected;
 
+    /// <summary>La largeur où le schéma s'affiche, lue par <see cref="SetChain"/> pour écarter les colonnes.</summary>
+    public float AvailableWidth { get; set; }
+
     /// <summary>Un bâtiment a été choisi d'un clic.</summary>
     public event System.Action<string>? BuildingChosen;
 
@@ -118,6 +124,8 @@ public partial class ChainDiagram : Control
             .Select(c => c == 0 ? ColumnTitles[0] : c == lastColumn ? ColumnTitles[2] : ColumnTitles[1])
             .ToList();
         _columnWidths = ColumnWidths(buildings, depth, lastColumn + 1);
+        _columnGap = System.Math.Clamp(
+            (AvailableWidth - 2 * Margin - LabelWidth - _columnWidths.Sum()) / _columnWidths.Count, MinColumnGap, MaxColumnGap);
 
         var bandsOf = buildings.ToDictionary(b => b.Id, b => BandsOf(b, consumersOf, []));
         var bandOf = bandsOf.ToDictionary(b => b.Key, b => b.Value.OrderBy(k => System.Array.IndexOf(BandOrder, k)).First());
@@ -307,7 +315,7 @@ public partial class ChainDiagram : Control
         return widths;
     }
 
-    private float ColumnX(int column) => Margin + _columnWidths.Take(column).Sum() + column * ColumnGap;
+    private float ColumnX(int column) => Margin + _columnWidths.Take(column).Sum() + column * _columnGap;
 
     private bool Dimmed(string key) => _followed is not null && !_followed.Contains(key);
 
