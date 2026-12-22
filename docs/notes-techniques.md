@@ -609,6 +609,14 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   (grisé sans page d'avant, bulle qui dit où il mène), touche Retour arrière et bouton « précédent » de la souris
   (`Main._UnhandledInput`) ; menu fermé, rouvre la dernière page vue. Revenir dans un autre domaine reconstruit la page
   (son état d'avant est perdu, comme à l'ouverture d'un domaine). Essai : `-- --retour`.
+- Mode de carte lié au domaine (21 décembre 2026, fin de la lecture de la nation) : `Map/DomainMapMode.cs`, sans Godot (testé par
+  `DomainMapModeTests`), garde le mode affiché, le mode d'avant et le choix à la main. `DomainMapMode.Links` : Politique →
+  Légitimité, Société → Besoins, Économie → Propriétaire (noms des modes de `MapModes.All`) ; les autres domaines rendent le mode
+  d'avant. `MainMenu.DomainChanged` (titre, ou null à la fermeture, envoyé après `SetWide`, donc avec la carte déjà montrée ou
+  cachée) → `Hud` → `DomainMapMode.DomainChanged(domaine, Map.Visible)` → `MapModeBar.Show`. Un clic sur un mode (ou `--mode`)
+  passe par `MapModeBar.ChosenByHand` → `ChooseByHand` : ce mode l'emporte jusqu'au retour à « Monde ». Carte cachée (Schéma
+  de la nation) : rien ne change. Au démarrage, `Hud` signale en erreur un lien vers un domaine ou un mode qui n'existe pas.
+  Essai : `-- --carte origine --menu Société`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

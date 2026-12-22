@@ -166,7 +166,10 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   choisie » avec ◀ commune ▶ (`MainMenu` : `Menu`, `Page`, `HandleShortcut`) ; plus de menu Carte : « Calques ▾ » et le
   recadrage dans la barre des modes de la carte (`MapModeBar`, touche M) ; touches P, S, E, R, J, F1, Tab ; le Schéma reste
   sans raccourci. Retour à la page précédente (21 décembre 2026) : bouton « ◀ Retour » du panneau, Retour arrière ou bouton
-  « précédent » de la souris, 30 pages gardées (proposition), sur la commune de la page. Pas encore : mode de carte lié au domaine.
+  « précédent » de la souris, 30 pages gardées (proposition), sur la commune de la page. Mode de carte lié au domaine (21 décembre
+  2026, `DomainMapMode`) : Politique → Légitimité, Société → Besoins, Économie → Propriétaire, les autres rien ; la fermeture rend le
+  mode d'avant ; un mode choisi à la main l'emporte jusqu'au retour à « Monde » ; carte cachée, rien ne change. La lecture de la
+  nation est finie.
 - **Outils** : point du 21 décembre 2026 : `simuler` refuse une distance « commune=km » illisible, le rapport nomme un
   emplacement refusé (« hors de la carte ») ; fichiers `.bat` en ASCII et CRLF vérifiés par `SimulationToolTests`.
 

@@ -21,6 +21,7 @@ public partial class Hud : Control
     /// <summary>Largeur minimale de la carte quand un menu est ouvert, en pixels.</summary>
     private const int MapMinWidth = 320;
     private Demos.Game.Map.MapModeBar _modeBar = null!;
+    private readonly Demos.Game.Map.DomainMapMode _domainMode = new();
     /// <summary>Le moment (en ms) du dernier relevé de l'état de la nation : au plus deux par seconde.</summary>
     private ulong _statusAt;
     private System.DateOnly _statusDay;
@@ -76,6 +77,17 @@ public partial class Hud : Control
         _modeBar.Init(Map);
         Map.AddChild(_modeBar);
         _modeBar.Position = new Vector2(8, 8);
+        // Le mode de carte lié au domaine (21 décembre 2026) : ouvrir Politique, Société ou Économie met la carte dans son
+        // mode, le fermer rend celui d'avant ; un mode choisi à la main l'emporte jusqu'au retour à « Monde ».
+        _modeBar.ChosenByHand += _domainMode.ChooseByHand;
+        Menu.DomainChanged += domain =>
+        {
+            if (_domainMode.DomainChanged(domain, Map.Visible) is { } shown)
+                _modeBar.Show(shown);
+        };
+        foreach (var (domain, linked) in Demos.Game.Map.DomainMapMode.Links)
+            if (!Menu.HasMenu(domain) || !Demos.Game.Map.MapModeBar.Has(linked))
+                GD.PushError($"Mode de carte lié au domaine : « {domain} » → « {linked} » ne correspond à aucun domaine ou mode.");
         // En haut à droite de la carte : le panneau à onglets Alertes et Suivi (17 décembre 2026), dont le contenu se déroule
         // dessous, par-dessus la carte.
         _tracker = new TrackerPanel();

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Demos.Game.Map;
@@ -46,7 +47,11 @@ public partial class MapModeBar : PanelContainer
                 ButtonPressed = mode == MapMode.World,
             };
             button.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
-            button.Pressed += () => Choose(mode);
+            button.Pressed += () =>
+            {
+                Choose(mode);
+                ChosenByHand?.Invoke(name);
+            };
             _row.AddChild(button);
             _buttons[mode] = button;
         }
@@ -136,8 +141,21 @@ public partial class MapModeBar : PanelContainer
     private const float LayersWidth = 360;
     private const float LayersHeight = 440;
 
-    /// <summary>Choisit un mode par son nom dans la barre (essais : « --mode Chômage »).</summary>
+    /// <summary>
+    /// Un mode choisi à la main (clic sur son bouton, essais : « --mode Chômage ») : le mode de carte lié au domaine
+    /// (<see cref="DomainMapMode"/>, 21 décembre 2026) le laisse tant que le joueur ne revient pas à « Monde ».
+    /// </summary>
+    public event System.Action<string>? ChosenByHand;
+
+    /// <summary>Choisit un mode par son nom dans la barre, comme d'un clic (essais : « --mode Chômage »).</summary>
     public void Select(string name)
+    {
+        if (Show(name))
+            ChosenByHand?.Invoke(name);
+    }
+
+    /// <summary>Met la carte dans un mode par son nom, sans que ce soit un choix du joueur (le mode lié au domaine ouvert).</summary>
+    public bool Show(string name)
     {
         foreach (var (mode, modeName, _) in MapModes.All)
         {
@@ -145,8 +163,13 @@ public partial class MapModeBar : PanelContainer
                 continue;
             _buttons[mode].ButtonPressed = true;
             Choose(mode);
+            return true;
         }
+        return false;
     }
+
+    /// <summary>Vrai si la barre a un mode de ce nom.</summary>
+    public static bool Has(string name) => MapModes.All.Any(m => m.Name == name);
 
     private void Choose(MapMode mode)
     {

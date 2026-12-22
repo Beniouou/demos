@@ -108,6 +108,15 @@ public partial class MainMenu : HBoxContainer
     public event System.Action<string>? Message;
 
     /// <summary>
+    /// Le domaine ouvert change : son titre, ou null quand le menu se ferme ; la carte est déjà montrée ou cachée (mode de
+    /// carte lié au domaine, 21 décembre 2026).
+    /// </summary>
+    public event System.Action<string?>? DomainChanged;
+
+    /// <summary>Vrai si la colonne de gauche a un domaine de ce titre.</summary>
+    public bool HasMenu(string title) => MenuIndex(title) >= 0;
+
+    /// <summary>
     /// Fonder une commune (Politique → Création d'entité politique) : le formulaire est rempli (nom, commune qui paie,
     /// charte) ; reste à choisir l'emplacement sur la carte.
     /// </summary>
@@ -339,6 +348,7 @@ public partial class MainMenu : HBoxContainer
 
     public void Close()
     {
+        var wasOpen = _open >= 0;
         if (_open >= 0)
         {
             _buttons[_open].SetPressedNoSignal(false);
@@ -351,6 +361,8 @@ public partial class MainMenu : HBoxContainer
         _panel.Visible = false;
         _communeBar.Visible = false;
         SetWide(false);
+        if (wasOpen)
+            DomainChanged?.Invoke(null);
     }
 
     /// <summary>
@@ -549,6 +561,7 @@ public partial class MainMenu : HBoxContainer
             _pageLists[menu].Visible = _menus[menu].Pages.Length > 1;
             SetWide(_menus[menu].Wide, _menus[menu].Full);
             _panel.Visible = true;
+            DomainChanged?.Invoke(_menus[menu].Title);
         }
         ShowPage(page);
     }
