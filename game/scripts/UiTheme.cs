@@ -69,7 +69,7 @@ public static class UiTheme
             ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 2, ContentMarginBottom = 2,
         };
         box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(14);
+        box.SetCornerRadiusAll(20);
         return box;
     }
 

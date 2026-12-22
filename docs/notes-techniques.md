@@ -695,7 +695,8 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   fenêtre) : `MainMenu.CheckPageWidths` ouvre chaque page et écrit « ERROR: page plus large que le panneau » si elle
   dépasse. Corrigés pour tenir : menus des axes de Groupes (`ClipText`), légende des relations en `HFlowContainer`
   (`UiTheme.RelationLegend`), intro du Journal, `LineChart` (bornes du libellé). **Lieu** (`PlacePill.cs`) : pastille à
-  droite de l'en-tête, avant « Fermer », en mode Nation (libellé), Commune (◀ liste ▶) ou Choice (liste d'une page qui
+  droite de l'en-tête, avant « Fermer », même capsule de 300 × 40 px (proposition) dans tous les modes, listes plates
+  à l'intérieur, en mode Nation (libellé), Commune (◀ liste ▶) ou Choice (liste d'une page qui
   implémente `IPlacePage` : `Places`, `PlaceId`, `ChoosePlace`, avec `PlaceOption`) ; la barre de commune sous l'en-tête
   est supprimée. `IPlacePage` : Besoins, Groupes, Évolution (par `CommuneChoice`, modèle sans bouton), Code civil
   (`StructurePicker.EntityPlaces`, ligne « Entité » cachée), Impôts (`RevenuePage`), Schéma de la nation ; `Page.Nation`

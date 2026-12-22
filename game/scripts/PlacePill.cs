@@ -97,6 +97,10 @@ public sealed class FocusMenu
 /// </summary>
 public partial class PlacePill : PanelContainer
 {
+    // Même cadre et même taille dans les trois modes (Nation, Commune, Choice) : les listes sont plates, dans le cadre
+    // de la pastille, et prennent la place laissée par les flèches (proposition : 300 × 40 px).
+    private static readonly Vector2 PillSize = new(300, 40);
+
     private enum Mode { None, Nation, Commune, Choice }
 
     private readonly GameView _view = null!;
@@ -116,23 +120,27 @@ public partial class PlacePill : PanelContainer
         _view = view;
         _focus = focus;
         AddThemeStyleboxOverride("panel", UiTheme.PlacePill());
+        CustomMinimumSize = PillSize;
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 4);
+        row.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         AddChild(row);
 
         _previous = Arrow("◀", "Commune précédente", -1);
         row.AddChild(_previous);
 
         _nation = new Label { Text = PlaceOption.NationName, VerticalAlignment = VerticalAlignment.Center };
-        var nationRow = new HBoxContainer();
+        var nationRow = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         nationRow.AddThemeConstantOverride("separation", 6);
         if (PlaceOption.Nation.Icon is { } icon)
             nationRow.AddChild(new TextureRect { Texture = icon, StretchMode = TextureRect.StretchModeEnum.KeepCentered });
         nationRow.AddChild(_nation);
-        row.AddChild(Indent(nationRow));
+        var nationBox = Indent(nationRow);
+        nationBox.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(nationBox);
 
         _communes = new FocusMenu(focus);
-        _communes.Button.CustomMinimumSize = new Vector2(230, 0);
+        Inside(_communes.Button);
         row.AddChild(_communes.Button);
 
         _choice = new OptionButton
@@ -140,9 +148,9 @@ public partial class PlacePill : PanelContainer
             FocusMode = FocusModeEnum.None,
             FitToLongestItem = false,
             ClipText = true,
-            CustomMinimumSize = new Vector2(220, 0),
             TooltipText = "Le lieu que montre la page",
         };
+        Inside(_choice);
         _choice.ItemSelected += index =>
         {
             if (_page is not null && index >= 0 && index < _choiceIds.Count)
@@ -233,6 +241,14 @@ public partial class PlacePill : PanelContainer
         var button = new Button { Text = text, Flat = true, FocusMode = FocusModeEnum.None, TooltipText = tooltip };
         button.Pressed += () => _focus.Step(_view.Communes(), direction);
         return button;
+    }
+
+    // Une liste dans la pastille : plate (le cadre est celui de la pastille), elle remplit la place.
+    private static void Inside(OptionButton list)
+    {
+        list.Flat = true;
+        list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        list.CustomMinimumSize = Vector2.Zero;
     }
 
     private static MarginContainer Indent(Control child)
