@@ -19,24 +19,23 @@ public sealed class TrendHistory
         System.DateOnly Date,
         double Treasury,
         IReadOnlyDictionary<string, double> CommuneFunds,
-        double Residents,
+        PlaceFigures Nation,
         IReadOnlyDictionary<Orientation, double> Legitimacy,
-        IReadOnlyDictionary<string, double> CommuneResidents,
-        double Unemployment);
+        IReadOnlyDictionary<string, PlaceFigures> Communes);
 
     private readonly List<Snapshot> _snapshots = [];
 
     /// <summary>Relève les chiffres ; un second relevé le même jour remplace le premier. Oublie ce qui a plus de 30 jours.</summary>
     public void Record(GameView view)
     {
+        var communes = view.Communes();
         var snapshot = new Snapshot(
             view.Today,
             view.TreasuryBalance,
             view.CommuneNames().ToDictionary(c => c.Id, c => view.CommuneFundOf(c.Id)),
-            view.TotalResidents,
+            PlaceFigures.Of(communes),
             Orientation.All.ToDictionary(pole => pole, view.LegitimacyOf),
-            view.Communes().ToDictionary(c => c.Id, c => c.Residents),
-            view.UnemploymentRate());
+            communes.ToDictionary(c => c.Id, c => PlaceFigures.Of([c])));
         if (_snapshots.Count > 0 && _snapshots[^1].Date == snapshot.Date)
             _snapshots[^1] = snapshot;
         else
@@ -52,10 +51,15 @@ public sealed class TrendHistory
 
     public double? TreasuryChange(double now) => Oldest is { } oldest ? now - oldest.Treasury : null;
 
-    public double? ResidentsChange(double now) => Oldest is { } oldest ? now - oldest.Residents : null;
+    /// <summary>L'écart des habitants d'un lieu (null : la nation) ; null s'il n'existait pas au plus ancien relevé.</summary>
+    public double? ResidentsChange(string? communeId, double now) => Then(communeId) is { } then ? now - then.Residents : null;
 
-    /// <summary>L'écart du taux de chômage de la nation (22 décembre 2026), en part (0,02 = 2 points).</summary>
-    public double? UnemploymentChange(double now) => Oldest is { } oldest ? now - oldest.Unemployment : null;
+    /// <summary>L'écart d'un indicateur de la barre du haut dans un lieu (null : la nation ; 26 décembre 2026).</summary>
+    public double? IndicatorChange(string? communeId, BarIndicator indicator, double now) =>
+        Then(communeId) is { } then ? now - then.Of(indicator) : null;
+
+    private PlaceFigures? Then(string? communeId) =>
+        communeId is null ? Oldest?.Nation : Oldest?.Communes.GetValueOrDefault(communeId);
 
     /// <summary>L'écart de la caisse d'une commune ; null si elle n'existait pas au plus ancien relevé.</summary>
     public double? CommuneFundChange(string communeId, double now) =>
@@ -65,8 +69,7 @@ public sealed class TrendHistory
     /// L'écart des habitants d'une commune (comparatif des communes, 17 décembre 2026) ; null si elle n'existait pas au plus
     /// ancien relevé.
     /// </summary>
-    public double? CommuneResidentsChange(string communeId, double now) =>
-        Oldest is { } oldest && oldest.CommuneResidents.TryGetValue(communeId, out var then) ? now - then : null;
+    public double? CommuneResidentsChange(string communeId, double now) => ResidentsChange(communeId, now);
 
     public double? LegitimacyChange(Orientation pole, double now) =>
         Oldest is { } oldest && oldest.Legitimacy.TryGetValue(pole, out var then) ? now - then : null;

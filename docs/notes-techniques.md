@@ -383,7 +383,7 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   par fichier (`*Page.cs`) ; `Coming(...)` = entrée grisée « à venir » (pages vides grisées avec leur raison, 22 décembre 2026 : `PageAvailability`). Lecture de la partie par `GameView`
   (`src/Demos.Application/GameView.cs`), **actions du joueur par `PlayerDesk`** (`game/scripts/PlayerDesk.cs`, qui
   appelle `Simulation`) ; textes de partie dans `WorldText.cs`, couleurs et styles dans `UiTheme.cs`.
-- Affichage des ressources (8 décembre 2026) : la barre du haut (`TopBar`) montre le trésor et « Caisse de {commune} »
+- Affichage des ressources (8 décembre 2026 ; le lieu de la barre l'a changé le 26 décembre, plus bas) : la barre du haut (`TopBar`) montre le trésor et « Caisse de {commune} »
   (commune du `CommuneFocus`) ; le bouton « Ressources ▾ » ouvre `ResourcesPopup` (commune choisie avec ◀ ▶, caisse,
   trésor, arbre par famille : Produit / État / Commune / Privé et SCOP, rafraîchi toutes les 0,25 s), lu par
   `GameView.CommuneResources` (`CommuneResourcesView`, `ResourceLineView`). Économie → Stocks : colonne « dont
@@ -843,5 +843,20 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   commune de la carte ouvre ce menu sur elle (`MainMenu.ShowClicked` ; une préfecture ouvre toujours sa fiche dans
   Structure) ; la carte se centre sur la commune à chaque changement et à l'ouverture du menu
   (`MapCanvas.CenterOnCommune`, à l'image suivante pour tenir compte de l'élargissement du menu).
+- Barre du haut, partie centrale **codée le 26 décembre 2026** (analyse des interfaces, étape 6, proposition 1) ; remplace le
+  trésor et la caisse côte à côte du 8 décembre ; rien de `Demos.Domain` ne change (628 tests). **Lieu** : `BarPlace` (sans
+  Godot, testé), toute la nation au départ, ou la commune du `CommuneFocus` ; `CommuneFocus.Chosen` (levé même si c'était déjà
+  elle, pas quand `Current` prend la première par défaut) ramène la barre sur la commune choisie dans les menus ou sur la
+  carte ; choisir la nation ne change ni la commune des menus ni la carte. Bouton de la nation (aller et retour à la même
+  commune), ◀ ▶, et `PlacePopup` (`BarPopups.cs`) : lieu, habitants, indicateur choisi, trésor ou caisse. **Chiffres**
+  (`BarFigure` : nom au-dessus, chiffre et flèche dessous, largeurs fixes, proposition) : trésor ou caisse → Budget (le trésor
+  est aussi dans la bulle de la caisse) ; habitants → page Habitants de la commune, ou Évolution pour la nation ; indicateur
+  → Comparatif des communes trié, le pire en tête (`MainMenu.ShowComparison`) ; son nom ouvre `IndicatorPopup`. Les cinq
+  (`BarIndicator`, `PlaceFigures`, `IndicatorText`) sont les chiffres du comparatif ; rouge : chômage au-dessus du seuil de la
+  règle, besoins sous 80 %, logements manquants, stockage plein (proposition). Le choix dure la partie. `TrendHistory` garde un
+  `PlaceFigures` de la nation et de chaque commune. `ResourcesPopup` suit le lieu (`GameView.NationResources`, la somme).
+  **Alerte** `AlertKind.EmptyTreasury` à zéro ou en dessous. Essais : `--lieu <commune|nation>`, `--volet
+  <lieux|indicateur|ressources>`, `--verifier-barre` (avec une fenêtre : vrais clics sur chaque case, « ERROR » sinon ;
+  `TopBar.Check.cs`). Tient en 1600 px ; il faut environ 1450 px au moins. Tests `TopBarTests`.
 - Pas branché, volontairement : `SetPrice` (prix fixés par le joueur : question ouverte des prix dynamiques).
   Prompt de la session d'intégration : `prompt-integration-interface.md`, à côté du dépôt.

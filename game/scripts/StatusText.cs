@@ -19,6 +19,7 @@ public static class StatusText
         AlertKind.Hunger => $"Faim dans {Communes(count)}",
         AlertKind.Unemployment => $"Chômage élevé dans {Communes(count)}",
         AlertKind.NeedDip => count > 1 ? $"{count} besoins en creux ce mois-ci" : "Un besoin en creux ce mois-ci",
+        AlertKind.EmptyTreasury => "Trésor vide",
         AlertKind.EmptyFund => count > 1 ? $"Caisse vide dans {Communes(count)}" : "Caisse vide dans une commune",
         AlertKind.BlockedLine => count > 1 ? $"{count} lignes d'approvisionnement bloquées" : "Une ligne d'approvisionnement bloquée",
         AlertKind.PoleDebt => count > 1 ? $"{count} pôles en dette" : "Un pôle en dette",
@@ -31,6 +32,7 @@ public static class StatusText
         AlertKind.Hunger => "Faim",
         AlertKind.Unemployment => "Chômage",
         AlertKind.NeedDip => "Besoins en creux",
+        AlertKind.EmptyTreasury => "Trésor vide",
         AlertKind.EmptyFund => "Caisses vides",
         AlertKind.BlockedLine => "Lignes bloquées",
         AlertKind.PoleDebt => "Pôles en dette",
@@ -68,6 +70,11 @@ public static class StatusText
         + "C'est la moyenne du mois que compte la règle de l'Athanor.";
 
     /// <summary>« Caisse de Première commune vide : −120 ».</summary>
+    public static string EmptyTreasury(double balance) => $"Trésor de l'État vide : {balance:N0}";
+
+    public const string EmptyTreasuryTooltip =
+        "Le trésor de l'État est à zéro ou en dessous : une dépense de l'État ne se fait que s'il peut la payer.";
+
     public static string EmptyFund(string commune, double fund) => $"Caisse de {commune} vide : {fund:N0}";
 
     public const string EmptyFundTooltip =

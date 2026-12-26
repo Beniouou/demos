@@ -17,8 +17,20 @@ public sealed class CommuneFocus
     /// <summary>Une autre commune a été choisie.</summary>
     public event System.Action<string>? Changed;
 
-    /// <summary>Choisit une commune (sans effet si c'est déjà elle).</summary>
+    /// <summary>
+    /// Une commune a été choisie par le joueur (menus, carte, barre du haut), même si c'était déjà elle : la barre du haut la
+    /// montre (26 décembre 2026). Pas levé quand <see cref="Current"/> prend la première par défaut.
+    /// </summary>
+    public event System.Action<string>? Chosen;
+
+    /// <summary>Choisit une commune (<see cref="Changed"/> n'est levé que si c'en est une autre).</summary>
     public void Select(string communeId)
+    {
+        Set(communeId);
+        Chosen?.Invoke(communeId);
+    }
+
+    private void Set(string communeId)
     {
         if (communeId == Id)
             return;
@@ -36,7 +48,7 @@ public sealed class CommuneFocus
             return null;
         if (communes.FirstOrDefault(c => c.Id == Id) is { } current)
             return current;
-        Select(communes[0].Id);
+        Set(communes[0].Id);
         return communes[0];
     }
 

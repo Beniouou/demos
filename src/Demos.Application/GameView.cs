@@ -49,6 +49,13 @@ public sealed partial class GameView(Simulation simulation)
         return new CommuneResourcesView(communeId, NameOf(communeId), World.CommuneFundBalanceOf(communeId), products);
     }
 
+    /// <summary>Les ressources de toute la nation (26 décembre 2026) : la somme des stocks des communes, et le trésor de l'État.</summary>
+    public CommuneResourcesView NationResources() => new("", "", World.Treasury.Balance, World.Communes
+        .SelectMany(c => CommuneResources(c.Id).Products)
+        .GroupBy(p => p.ProductId)
+        .Select(g => new ResourceLineView(g.Key, g.Sum(p => p.State), g.Sum(p => p.Commune), g.Sum(p => p.Private)))
+        .ToList());
+
     /// <summary>Positions cartographiques géoréférencées des communes dans le monde vectoriel.</summary>
     public IReadOnlyDictionary<string, Point2D> CommunePositions() => World.CommunePositions;
 

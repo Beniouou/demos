@@ -57,19 +57,14 @@ public static class TrendText
     public static string CommuneFund(string communeName, double fund, double? change, int days) =>
         $"Caisse de {communeName} : {fund:N0} ({Over(change, days)})";
 
-    /// <summary>« Habitants de la nation : 1 234 (+12 en 30 jours) ».</summary>
-    public static string Residents(double residents, double? change, int days) =>
-        $"Habitants de la nation : {residents:N0} ({Over(change, days)})";
+    /// <summary>« +1,5 point en 30 jours », pour l'écart d'un taux.</summary>
+    public static string OverPoints(double? change, int days) => change is { } value && days > 0
+        ? $"{(value >= 0 ? "+" : "−")}{System.Math.Abs(value) * 100:0.#} point{(System.Math.Abs(value) * 100 >= 2 ? "s" : "")} en {days} jour{(days > 1 ? "s" : "")}"
+        : "pas encore de tendance";
 
-    /// <summary>« Chômage dans la nation : 12 % (+1,5 point en 30 jours) », et le seuil de la règle.</summary>
-    public static string Unemployment(double rate, double? change, int days, double threshold)
-    {
-        var trend = change is { } value && days > 0
-            ? $"{(value >= 0 ? "+" : "−")}{System.Math.Abs(value) * 100:0.#} point{(System.Math.Abs(value) * 100 >= 2 ? "s" : "")} en {days} jour{(days > 1 ? "s" : "")}"
-            : "pas encore de tendance";
-        return $"Chômage dans la nation : {RateText.Percent(rate)} des habitants ({trend})\n"
-            + $"Au-delà de {RateText.Percent(threshold)} de chômeurs dans un groupe, une partie d'entre eux descend d'un rang chaque saison.";
-    }
+    /// <summary>« Habitants, toute la nation : 1 234 (+12 en 30 jours) ».</summary>
+    public static string Residents(string place, double residents, double? change, int days) =>
+        $"Habitants, {place} : {residents:N0} ({Over(change, days)})";
 
     /// <summary>« Légitimité EG (Égalitaire) : 42 (+3 en 30 jours) ».</summary>
     public static string Legitimacy(string code, string poleName, double stock, double? change, int days) =>

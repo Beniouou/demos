@@ -7,13 +7,13 @@ namespace Demos.Game;
 
 /// <summary>
 /// Le volet « Ressources » de la barre du haut (décidé le 8 décembre 2026) : il se déroule au clic, et seulement au clic.
-/// Pour la commune choisie (celle du menu Communes, flèches pour changer), sa caisse et chaque produit stocké chez elle,
+/// Pour le lieu de la barre (toute la nation ou une commune, flèches pour changer ; 26 décembre 2026), son argent et chaque produit stocké,
 /// rangé par famille, en trois colonnes : le stock de l'État, celui de la commune, et le privé et les SCOP.
 /// </summary>
 public partial class ResourcesPopup : PopupPanel
 {
     private readonly GameView _view = null!;
-    private readonly CommuneFocus _focus = null!;
+    private readonly BarPlace _place = null!;
     private readonly Label _title = null!;
     private readonly Label _fund = null!;
     private readonly Tree _tree = null!;
@@ -24,10 +24,11 @@ public partial class ResourcesPopup : PopupPanel
     // Quatre fois par seconde suffit : la liste ne bouge qu'au rythme des journées.
     private const double RefreshEvery = 0.25;
 
-    public ResourcesPopup(GameView view, CommuneFocus focus)
+    public ResourcesPopup(GameView view, BarPlace place)
     {
         _view = view;
-        _focus = focus;
+        _place = place;
+        AddThemeStyleboxOverride("panel", UiTheme.BarPopup());
         Size = new Vector2I(560, 460);
 
         var margin = UiTheme.Margin(8);
@@ -47,7 +48,7 @@ public partial class ResourcesPopup : PopupPanel
         _fund = UiTheme.Caption("");
         header.AddChild(_fund);
 
-        column.AddChild(UiTheme.Caption("Stocks de la commune, par propriétaire. L'État achète au prix du marché ce qu'il prend au stock de la commune."));
+        column.AddChild(UiTheme.Caption("Stocks du lieu choisi, par propriétaire. L'État achète au prix du marché ce qu'il prend au stock de la commune."));
 
         _tree = new Tree
         {
@@ -82,7 +83,7 @@ public partial class ResourcesPopup : PopupPanel
         var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };
         button.Pressed += () =>
         {
-            _focus.Step(_view.Communes(), direction);
+            _place.Step(_view.CommuneNames(), direction);
             _shape = "";
             _sinceRefresh = RefreshEvery;
         };
@@ -102,13 +103,10 @@ public partial class ResourcesPopup : PopupPanel
 
     private void Refresh()
     {
-        var communes = _view.CommuneNames();
-        if (communes.Count == 0)
-            return;
-        var communeId = communes.Any(c => c.Id == _focus.Id) ? _focus.Id! : communes[0].Id;
-        var resources = _view.CommuneResources(communeId);
-        _title.Text = resources.CommuneName;
-        _fund.Text = $"Caisse {resources.Fund:N0} · Trésor de l'État {_view.TreasuryBalance:N0}";
+        var communeId = _place.CommuneId(_view.CommuneNames());
+        var resources = communeId is null ? _view.NationResources() : _view.CommuneResources(communeId);
+        _title.Text = communeId is null ? PlaceOption.NationName : resources.CommuneName;
+        _fund.Text = communeId is null ? $"Trésor de l'État {_view.TreasuryBalance:N0}" : $"Caisse {resources.Fund:N0} · Trésor de l'État {_view.TreasuryBalance:N0}";
 
         var shape = communeId + "|" + string.Join(",", resources.Products.Select(p => p.ProductId).OrderBy(id => id));
         if (shape != _shape)
@@ -134,7 +132,7 @@ public partial class ResourcesPopup : PopupPanel
         if (resources.Products.Count == 0)
         {
             var empty = _tree.CreateItem(root);
-            empty.SetText(0, "Aucun stock dans cette commune.");
+            empty.SetText(0, "Aucun stock dans ce lieu.");
             empty.SetCustomColor(0, UiTheme.Muted);
             return;
         }

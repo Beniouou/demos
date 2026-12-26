@@ -36,6 +36,11 @@
     <Compile Include="..\..\game\scripts\ProductionHistory.cs" Link="Game\ProductionHistory.cs" />
     <!-- Les alertes de la Société et les taux par mois (22 décembre 2026). -->
     <Compile Include="..\..\game\scripts\SocietyAlerts.cs" Link="Game\SocietyAlerts.cs" />
+    <!-- Le lieu et les indicateurs de la barre du haut (26 décembre 2026). -->
+    <Compile Include="..\..\game\scripts\CommuneFocus.cs" Link="Game\CommuneFocus.cs" />
+    <Compile Include="..\..\game\scripts\BarPlace.cs" Link="Game\BarPlace.cs" />
+    <Compile Include="..\..\game\scripts\PlaceFigures.cs" Link="Game\PlaceFigures.cs" />
+    <Compile Include="..\..\game\scripts\TrendHistory.cs" Link="Game\TrendHistory.cs" />
   </ItemGroup>
 
   <ItemGroup>

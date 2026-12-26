@@ -64,7 +64,7 @@ public partial class AlertBadges : HBoxContainer
             AlertKind.Hunger => IconRegistry.GetProductIcon("pain", size),
             AlertKind.Unemployment => IconRegistry.GetRankIcon(Demos.Domain.Population.Rank.Workers, size),
             AlertKind.NeedDip => IconRegistry.GetMenuIcon("Population", size),
-            AlertKind.EmptyFund => IconRegistry.GetTreasuryIcon(size),
+            AlertKind.EmptyTreasury or AlertKind.EmptyFund => IconRegistry.GetTreasuryIcon(size),
             AlertKind.BlockedLine => IconRegistry.GetCategoryIcon("Logistique", size),
             AlertKind.PoleDebt => PoleIcon(cases, size),
             _ => null,

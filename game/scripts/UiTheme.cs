@@ -73,6 +73,14 @@ public static class UiTheme
         return box;
     }
 
+    /// <summary>Le fond d'un volet de la barre du haut : opaque, pour rester lisible sur la carte (26 décembre 2026).</summary>
+    public static StyleBoxFlat BarPopup()
+    {
+        var box = TrackerOverlay();
+        box.BgColor = Surface;
+        return box;
+    }
+
     /// <summary>La pastille d'un logo d'alerte : rouge sombre, bord rouge, coins arrondis (16 décembre 2026).</summary>
     public static StyleBoxFlat AlertBadge(bool hover)
     {

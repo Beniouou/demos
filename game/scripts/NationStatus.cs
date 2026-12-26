@@ -22,7 +22,7 @@ public enum StatusLinkKind
 public sealed record StatusLink(StatusLinkKind Kind, string? Id = null, string? Menu = null, string? Tab = null);
 
 /// <summary>Les sortes d'alertes, dans l'ordre des logos (un logo par sorte, avec le nombre de cas ; 16 décembre 2026 ; chômage et besoin en creux le 22 décembre 2026).</summary>
-public enum AlertKind { Hunger, Unemployment, NeedDip, EmptyFund, BlockedLine, PoleDebt, PromiseGauge }
+public enum AlertKind { Hunger, Unemployment, NeedDip, EmptyTreasury, EmptyFund, BlockedLine, PoleDebt, PromiseGauge }
 
 /// <summary>Une alerte : un problème en cours, qui reste tant qu'il dure (sa clé le suit d'un relevé à l'autre).</summary>
 /// <param name="Pole">Pour une dette : le pôle (son insigne sert de logo).</param>
@@ -85,6 +85,11 @@ public static class NationStatus
                 alerts.Add(new NationAlert(AlertKind.EmptyFund, $"caisse:{commune.Id}", StatusText.EmptyFund(commune.Name, fund), StatusText.EmptyFundTooltip,
                     new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.EconomyMenu, Tab: "Budget")));
         }
+
+        // Le trésor vide (26 décembre 2026) : la barre du haut ne le montre plus quand elle est sur une commune.
+        if (view.TreasuryBalance <= 0)
+            alerts.Add(new NationAlert(AlertKind.EmptyTreasury, "tresor", StatusText.EmptyTreasury(view.TreasuryBalance), StatusText.EmptyTreasuryTooltip,
+                new StatusLink(StatusLinkKind.MenuTab, Menu: MainMenu.EconomyMenu, Tab: "Budget")));
 
         foreach (var line in view.SupplyLines().Where(l => l.MissingLogistics))
             alerts.Add(new NationAlert(AlertKind.BlockedLine, $"ligne:{line.Id}", StatusText.BlockedLine(line), StatusText.BlockedLineTooltip(line),

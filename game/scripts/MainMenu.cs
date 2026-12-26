@@ -380,6 +380,9 @@ public partial class MainMenu : HBoxContainer
     /// <summary>La page affichée, ou null quand le menu est fermé.</summary>
     private Control? CurrentPage => _open >= 0 && _built.TryGetValue(_page, out var page) ? page : null;
 
+    /// <summary>Le titre de la page affichée, ou null quand le menu est fermé (essai « --verifier-barre »).</summary>
+    public string? ShownPage => _open >= 0 && _page >= 0 ? _menus[_open].Pages[_page].Title : null;
+
     /// <summary>Le relevé mensuel de la population, montré dans Société → Évolution (pris par <see cref="Main"/>).</summary>
     public PopulationHistory History { get; } = new();
 
@@ -561,6 +564,14 @@ public partial class MainMenu : HBoxContainer
         _glossaryId = null;
         if (CurrentPage is GlossaryPage page)
             page.Show(id);
+    }
+
+    /// <summary>Ouvre Société → Comparatif des communes, trié par une colonne (barre du haut, 26 décembre 2026).</summary>
+    public void ShowComparison(ComparisonColumn column, bool descending)
+    {
+        OpenTab(SocietyMenu, "Comparatif des communes");
+        if (CurrentPage is CommuneComparisonPage page)
+            page.SortOn(column, descending);
     }
 
     /// <summary>Ouvre une page de la commune sur une commune (alerte de faim : « Habitants », 16 décembre 2026).</summary>

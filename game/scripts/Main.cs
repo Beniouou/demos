@@ -111,8 +111,8 @@ public partial class Main : Node
         _hud.Init(_view, _desk, SpeedLabels, content.MapName);
         _hud.TopBar.PauseToggled += () => _paused = !_paused;
         _hud.TopBar.SpeedChosen += speed => _speedIndex = speed;
-        // La caisse et le volet Ressources de la barre du haut suivent la commune du menu Communes.
-        _hud.TopBar.AttachResources(_view, _hud.Menu.Focus);
+        // Le lieu de la barre du haut suit la commune choisie dans les menus, et ses chiffres ouvrent leurs pages.
+        _hud.TopBar.Attach(_view, _hud.Menu);
         // Un clic sur une commune de la carte ouvre le menu Communes sur elle ; sur une préfecture, sa fiche dans Structure.
         _hud.Map.StructureClicked += _hud.Menu.ShowClicked;
         _hud.Map.RoadClicked += _hud.Menu.ShowRoad;
@@ -215,6 +215,9 @@ public partial class Main : Node
             _hud.Menu.ShowGlossary(args[glossary + 1]);
         if (System.Array.IndexOf(args, "--verifier-coin") >= 0)
             _hud.CheckOverlaysLater();
+        // « --verifier-barre » : clique sur chaque case de la barre du haut (26 décembre 2026).
+        if (System.Array.IndexOf(args, "--verifier-barre") >= 0)
+            _hud.TopBar.CheckClicksLater();
         // « --verifier-pages » : ouvre chaque page et écrit en ERROR celles plus larges que le panneau (forme des menus,
         // 22 décembre 2026 ; avec une fenêtre, par exemple --write-movie).
         if (System.Array.IndexOf(args, "--verifier-pages") >= 0)
@@ -229,6 +232,16 @@ public partial class Main : Node
             GetTree().CreateTimer(1).Timeout += _hud.OpenLegitimacyViews;
         if (System.Array.IndexOf(args, "--capitale") >= 0)
             GetTree().CreateTimer(0.5).Timeout += _hud.Map.CenterOnCapital;
+        // « --lieu <commune|nation> » et « --volet <lieux|indicateur|ressources> » : le lieu de la barre du haut et un de ses
+        // volets ouvert (essais, captures, 26 décembre 2026).
+        var place = System.Array.IndexOf(args, "--lieu");
+        var popup = System.Array.IndexOf(args, "--volet");
+        if (place >= 0 && place + 1 < args.Length)
+        {
+            var shownCommune = _view.CommuneNames().FirstOrDefault(c => c.Name == args[place + 1] || (args[place + 1] == "commune")).Id;
+            var shownPopup = popup >= 0 && popup + 1 < args.Length ? args[popup + 1] : null;
+            GetTree().CreateTimer(1).Timeout += () => _hud.TopBar.ShowForTest(shownCommune, shownPopup);
+        }
         // « --calques » : les calques de la carte ouverts (essais, captures, 21 décembre 2026).
         if (System.Array.IndexOf(args, "--calques") >= 0)
             Callable.From(_hud.ToggleMapLayers).CallDeferred();

@@ -98,6 +98,14 @@ public partial class CommuneComparisonPage : VBoxContainer, IMenuPage
         _shown = "";
     }
 
+    /// <summary>Trie par une colonne (clic sur l'indicateur de la barre du haut, 26 décembre 2026).</summary>
+    public void SortOn(ComparisonColumn column, bool descending)
+    {
+        _sort = column;
+        _descending = descending;
+        _shown = "";
+    }
+
     private void OnCellSelected()
     {
         if (_table.GetSelectedColumn() != PinColumn || _table.GetSelected()?.GetMetadata(PinColumn).AsString() is not { Length: > 0 } id)
