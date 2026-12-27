@@ -5,8 +5,8 @@ namespace Demos.Game;
 
 /// <summary>
 /// Les pages vides (décidé le 22 décembre 2026, Socle « Données affichées, messages et pages vides ») : une page sans contenu
-/// est grisée dans son menu, avec sa raison au survol, et s'ouvre dès qu'elle en a un. Organisme et Projets de recherche
-/// sont « à venir » ; La Promesse n'a rien à montrer sans exil (partie sans Promesse) ; le chantier du Grand Œuvre, rien
+/// est grisée dans son menu, avec sa raison au survol, et s'ouvre dès qu'elle en a un. Projets de recherche
+/// est « à venir » ; La Promesse n'a rien à montrer sans exil (partie sans Promesse) ; le chantier du Grand Œuvre, rien
 /// avant l'acte III. Chaque raison vaut null quand la page a un contenu. Sans Godot (testé dans Demos.Tests) ; lu par
 /// <see cref="MainMenu"/> à chaque image, d'où les lectures légères de <see cref="GameView"/>.
 /// </summary>

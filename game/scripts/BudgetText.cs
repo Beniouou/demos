@@ -11,6 +11,7 @@ public static class BudgetText
         BudgetItem.Construction => "Chantiers",
         BudgetItem.Roads => "Routes",
         BudgetItem.Supplements => "Rallonges de dotation",
+        BudgetItem.Prefectures => "Préfectures",
         _ => "Investissements",
     };
 
@@ -28,6 +29,9 @@ public static class BudgetText
         BudgetItem.Supplements =>
             "Les rallonges accordées à des communes pauvres (en bas de la page) : un supplément par habitant pendant quelques mois. "
             + "Si le poste ne suffit pas, le reste est pris sur les dotations, ce qui réduit d'autant ce que reçoivent toutes les communes.",
+        BudgetItem.Prefectures =>
+            "Un montant par habitant et par an, versé chaque mois à la caisse des préfectures dont le siège est bâti, pour les habitants de leurs communes. "
+            + "Une préfecture paie avec sa caisse les routes entre ses communes et peut aider leurs chantiers. Enveloppe vide : elle ne reçoit rien.",
         _ => "La dotation de fondation d'une commune, le rachat d'une nationalisation et les prêts aux communes (remboursés par une retenue sur leur dotation). Enveloppe vide : l'action est refusée.",
     };
 

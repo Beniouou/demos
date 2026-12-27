@@ -10,7 +10,8 @@ namespace Demos.Game;
 /// préfecture ou une commune, en retrait sous ce qui la contient) → organisme → bâtiment. Les bâtiments sont rangés sous des intertitres par catégorie (Extraction,
 /// Production…), avec le carré de couleur de leur propriétaire. Avec « tous » permis (filtre du code civil), chaque
 /// menu commence par « Toutes » ou « Tous » ; sinon (Production), on choisit toujours une entité et un bâtiment.
-/// Les organismes n'existent pas encore dans le jeu : leur menu reste grisé tant qu'une entité n'en a pas.
+/// Le menu des organismes est grisé tant que l'entité n'en a pas (Politique → Organisme les crée). Les bâtiments confiés à un
+/// organisme de préfecture ou du pays restent sous leur commune, sans organisme ici.
 /// </summary>
 public sealed class StructurePicker
 {
@@ -179,8 +180,8 @@ public sealed class StructurePicker
                 ? [ ((string?)null, "Tous les organismes", allOrgIcon) ]
                 : [((string?)null, "Tous les organismes", allOrgIcon), ((string?)WithoutOrganization, "Sans organisme", (Texture2D?)null)],
             organizations.Select(o => ((string?)o.Id, o.Name, allOrgIcon)));
-        // En attendant les organismes, le menu reste grisé.
         _organization.Disabled = organizations.Count == 0;
+        _organization.TooltipText = organizations.Count == 0 ? "Aucun organisme ici : ils se créent dans Politique → Organisme." : "";
     }
 
     private void FillBuildings(string? selected)

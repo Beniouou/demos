@@ -155,6 +155,7 @@ public partial class Main : Node
         _simulation.PromiseBetrayed += (engagement, cause) =>
             Note(MessageCategory.PromiseAndWork, $"La Promesse est trahie : « {engagement.Text} » ({cause}). L'encre de l'article pâlit.",
                 EventWeight.Important, () => _hud.Menu.OpenTab(MainMenu.PoliticsMenu, "La Promesse"));
+        _simulation.OrganizationDecided += NoteOrganization;
         _simulation.PactTorn += ShowPactTorn;
         ListenToActs();
         _simulation.CompaniesNationalizedByLaw += taken => Note(MessageCategory.Laws, EventText.NationalizedByLaw(_view, taken), EventWeight.Important);
@@ -222,6 +223,10 @@ public partial class Main : Node
         // 22 décembre 2026 ; avec une fenêtre, par exemple --write-movie).
         if (System.Array.IndexOf(args, "--verifier-pages") >= 0)
             _hud.Menu.CheckPageWidths();
+        // « --verifier-organisme <dossier> » : actionne la page Organisme et enregistre des captures (27 décembre 2026).
+        var organization = System.Array.IndexOf(args, "--verifier-organisme");
+        if (organization >= 0 && organization + 1 < args.Length)
+            OrganizationPage.CheckLater(_hud, _view, _simulation, PlayDay, args[organization + 1]);
         // « --mode <nom> » : ce mode de carte dès le départ (essais, captures).
         var mode = System.Array.IndexOf(args, "--mode");
         if (mode >= 0 && mode + 1 < args.Length)

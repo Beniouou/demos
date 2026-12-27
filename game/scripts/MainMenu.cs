@@ -58,6 +58,8 @@ public partial class MainMenu : HBoxContainer
     public const string NationLegitimacyPage = "Légitimité de la nation";
     public const string CommuneLegitimacyPage = "Légitimité de la commune";
 
+    public const string OrganizationPageTitle = "Organisme";
+
     // Aide → Commandes, en tableaux « touche : effet » (forme des menus, 22 décembre 2026 ; avant, un bloc de phrases).
     private static string HelpText() =>
         SheetText.Part("Touches")
@@ -87,6 +89,7 @@ public partial class MainMenu : HBoxContainer
         {
             ("Construire un bâtiment", "Économie → Construire"),
             ("Gérer un bâtiment", "Économie → Unités de production : vente au privé, nationalisation, postes ouverts, recette et chauffage"),
+            ("Confier des bâtiments", "Politique → Organisme : il gère l'eau et le chauffage à votre place"),
             ("Changer un impôt", "par une loi, dans Politique → Éditeur de lois ; Économie → Impôts montre ce qu'ils rapportent"),
             ("Les dépenses de l'État", "Économie → Budget, poste par poste"),
         });
@@ -191,7 +194,9 @@ public partial class MainMenu : HBoxContainer
                 new("Gestion des entités politiques", () => new StructurePage(view, desk, ProductionHistory)),
                 new("Création d'entité politique", () => new EntityCreationPage(view, desk,
                     (name, payerId, pole) => CommuneSiteRequested?.Invoke(name, payerId, pole))),
-                Coming("Organisme", "Les organismes : domaine d'application, pouvoir, postes et fonctionnement."),
+                // Les organismes (maquette validée le 27 décembre 2026).
+                new(OrganizationPageTitle, () => new OrganizationPage(view, desk, Focus,
+                    id => Callable.From(() => ShowBuilding(id)).CallDeferred())),
                 new(CommuneLegitimacyPage, () => new CommuneLegitimacyPage(view, Focus), Commune: true),
             ], Shortcut: Key.P),
             // Les habitants : besoins, groupes, évolution, et le comparatif de toutes les communes (épinglées en tête,
@@ -211,7 +216,8 @@ public partial class MainMenu : HBoxContainer
                 new("Budget", () => new BudgetPage(view, desk), Nation: true),
                 new("Impôts", () => new RevenuePage(view, desk)),
                 new("Stocks", () => new StocksPage(view, ProductionHistory), Nation: true),
-                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message)), Commune: true, Full: true),
+                new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message),
+                    id => Callable.From(() => ShowOrganization(id)).CallDeferred()), Commune: true, Full: true),
                 new("Construire", () => new ConstructionPage(view, desk, map, Close, message => Message?.Invoke(message), Focus), Commune: true, Full: true),
                 new("Transport", () => new TransportPage(view, desk, Focus), Commune: true),
                 new("Chaîne de production", () => new ProductionChainPage(view, ShowBuilding, Focus), Commune: true, Full: true),
@@ -514,6 +520,14 @@ public partial class MainMenu : HBoxContainer
         OpenTab(EconomyMenu, "Unités de production");
         if (CurrentPage is BuildingsPage page)
             page.Show(buildingId);
+    }
+
+    /// <summary>Ouvre Politique → Organisme sur un organisme (bâtiment confié, message du journal ; 27 décembre 2026).</summary>
+    public void ShowOrganization(string organizationId)
+    {
+        OpenTab(PoliticsMenu, OrganizationPageTitle);
+        if (CurrentPage is OrganizationPage page)
+            page.Show(organizationId);
     }
 
     /// <summary>Ouvre un domaine sur sa dernière page vue (essais en ligne de commande : « --menu Politique »).</summary>

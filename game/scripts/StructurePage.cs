@@ -219,12 +219,12 @@ public partial class StructurePage : HBoxContainer, IMenuPage
             // Dans une commune, organismes et bâtiments sont rangés dans deux boîtes, comme sur le canevas.
             var organizations = node.Children.Where(c => c.Kind == StructureNodeKind.Organization).ToList();
             var organizationsItem = Item(item, $"organismes:{node.Id}",
-                organizations.Count == 0 ? "Organismes (à venir)" : $"Organismes ({organizations.Count})", GroupColor);
+                $"Organismes ({organizations.Count})", GroupColor);
             foreach (var child in organizations)
                 AddNode(organizationsItem, child);
 
             var buildings = node.Children.Where(c => c.Kind == StructureNodeKind.Building).ToList();
-            var buildingsItem = Item(item, $"batiments:{node.Id}", $"Bâtiments ({buildings.Count})", GroupColor);
+            var buildingsItem = Item(item, $"batiments:{node.Id}", organizations.Count == 0 ? $"Bâtiments ({buildings.Count})" : $"Autres bâtiments ({buildings.Count})", GroupColor);
             // Les bâtiments sont rangés par catégorie (Extraction, Production…), chacune repliable.
             foreach (var category in buildings.GroupBy(b => b.Category ?? "Autres"))
             {
@@ -292,9 +292,8 @@ public partial class StructurePage : HBoxContainer, IMenuPage
         else if (key.StartsWith("categorie:") && key["categorie:".Length..].Split(':', 2) is [var communeId, var category]
                  && Find(roots, communeId) is { } communeOf)
             DescribeBuildings(text, communeOf, category);
-        else if (key.StartsWith("organismes:"))
-            text.Append(SheetText.Heading("Organismes")).Append(Muted(
-                "À venir. Les organismes : domaine d'application, pouvoir, postes et fonctionnement."));
+        else if (key.StartsWith("organismes:") && Find(roots, key["organismes:".Length..]) is { } organizationsOf)
+            DescribeOrganizations(text, organizationsOf);
         else if (Find(roots, key) is { } node)
             DescribeStructure(text, node);
         return text.ToString();
@@ -325,6 +324,15 @@ public partial class StructurePage : HBoxContainer, IMenuPage
                 text.AppendLine(EventText.Charter(_view.CharterOf(commune.Id)));
                 text.AppendLine(Escape(WorldText.Commune(commune)));
                 break;
+            case StructureNodeKind.Organization when _view.OrganizationOf(node.Id) is { } organization:
+                text.AppendLine($"Domaine : {OrganizationText.Domain(organization.Domain)}");
+                text.AppendLine($"Territoire : {Escape(organization.ManagerName)}");
+                text.AppendLine($"Caisse : {OrganizationText.Money(organization.Fund)}");
+                text.AppendLine($"Bâtiments confiés : {organization.Buildings.Count}");
+                foreach (var building in organization.Buildings)
+                    text.AppendLine($"  {Escape(building.Name)}");
+                text.AppendLine(Muted("Ses réglages et ses décisions sont dans Politique → Organisme."));
+                break;
             case StructureNodeKind.Building when _desk.SheetOf(node.Id) is { } sheet:
                 foreach (var line in sheet.Info)
                     text.AppendLine(Escape(line));
@@ -347,15 +355,38 @@ public partial class StructurePage : HBoxContainer, IMenuPage
                 + Muted(law.StructureId == node.Id ? "(créée ici)" : $"(de {law.StructureName})"));
     }
 
+    /// <summary>Les organismes d'une commune, avec le nombre de bâtiments qu'ils gèrent.</summary>
+    private void DescribeOrganizations(StringBuilder text, StructureNode commune)
+    {
+        text.Append(Heading($"Organismes de {commune.Name}"));
+        var organizations = commune.Children.Where(c => c.Kind == StructureNodeKind.Organization).ToList();
+        if (organizations.Count == 0)
+            text.AppendLine("Aucun organisme dans cette commune.");
+        foreach (var organization in organizations)
+            text.AppendLine($"{Escape(organization.Name)} : {organization.Children.Count} bâtiment(s)");
+        text.AppendLine(Muted("On les crée et on les règle dans Politique → Organisme."));
+    }
+
     /// <summary>Une préfecture : son chef-lieu, ce qu'elle regroupe, son bâtiment (ou son chantier), ses emplois et salaires.</summary>
     private static void DescribePrefecture(StringBuilder text, PrefectureView prefecture, List<StructureNode> all)
     {
         string NameOf(string id) => all.FirstOrDefault(n => n.Id == id)?.Name ?? id;
         text.AppendLine($"Chef-lieu : {Escape(prefecture.SeatName ?? "—")}");
         text.AppendLine($"Regroupe : {Escape(string.Join(", ", prefecture.MemberIds.Select(NameOf)))}");
-        text.AppendLine(prefecture.BuildingId is null
-            ? $"Bâtiment de la préfecture en chantier : encore {prefecture.ConstructionDaysLeft} jour(s)"
-            : "Bâtiment de la préfecture en service");
+        text.AppendLine($"Habitants : {prefecture.Residents:N0}");
+        text.AppendLine(SheetText.Hint("Caisse", "Elle paie les routes entre ses communes et peut aider leurs chantiers (Économie → Construire).")
+            + $" : {OrganizationText.Money(prefecture.Fund)}");
+        text.AppendLine(SheetText.Hint("Dotation du mois", "Versée par l'État sur le poste Préfectures du budget, selon ses habitants ; rien tant que le siège est en chantier.")
+            + $" : {OrganizationText.Money(prefecture.MonthlyGrant)}");
+        text.Append(SheetText.Section("Siège"));
+        // Un siège en chantier ou vide ne soulage pas l'État (27 décembre 2026) : la préfecture ne sert alors à rien.
+        var alert = prefecture.BuildingId is null
+            ? $"Siège en chantier, encore {prefecture.ConstructionDaysLeft} jour(s) : la préfecture ne soulage pas encore l'État."
+            : prefecture.Staffing <= 0 ? "Siège vide : sans personnel, la préfecture ne soulage pas l'État." : null;
+        if (alert is not null)
+            text.AppendLine($"[color=#{UiTheme.Danger.ToHtml(false)}]⚠ {alert}[/color]");
+        if (prefecture.BuildingId is not null)
+            text.AppendLine(SheetText.Hint("Postes pourvus", "La préfecture soulage l'État selon la part de ses postes pourvus.") + $" : {prefecture.Staffing:P0}");
         text.AppendLine($"Emplois : {prefecture.Jobs:N0} · salaires {RateText.AmountPerMonth(prefecture.DailyWages)}, payés par le trésor");
     }
 

@@ -20,7 +20,8 @@ public enum EventWeight
 /// <summary>
 /// Un événement de la partie dans le journal : sa date de jeu, son texte, son poids, et ce qu'ouvre un clic dessus (le
 /// bâtiment, la commune, le bilan…), s'il mène quelque part ; sa catégorie pour le réglage des messages
-/// (17 décembre 2026), et s'il a déjà été dit en notification par l'action du joueur (chantier lancé).
+/// (17 décembre 2026), et s'il a déjà été dit en notification par l'action du joueur (chantier lancé),
+/// ou s'il est trop courant pour une notification (décision ordinaire d'un organisme, 27 décembre 2026).
 /// </summary>
 public sealed record JournalEntry(
     DateOnly Date,
@@ -28,7 +29,8 @@ public sealed record JournalEntry(
     EventWeight Weight = EventWeight.Normal,
     Action? Open = null,
     MessageCategory Category = MessageCategory.Reviews,
-    bool AlreadyShown = false);
+    bool AlreadyShown = false,
+    bool JournalOnly = false);
 
 /// <summary>
 /// Le journal des événements (décidé le 16 décembre 2026, Socle « Retour au joueur ») : tout ce que la partie a dit au

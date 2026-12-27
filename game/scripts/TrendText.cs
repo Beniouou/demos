@@ -83,6 +83,8 @@ public static class TrendText
         TreasuryFlow.Roads => BudgetText.Name(Demos.Domain.Economy.BudgetItem.Roads),
         TreasuryFlow.Investment => BudgetText.Name(Demos.Domain.Economy.BudgetItem.Investment),
         TreasuryFlow.Supplements => BudgetText.Name(Demos.Domain.Economy.BudgetItem.Supplements),
+        TreasuryFlow.Prefectures => BudgetText.Name(Demos.Domain.Economy.BudgetItem.Prefectures),
+        TreasuryFlow.Organizations => "Organismes",
         _ => "Autres",
     };
 }

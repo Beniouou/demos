@@ -268,7 +268,7 @@ que comptent ses entités ; sa propre charge ne change pas. `World.PrefectureSea
 le poste Routes ; `World.RefreshRoadPayers` après une fondation ou un rattachement. Aide : `Build` et `PlanConstruction`
 prennent `grantPrefectureId` (`CanPrefectureAid` : elle contient la commune, siège bâti). `ExileConditions` ne compte que les
 préfectures au siège bâti. Lecture : `PrefectureView` (`Staffing`, `Fund`, `Residents`, `MonthlyGrant`),
-`GameView.PrefecturesAiding`. Affichage pas fait (`note-interface-prefectures.md`). Tests `PrefectureFundTests`,
+`GameView.PrefecturesAiding`. Affichage : section Interface. Tests `PrefectureFundTests`,
 `ExtensionTests`. Même règle pour les
 bâtiments : `EntityLoad.ReportedCharge` = sa charge hors population + (1 − postes pourvus) × 90 % de celle que transmettent
 ses entités ; siège vide, tout remonte, plus son propre siège.
@@ -286,7 +286,7 @@ production du jour, avant `CollectEarnings` ; `World.MonthlySalesOf` relève cel
 (postes de `PostsNeeded` par saison, sans refaire les réserves, + 10 % − ventes), lu par `PlanOrganization` selon l'objectif.
 Décisions : `Simulation.Organizations.Energy.cs` (combustible, puis chantier, puis postes ; seuils en constantes de ce fichier).
 Priorité en cas de manque : `EnergyServiceRank` passé à `Energy.RunDaily`. Charge : `EntityLoad.OrganizedBuildings` et
-`Organizations`. Réglages `extensionOrganizedWeight`, `organization*`. Lecture : `GameView.Organizations.cs`. Affichage pas fait
+`Organizations`. Réglages `extensionOrganizedWeight`, `organization*`. Lecture : `GameView.Organizations.cs`. Affichage : section Interface
 (`note-interface-organismes.md`). Tests `OrganizationTests`. Sans organisme, la référence ne change pas.
 
 ## Carte & Géographie : état actuel (résumé)
@@ -439,7 +439,7 @@ Priorité en cas de manque : `EnergyServiceRank` passé à `Energy.RunDaily`. Ch
 - Menu Structure (13 novembre 2026) : « Gestion des entités politiques » (`StructurePage` : arbre, fiche, et
   « Rattacher » sous la fiche d'une commune ou d'une préfecture, `StructurePage.Attach.cs`), « Création d'entité
   politique » (`EntityCreationPage` : Commune ou Préfecture ; remplace `PrefecturesPage` et l'ancienne fenêtre de
-  fondation), « Organisme » (à venir).
+  fondation), « Organisme » (`OrganizationPage`, 27 décembre 2026, plus bas).
 - Fonder une commune : Structure → Création d'entité politique, formulaire Commune (nom, commune qui paie, charte, coût) ; la légitimité se paie toujours en PO
   (`Simulation.FoundingPole`, `FoundingLegitimacyCostOf` : coût de base × `LawBook.FoundingCostFactor`, brique « Défrichement »), la
   charte se choisit à part ; il faut une loi d'extension (brique « Extension », `LawBook.AllowsExtension`, aussi pour poser un
@@ -708,7 +708,7 @@ Priorité en cas de manque : `EnergyServiceRank` passé à `Energy.RunDaily`. Ch
   l'année », toujours en notification ; le joueur remet le bilan du mois en notification dans Journal → Réglage des messages
   (la page liste les catégories de l'énumération). Pause du 1er janvier et durée des notifications (7 s, quatre au plus)
   inchangées. **Pages grisées** (`MainMenu`) : `Page.Greyed` donne la raison au survol, null quand la page a un contenu ;
-  `PageAvailability` (sans Godot, compilé dans les tests) : `ComingSoon` (Organisme, Projets de recherche, par `Coming(...)` :
+  `PageAvailability` (sans Godot, compilé dans les tests) : `ComingSoon` (Projets de recherche, par `Coming(...)` :
   « À venir. » et ce que la page contiendra), `Promise` (grisée sans Promesse : « Sans exil : cette partie n'a pas de
   Promesse. », `GameView.HasPromise`, vrai aussi pour un pacte déchiré), `GreatWork` (grisé avant l'acte III, qui commence au
   choix de l'Œuvre, `GameView.CurrentAct`). `MainMenu.UpdateGreyed` relit l'état à chaque image (domaine ouvert) : bouton
@@ -890,5 +890,18 @@ Priorité en cas de manque : `EnergyServiceRank` passé à `Energy.RunDaily`. Ch
   **Alerte** `AlertKind.EmptyTreasury` à zéro ou en dessous. Essais : `--lieu <commune|nation>`, `--volet
   <lieux|indicateur|ressources>`, `--verifier-barre` (avec une fenêtre : vrais clics sur chaque case, « ERROR » sinon ;
   `TopBar.Check.cs`). Tient en 1600 px ; il faut environ 1450 px au moins. Tests `TopBarTests`.
+- Organismes et préfectures **codés le 27 décembre 2026**, aucune règle changée. **Politique → Organisme** (`OrganizationPage`) :
+  un bouton par organisme et « Créer un organisme », puis le formulaire de création ou la fiche (caisse, ventes, direction,
+  énergie fournie, bâtiments, réglages, décisions, dissolution confirmée). `SettingsForm` sert aux deux. `OrganizationDraft` (sans
+  Godot) : le budget suit la proposition du moteur tant que le joueur n'y touche pas. `PlanOrganization` n'est rappelé que si le
+  formulaire, la composition ou le jour change. Alerte « Budget trop bas » sous 90 % du budget proposé (proposition,
+  `OrganizationText.LowBudgetShare`). Actions : `PlayerDesk.Organizations.cs`. **Bâtiment confié** (`BuildingSheet.OrganizationId`) :
+  « Géré par … » ouvre l'organisme (`MainMenu.ShowOrganization`), postes et combustible grisés avec la raison
+  (`BuildingsPage.ApplyManaged`). **Journal** : `Main.NoteOrganization`, catégorie `MessageCategory.Organizations` ; décision
+  courante au journal seulement (`JournalEntry.JournalOnly`), `Blocked` et `NoDirection` en notification, une par organisme et
+  par jour. **Préfectures** : poste nommé dans `BudgetText`, caisse, habitants, dotation et postes pourvus dans `StructurePage`
+  (en rouge : siège vide ou en chantier), « payée par » dans `ConstructionPage` (`GrantPayer`). Essai `--verifier-organisme
+  <dossier>` (avec une fenêtre : vrais boutons sur deux mois, 20 captures, « ERROR » sinon ; `OrganizationPage.Check.cs`).
+  Tests `OrganizationPageTests`.
 - Pas branché, volontairement : `SetPrice` (prix fixés par le joueur : question ouverte des prix dynamiques).
   Prompt de la session d'intégration : `prompt-integration-interface.md`, à côté du dépôt.

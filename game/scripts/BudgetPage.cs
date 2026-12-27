@@ -304,7 +304,9 @@ public partial class BudgetPage : ScrollContainer, IMenuPage
             var short_ = !line.PerResident && line.Projected > line.Voted + 0.5;
             text.Append(PopulationText.Cell(SheetText.Hint(BudgetText.Label(line.Item), BudgetText.Hint(line.Item))));
             text.Append(PopulationText.Cell(line.PerResident
-                ? SheetText.Hint($"{line.VotedTotal:N0}", $"{line.Voted:N0} par habitant et par an × {budget.Residents:N0} habitants aujourd'hui.")
+                ? SheetText.Hint($"{line.VotedTotal:N0}", line.Item == BudgetItem.Prefectures
+                    ? $"{line.Voted:N0} par an et par habitant des préfectures dont le siège est bâti."
+                    : $"{line.Voted:N0} par habitant et par an × {budget.Residents:N0} habitants aujourd'hui.")
                 : $"{line.VotedTotal:N0}"));
             text.Append(PopulationText.Cell($"{line.Spent:N0}"));
             text.Append(PopulationText.Cell($"{line.Available:N0}"));

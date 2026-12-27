@@ -31,6 +31,13 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private RichTextLabel _info = null!;
     private Label _message = null!;
 
+    // Un bâtiment confié à un organisme (27 décembre 2026) : ses postes et son combustible sont grisés, le moteur ignorerait le changement.
+    private readonly System.Action<string>? _showOrganization;
+    private VBoxContainer _managedSection = null!;
+    private Label _managedNote = null!;
+    private Button _managedLink = null!;
+    private readonly List<Button> _lockedButtons = [];
+
     private VBoxContainer _jobsSection = null!;
     private SpinBox _jobs = null!;
     private Label _jobsNote = null!;
@@ -61,8 +68,10 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private Label _noDecision = null!;
 
     public BuildingsPage(GameView view, PlayerDesk desk, ProductionHistory history, CommuneFocus focus,
-        MapCanvas? map = null, System.Action? closeMenu = null, System.Action<string>? report = null)
+        MapCanvas? map = null, System.Action? closeMenu = null, System.Action<string>? report = null,
+        System.Action<string>? showOrganization = null)
     {
+        _showOrganization = showOrganization;
         _map = map;
         _closeMenu = closeMenu;
         _report = report;
@@ -84,6 +93,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _message.AddThemeColorOverride("font_color", UiTheme.Accent);
         settings.AddChild(_message);
 
+        BuildManaged(settings);
         BuildJobs(settings);
         BuildRecipe(settings);
         BuildMove(settings);
@@ -180,11 +190,12 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         // Seules les informations suivent la partie ; les réglages en cours de saisie ne bougent pas.
         SetInfo(SheetText.Rows(sheet.Info));
         _jobsNote.Text = $"Capacité {sheet.JobCapacity:N0}. Aujourd'hui {sheet.Jobs:N0} postes ouverts"
-            + (sheet.JobsSetByPlayer ? ", fixés à la main." : ", réglés automatiquement (licenciements et embauches chaque mois).");
+            + (sheet.OrganizationId is not null ? ", fixés par l'organisme." : sheet.JobsSetByPlayer ? ", fixés à la main." : ", réglés automatiquement (licenciements et embauches chaque mois).");
         _saleNote.Text =
             $"Au plus {sheet.MaximumSalePrice:N0} (un an de bénéfice attendu). Coûte {sheet.SaleLegitimacyCost:0.#} de légitimité LI, selon ses emplois " +
             $"(disponible : {sheet.SaleLegitimacyAvailable:F1}).";
         _sell.Disabled = _buyerIds.Count == 0;
+        ApplyManaged(sheet);
         if (sheet.IsPublic)
             RefreshOwner(sheet);
         if (_moveSection.Visible)
@@ -218,6 +229,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _moveSection.Visible = sheet?.IsPublic == true && move is { OnMap: true } && _map is not null;
         _noDecision.Visible = sheet is not null && !_jobsSection.Visible && !_recipeSection.Visible
             && !_heatingSection.Visible && !_saleSection.Visible && !_nationalizationSection.Visible && !_moveSection.Visible;
+        _managedSection.Visible = sheet?.OrganizationId is not null;
         if (sheet is null)
             return;
         if (sheet.IsPublic)
@@ -250,8 +262,51 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         var row = Row(_jobsSection);
         _jobs = new SpinBox { MinValue = 0, Step = 10, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         row.AddChild(_jobs);
-        row.AddChild(Action("Fixer à la main", id => _desk.SetJobs(id, (int)_jobs.Value)));
-        row.AddChild(Action("Revenir à l'automatique", _desk.AutomaticJobs));
+        row.AddChild(Lockable(Action("Fixer à la main", id => _desk.SetJobs(id, (int)_jobs.Value))));
+        row.AddChild(Lockable(Action("Revenir à l'automatique", _desk.AutomaticJobs)));
+    }
+
+    /// <summary>« Géré par … », avec un lien vers la fiche de l'organisme (27 décembre 2026).</summary>
+    private void BuildManaged(VBoxContainer settings)
+    {
+        _managedSection = Section(settings, "Organisme");
+        _managedNote = Note(_managedSection);
+        _managedLink = new Button { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        _managedLink.Pressed += () =>
+        {
+            if (SelectedId() is { } id && _desk.SheetOf(id)?.OrganizationId is { } organizationId)
+                _showOrganization?.Invoke(organizationId);
+        };
+        _managedSection.AddChild(_managedLink);
+    }
+
+    /// <summary>Un bouton grisé quand un organisme gère le bâtiment.</summary>
+    private Button Lockable(Button button)
+    {
+        _lockedButtons.Add(button);
+        return button;
+    }
+
+    /// <summary>Grise les postes et le combustible d'un bâtiment confié, avec la raison au survol.</summary>
+    private void ApplyManaged(BuildingSheet sheet)
+    {
+        var managed = sheet.OrganizationId is not null;
+        var reason = sheet.OrganizationName is { } name ? OrganizationText.LockedReason(name) : "";
+        _managedSection.Visible = managed;
+        _managedLink.Text = managed ? $"{OrganizationText.ManagedBy(sheet.OrganizationName ?? "")} ▸" : "";
+        _managedNote.Text = managed ? "Il fixe ses postes et son combustible, paie ses salaires et touche ses ventes." : "";
+        foreach (var button in _lockedButtons)
+        {
+            button.Disabled = managed;
+            button.TooltipText = reason;
+        }
+        _heating.Disabled = managed;
+        _heating.TooltipText = reason;
+        _jobs.Editable = !managed;
+        _jobs.TooltipText = _jobs.GetLineEdit().TooltipText = reason;
+        // Les postes que l'organisme change chaque mois se lisent aussi dans la case grisée.
+        if (managed && (int)_jobs.Value != sheet.Jobs)
+            _jobs.Value = sheet.Jobs;
     }
 
     private void BuildRecipe(VBoxContainer settings)
@@ -267,7 +322,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _heatingSection = Section(settings, "Chauffage");
         var row = Row(_heatingSection);
         _heating = Option(row);
-        row.AddChild(Action("Changer de combustible", id => _desk.SetHeating(id, _heating.Selected)));
+        row.AddChild(Lockable(Action("Changer de combustible", id => _desk.SetHeating(id, _heating.Selected))));
     }
 
     private void BuildSale(VBoxContainer settings)
@@ -310,11 +365,15 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private void RefreshOwner(BuildingSheet sheet)
     {
         _ownerToState = !sheet.StateOwned;
-        _ownerNote.Text = sheet.StateOwned
+        var toState = $"Le passer à l'État coûte {sheet.OwnerChangeLegitimacyCost:0.#} de légitimité CO (disponible : {sheet.OwnerChangeLegitimacyAvailable:F1}).";
+        _ownerNote.Text = sheet.OrganizationId is not null
+            ? $"Appartient à {(sheet.StateOwned ? "l'État" : "la commune")}, qui reçoit sa production dans son stock ; son organisme paie ses salaires et touche ses ventes.\n"
+              + (sheet.StateOwned ? "Le rendre à la commune est gratuit." : toState)
+            : sheet.StateOwned
             ? "Appartient à l'État : le trésor paie ses salaires et touche ses ventes ; sa production va au stock de l'État.\n"
               + "Le rendre à la commune est gratuit."
             : "Appartient à la commune : sa caisse paie ses salaires et touche ses ventes ; sa production va au stock de la commune.\n"
-              + $"Le passer à l'État coûte {sheet.OwnerChangeLegitimacyCost:0.#} de légitimité CO (disponible : {sheet.OwnerChangeLegitimacyAvailable:F1}).";
+              + toState;
         _ownerButton.Text = sheet.StateOwned ? "Rendre à la commune" : "Passer à l'État";
         _ownerButton.Disabled = !sheet.StateOwned && sheet.OwnerChangeLegitimacyAvailable < sheet.OwnerChangeLegitimacyCost;
     }

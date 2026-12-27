@@ -56,7 +56,9 @@ public sealed partial class PlayerDesk(Simulation simulation)
             simulation.IsStruggling(building),
             building.StateOwned,
             isPublic ? simulation.OwnerChangeLegitimacyCostOf(building) : 0,
-            World.Legitimacy[Simulation.OwnerChangePole]);
+            World.Legitimacy[Simulation.OwnerChangePole],
+            ManagerOf(building)?.Id,
+            ManagerOf(building)?.Name);
     }
 
     /// <summary>
@@ -104,6 +106,9 @@ public sealed partial class PlayerDesk(Simulation simulation)
     {
         if (World.Structures.GetValueOrDefault(buildingId) is not { Ownership: Ownership.Public } building)
             return "Seuls les postes d'un bâtiment public se règlent : le privé et les SCOP décident seuls.";
+        // Le moteur ignore ce changement sur un bâtiment confié à un organisme.
+        if (ManagerOf(building) is { } manager)
+            return OrganizationText.LockedReason(manager.Name);
 
         var opened = System.Math.Clamp(jobs, 0, building.JobCapacity);
         simulation.UpdateBuilding(building with { Jobs = opened, Capacity = building.JobCapacity, JobsSetByPlayer = true });
@@ -115,6 +120,8 @@ public sealed partial class PlayerDesk(Simulation simulation)
     {
         if (World.Structures.GetValueOrDefault(buildingId) is not { Ownership: Ownership.Public } building)
             return "Seuls les postes d'un bâtiment public se règlent.";
+        if (ManagerOf(building) is { } manager)
+            return OrganizationText.LockedReason(manager.Name);
 
         simulation.UpdateBuilding(building with { JobsSetByPlayer = false });
         return "Postes ouverts revenus à l'automatique.";
@@ -143,6 +150,8 @@ public sealed partial class PlayerDesk(Simulation simulation)
     {
         if (!World.Structures.TryGetValue(buildingId, out var building) || fuelIndex < 0 || fuelIndex >= Energy.HeatingFuels.Count)
             return "Combustible inconnu.";
+        if (ManagerOf(building) is { } manager)
+            return OrganizationText.LockedReason(manager.Name);
 
         var fuel = Energy.HeatingFuels[fuelIndex];
         simulation.UpdateBuilding(building with { HeatingProductId = fuel });
@@ -195,7 +204,7 @@ public sealed partial class PlayerDesk(Simulation simulation)
     /// stock de l'État, puis achat avec le trésor) ; le bâtiment arrive à la fin du chantier.
     /// </summary>
     public string Build(string typeId, string communeId, Demos.Domain.Map.Point2D? position = null, double size = 1, bool stateOwned = false,
-        double projectGrantShare = 0)
+        double projectGrantShare = 0, string? grantPrefectureId = null)
     {
         if (!World.BuildingTypes.TryGetValue(typeId, out var type) || type.Construction is not { } cost
             || BuildableTypes().All(t => t.Id != typeId))
@@ -212,12 +221,13 @@ public sealed partial class PlayerDesk(Simulation simulation)
         var grant = !stateOwned && projectGrantShare > 0 && simulation.NeedsProjectGrant(type, communeId, size)
             ? System.Math.Min(projectGrantShare, Simulation.ProjectGrantMaxShare)
             : 0;
-        var outcome = simulation.Build(building, PaymentMode.StockFirst, position, size, grant);
+        // Payée par l'État, ou par une préfecture qui contient la commune (27 décembre 2026).
+        var outcome = simulation.Build(building, PaymentMode.StockFirst, position, size, grant, grant > 0 ? grantPrefectureId : null);
         if (outcome is { Started: true, Plan: { } plan })
         {
             var sized = type.Sized(building, size);
             var what = sized.JobCapacity > 0 ? $", {sized.JobCapacity:N0} emplois" : sized.HousingPlaces > 0 ? $", {sized.HousingPlaces:N0} places" : "";
-            var paidByState = grant > 0 ? $" Dotation de projet : l'État paie {plan.Money * grant:N0} ({grant:P0} des achats)." : "";
+            var paidByState = grant > 0 ? $" Dotation de projet : {(grantPrefectureId is { } payer ? World.Structures[payer].Name : "l'État")} paie {plan.Money * grant:N0} ({grant:P0} des achats)." : "";
             return $"Chantier lancé : {World.DisplayNameOf(building)}{what}, {cost.Days + plan.TravelDays} jours. Matériaux : {new GameView(simulation).DescribePlan(plan)}.{paidByState}";
         }
 
@@ -282,9 +292,11 @@ public sealed partial class PlayerDesk(Simulation simulation)
                 + (building.MainRank == Rank.Intermediate ? " (professions intermédiaires)" : ""),
         };
 
+        if (ManagerOf(building) is { } manager)
+            lines.Insert(3, $"Géré par : {manager.Name}");
         if (building.JobCapacity > 0)
             lines.Add($"Postes ouverts : {building.Jobs:N0} sur {building.JobCapacity:N0}"
-                + (building.JobsSetByPlayer ? " (fixés à la main)" : building.Ownership == Ownership.Public ? " (automatique)" : ""));
+                + (ManagerOf(building) is not null ? " (fixés par son organisme)" : building.JobsSetByPlayer ? " (fixés à la main)" : building.Ownership == Ownership.Public ? " (automatique)" : ""));
         if (building.WageCut > 0)
             lines.Add($"Salaires baissés de {building.WageCut:P0} (SCOP en difficulté)");
 
@@ -328,6 +340,8 @@ public sealed partial class PlayerDesk(Simulation simulation)
             lines.Add($"Caisse de l'entreprise : {world.CompanyFundOf(building).Balance:N0} (réserve gardée : {Companies.ReserveOf(building, world.PriceOf):N0}, le reste va aux propriétaires)");
 
         lines.Add(building.Ownership != Ownership.Public ? "Payé par la caisse de l'entreprise"
+            : ManagerOf(building) is not null
+                ? "Payé par la caisse de son organisme, qui touche ses ventes ; sa production va au stock de son propriétaire"
             : Demos.Domain.Economy.PublicOwnership.IsStateRun(building, world.Structures, world.CommuneOf(building))
                 ? "Payé par le trésor de l'État, qui touche ses ventes ; sa production va au stock de l'État"
                 : "Payé par la caisse de la commune, qui touche ses ventes ; sa production va au stock de la commune");
@@ -407,7 +421,9 @@ public sealed record BuildingSheet(
     bool IsStruggling,
     bool StateOwned,
     double OwnerChangeLegitimacyCost,
-    double OwnerChangeLegitimacyAvailable);
+    double OwnerChangeLegitimacyAvailable,
+    string? OrganizationId = null,
+    string? OrganizationName = null);
 
 public sealed record BuyerEntry(string ClassId, string Label);
 

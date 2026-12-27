@@ -21,6 +21,8 @@ public enum MessageCategory
     /// au journal seulement par défaut.
     /// </summary>
     MonthReview,
+    /// <summary>Les décisions des organismes (27 décembre 2026) : les courantes au journal, celles qui bloquent en notification.</summary>
+    Organizations,
     /// <summary>Le résultat d'une action du joueur (pose sur la carte, fondation, placement annulé…).</summary>
     Actions,
 }
@@ -72,7 +74,7 @@ public sealed class MessageSettings
     {
         MessageChoice.Nothing => (false, false),
         MessageChoice.JournalOnly => (true, false),
-        _ => (true, !entry.AlreadyShown),
+        _ => (true, !entry.AlreadyShown && !entry.JournalOnly),
     };
 
     /// <summary>Le nom d'une catégorie dans la page du réglage.</summary>
@@ -84,6 +86,7 @@ public sealed class MessageSettings
         MessageCategory.PromiseAndWork => "La Promesse et le Grand Œuvre",
         MessageCategory.Reviews => "Saison et bilan de l'année",
         MessageCategory.MonthReview => "Bilan du mois",
+        MessageCategory.Organizations => "Organismes",
         _ => "Résultat de vos actions",
     };
 
@@ -96,6 +99,7 @@ public sealed class MessageSettings
         MessageCategory.PromiseAndWork => "Trahison de La Promesse ; Athanor, questions, épreuves et étapes du Grand Œuvre.",
         MessageCategory.Reviews => "Nouvelle saison, bilan de l'année. Le 1er janvier met toujours le jeu en pause sur sa fenêtre.",
         MessageCategory.MonthReview => "Le bilan de fin de mois (trésor, caisse, habitants, emplois…). Par défaut au journal seulement.",
+        MessageCategory.Organizations => "Décisions des organismes. En notification : seulement quand l'un d'eux est bloqué ou n'a plus de cadre.",
         _ => "Pose d'un bâtiment sur la carte, fondation, placement annulé, refondation.",
     };
 

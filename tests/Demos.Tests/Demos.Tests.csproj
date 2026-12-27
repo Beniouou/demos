@@ -24,6 +24,8 @@
     <!-- Le glossaire, le réglage des messages et le comparatif des communes (17 décembre 2026). -->
     <Compile Include="..\..\game\scripts\GlossaryText.cs" Link="Game\GlossaryText.cs" />
     <Compile Include="..\..\game\scripts\MessageSettings.cs" Link="Game\MessageSettings.cs" />
+    <Compile Include="..\..\game\scripts\OrganizationText.cs" Link="Game\OrganizationText.cs" />
+    <Compile Include="..\..\game\scripts\OrganizationDraft.cs" Link="Game\OrganizationDraft.cs" />
     <Compile Include="..\..\game\scripts\PageAvailability.cs" Link="Game\PageAvailability.cs" />
     <Compile Include="..\..\game\scripts\EventJournal.cs" Link="Game\EventJournal.cs" />
     <Compile Include="..\..\game\scripts\CommuneComparison.cs" Link="Game\CommuneComparison.cs" />

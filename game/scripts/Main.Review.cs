@@ -18,8 +18,23 @@ public partial class Main
     /// 2026) dit s'il va au journal et en notification.
     /// </summary>
     private void Note(MessageCategory category, string text, EventWeight weight = EventWeight.Normal, System.Action? open = null,
-        bool alreadyShown = false) =>
-        _events.Add(new JournalEntry(_view.Today, text, weight, open, category, alreadyShown));
+        bool alreadyShown = false, bool journalOnly = false) =>
+        _events.Add(new JournalEntry(_view.Today, text, weight, open, category, alreadyShown, journalOnly));
+
+    // Le dernier blocage d'un organisme donné en notification : une seule par organisme et par jour, les autres au journal.
+    private (string OrganizationId, System.DateOnly Date)? _lastOrganizationAlert;
+
+    /// <summary>Une décision d'un organisme (27 décembre 2026) : au journal ; en notification s'il est bloqué ou n'a pas de cadre.</summary>
+    private void NoteOrganization(OrganizationDecision decision)
+    {
+        var id = decision.OrganizationId;
+        var alert = OrganizationText.IsAlert(decision.Kind);
+        var notify = alert && _lastOrganizationAlert != (id, decision.Date);
+        if (notify)
+            _lastOrganizationAlert = (id, decision.Date);
+        Note(MessageCategory.Organizations, OrganizationText.Event(_view.NameOf(id), decision),
+            alert ? EventWeight.Important : EventWeight.Normal, () => _hud.Menu.ShowOrganization(id), journalOnly: !notify);
+    }
 
     /// <summary>Ouvre un bâtiment (Économie → Unités de production), centre la carte sur lui et le fait pulser.</summary>
     private void ShowBuilding(string buildingId)

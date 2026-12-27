@@ -55,6 +55,7 @@ public static class LegitimacyText
             LegitimacySpendingKind.BudgetVoteCancelled => "Vote du budget annulé (rendu)",
             LegitimacySpendingKind.OwnerChange => $"Passage à l'État de {subject}",
             LegitimacySpendingKind.CommuneAccord => $"Accord entre communes : {subject}",
+            LegitimacySpendingKind.Organization => OrganizationText.Creation(subject),
             _ => $"Nationalisation de {subject}",
         };
     }
@@ -71,7 +72,7 @@ public static class LegitimacyText
     public const string Earned = "Ce que les groupes ont produit sur les jours relevés (30 au plus).";
 
     public const string Spent =
-        "Ce que le joueur a dépensé sur les mêmes jours : lois votées, fondations, préfectures, rattachements, ventes, nationalisations. La légitimité rendue (vote annulé) est déduite.";
+        "Ce que le joueur a dépensé sur les mêmes jours : lois votées, fondations, préfectures, organismes, rattachements, ventes, nationalisations. La légitimité rendue (vote annulé) est déduite.";
 
     public const string Balance = "Gagné moins dépensé sur les jours relevés.";
 
