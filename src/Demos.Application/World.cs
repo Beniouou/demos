@@ -203,7 +203,47 @@ public sealed class World
 
     private Extension ComputeExtension() =>
         Extension.Compute(_structures, Residents, Balance.Current,
-            _communePositions.Count > 0 ? entityId => AdministrativeDistance.LoadOf(entityId, _structures, _communePositions) : null);
+            _communePositions.Count > 0 ? entityId => AdministrativeDistance.LoadOf(entityId, _structures, _communePositions) : null,
+            PrefectureStaffingOf);
+
+    /// <summary>Le siège bâti d'une préfecture ; null tant qu'il est en chantier.</summary>
+    public Structure? PrefectureSeatOf(string prefectureId) =>
+        _structures.Values.FirstOrDefault(s => s.ParentId == prefectureId && s.TypeId == Simulation.PrefectureTypeId);
+
+    /// <summary>
+    /// Part des postes productifs pourvus au siège d'une préfecture, d'après la dernière journée de travail (décidé le 27
+    /// décembre 2026) : 0 en chantier ou sans employés. Les postes fermés comptent comme vides.
+    /// </summary>
+    public double PrefectureStaffingOf(string prefectureId) =>
+        PrefectureSeatOf(prefectureId) is { JobCapacity: > 0 } seat
+            ? Math.Clamp(Workers.GetValueOrDefault(seat.Id) / seat.JobCapacity, 0, 1)
+            : 0;
+
+    /// <summary>Les habitants des communes d'une préfecture, à toute profondeur.</summary>
+    public double PrefectureResidents(string prefectureId) =>
+        _structures.TryGetValue(prefectureId, out var prefecture)
+            ? Domain.Politics.Communes.Within(prefecture, _structures).Sum(c => Residents(c.Id))
+            : 0;
+
+    /// <summary>
+    /// Caisse d'une préfecture (décidé le 27 décembre 2026) : la dotation du poste Préfectures y arrive ; elle paie ses routes
+    /// et peut aider les chantiers de ses communes. Les salaires de son siège restent payés par le trésor.
+    /// </summary>
+    public Treasury PrefectureFundOf(string prefectureId)
+    {
+        if (!_prefectureFunds.TryGetValue(prefectureId, out var fund))
+            _prefectureFunds[prefectureId] = fund = new Treasury();
+        return fund;
+    }
+
+    private readonly Dictionary<string, Treasury> _prefectureFunds = [];
+
+    /// <summary>Solde de la caisse d'une préfecture, sans la créer (0 si elle n'existe pas encore).</summary>
+    public double PrefectureFundBalanceOf(string prefectureId) =>
+        _prefectureFunds.TryGetValue(prefectureId, out var fund) ? fund.Balance : 0;
+
+    /// <summary>Le dernier mois (année × 12 + mois) dont chaque préfecture a reçu la dotation.</summary>
+    public Dictionary<string, int> PrefectureGrantsPaidFor { get; } = [];
 
     /// <summary>Part de l'impôt d'État collectée dans une commune : efficacité de l'État et préfectures traversées.</summary>
     public double StateCollectionIn(string communeId) =>
@@ -349,11 +389,32 @@ public sealed class World
     public string? RoadPayerOf(string a, string b) => Domain.Map.Roads.PayerOf(a, b, _structures);
 
     /// <summary>
-    /// La caisse d'une structure qui paie une route : la caisse de la commune, ou pour l'État l'enveloppe Routes de son
-    /// budget. Une préfecture n'a pas encore de caisse : en attendant, l'État paie pour elle (question ouverte).
+    /// La caisse d'une structure qui paie une route : la caisse de la commune, celle de la préfecture (décidé le 27 décembre
+    /// 2026), ou pour l'État l'enveloppe Routes de son budget. Tant que le siège d'une préfecture n'est pas bâti, elle n'a pas
+    /// de dotation : l'État paie pour elle.
     /// </summary>
     public Treasury FundOf(string structureId) =>
-        _structures.TryGetValue(structureId, out var structure) && structure.IsCommune ? CommuneFundOf(structureId) : EnvelopeOf(BudgetItem.Roads);
+        _structures.TryGetValue(structureId, out var structure) && structure.IsCommune ? CommuneFundOf(structureId)
+        : PaysFromPrefectureFund(structureId) ? PrefectureFundOf(structureId)
+        : EnvelopeOf(BudgetItem.Roads);
+
+    /// <summary>Vrai pour une préfecture dont le siège est bâti : elle paie avec sa propre caisse.</summary>
+    public bool PaysFromPrefectureFund(string structureId) =>
+        _structures.TryGetValue(structureId, out var structure) && structure.IsPrefecture && PrefectureSeatOf(structureId) is not null;
+
+    /// <summary>
+    /// Remet le payeur de chaque liaison (et de chaque chantier de route) à la plus petite structure qui contient ses deux
+    /// lieux, après une fondation de préfecture ou un rattachement.
+    /// </summary>
+    public void RefreshRoadPayers()
+    {
+        foreach (var link in Roads.Links.ToList())
+            if (RoadPayerOf(link.A, link.B) is { } payerId && payerId != link.PayerId)
+                Roads.Set(link with { PayerId = payerId });
+        for (var i = 0; i < _roadWorks.Count; i++)
+            if (RoadPayerOf(_roadWorks[i].A, _roadWorks[i].B) is { } payerId)
+                _roadWorks[i] = _roadWorks[i] with { PayerId = payerId };
+    }
 
     /// <summary>Solde de la caisse d'une commune, sans la créer si elle n'existe pas encore (0 dans ce cas).</summary>
     public double CommuneFundBalanceOf(string communeId) => _communeFunds.TryGetValue(communeId, out var fund) ? fund.Balance : 0;

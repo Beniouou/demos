@@ -446,9 +446,11 @@ public sealed partial class GameView(Simulation simulation)
     /// D'où viendraient les matériaux d'un chantier de ce type dans cette commune, à cette taille, sans rien dépenser ;
     /// payé par la commune (par défaut) ou par l'État (<paramref name="stateOwned"/>).
     /// </summary>
-    public ConstructionPlan? PlanConstruction(string typeId, string communeId, double size, bool stateOwned = false, double projectGrantShare = 0) =>
+    public ConstructionPlan? PlanConstruction(string typeId, string communeId, double size, bool stateOwned = false, double projectGrantShare = 0,
+        string? grantPrefectureId = null) =>
         World.BuildingTypes.TryGetValue(typeId, out var type) && type.CanBeBuilt
-            ? simulation.PlanConstruction(type, communeId, size, stateOwned: stateOwned, projectGrantShare: projectGrantShare)
+            ? simulation.PlanConstruction(type, communeId, size, stateOwned: stateOwned, projectGrantShare: projectGrantShare,
+                grantPrefectureId: grantPrefectureId)
             : null;
 
     /// <summary>
@@ -461,6 +463,10 @@ public sealed partial class GameView(Simulation simulation)
 
     /// <summary>La plus grande part d'un chantier communal que l'État peut payer par une dotation de projet.</summary>
     public double ProjectGrantMaxShare => Simulation.ProjectGrantMaxShare;
+
+    /// <summary>Les préfectures qui peuvent payer une dotation de projet dans cette commune, avec leur caisse.</summary>
+    public IReadOnlyList<PrefectureView> PrefecturesAiding(string communeId) =>
+        Prefectures().Where(p => simulation.CanPrefectureAid(p.Id, communeId)).ToList();
 
     /// <summary>
     /// D'où viennent les matériaux d'un chantier, en une ligne : « 220 matériaux : 40 en réserve, 180 pris à Première
@@ -563,7 +569,11 @@ public sealed partial class GameView(Simulation simulation)
                 building?.Id,
                 site?.DaysLeft ?? 0,
                 jobs,
-                wageBill);
+                wageBill,
+                World.PrefectureStaffingOf(prefecture.Id),
+                World.PrefectureFundBalanceOf(prefecture.Id),
+                World.PrefectureResidents(prefecture.Id),
+                building is null ? 0 : World.Budget.Current[BudgetItem.Prefectures] / 12 * World.PrefectureResidents(prefecture.Id));
         })
         .ToList();
 
@@ -906,6 +916,10 @@ public sealed record EntityLoadView(
 /// Une préfecture vue par le joueur : son parent, son chef-lieu, les entités qu'elle contient, son bâtiment (null tant
 /// qu'il est en chantier, avec les jours restants), ses emplois et ses salaires par jour (payés par le trésor).
 /// </summary>
+/// <param name="Staffing">Part des postes pourvus au siège (0 en chantier) : à 0, la préfecture ne soulage pas l'État.</param>
+/// <param name="Fund">Sa caisse, qui paie ses routes et l'aide aux chantiers de ses communes.</param>
+/// <param name="Residents">Les habitants de ses communes, à toute profondeur.</param>
+/// <param name="MonthlyGrant">La dotation que l'État lui verse chaque mois (0 tant que le siège est en chantier).</param>
 public sealed record PrefectureView(
     string Id,
     string Name,
@@ -916,7 +930,11 @@ public sealed record PrefectureView(
     string? BuildingId,
     int ConstructionDaysLeft,
     int Jobs,
-    double DailyWages);
+    double DailyWages,
+    double Staffing = 0,
+    double Fund = 0,
+    double Residents = 0,
+    double MonthlyGrant = 0);
 
 /// <summary>
 /// Coût d'une préfecture : matériaux et durée du chantier, légitimité de fondation et de rattachement, nombre minimal

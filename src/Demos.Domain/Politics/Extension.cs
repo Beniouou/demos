@@ -11,10 +11,19 @@ namespace Demos.Domain.Politics;
 /// </param>
 /// <param name="DirectBuildings">Bâtiments publics que l'entité gère en direct (pas ceux de ses entités contenues).</param>
 /// <param name="AutonomousBuildings">Bâtiments autonomes (SCOP, privé) placés directement chez elle.</param>
-/// <param name="ChargeWithoutPopulation">Charge sans le terme population : c'est elle qui remonte à l'entité qui la contient.</param>
+/// <param name="ChargeWithoutPopulation">Charge sans le terme population : bâtiments, entités contenues et distance.</param>
 /// <param name="Charge">Charge totale ; à 1, l'entité est à la limite de ce qu'elle peut gérer en direct.</param>
 /// <param name="Efficiency">Part des décisions bien appliquées : 1 jusqu'à une charge de 1, puis 1 / charge.</param>
 /// <param name="Distance">Terme de distance : charge bureaucratique liée à l'éloignement géographique des entités administrées.</param>
+/// <param name="ReportedPopulation">
+/// Population que l'entité fait compter à celle qui la contient (avant la part de celle-ci) : ce qu'elle compte elle-même quand
+/// son siège tourne à plein ; tout ce que comptent ses entités quand il est vide ou en chantier.
+/// </param>
+/// <param name="ReportedCharge">
+/// Charge hors population que l'entité fait compter à celle qui la contient (avant la part de celle-ci) : la sienne quand son
+/// siège tourne à plein ; s'y ajoute, siège vide ou en chantier, tout ce qu'elle retenait de la charge de ses entités.
+/// </param>
+/// <param name="Staffing">Part des postes pourvus au siège d'une préfecture (0 à 1) ; 1 pour l'État et une commune.</param>
 public sealed record EntityLoad(
     string EntityId,
     double CountedPopulation,
@@ -23,7 +32,10 @@ public sealed record EntityLoad(
     double ChargeWithoutPopulation,
     double Charge,
     double Efficiency,
-    double Distance = 0);
+    double Distance = 0,
+    double ReportedPopulation = 0,
+    double ReportedCharge = 0,
+    double Staffing = 1);
 
 /// <summary>
 /// L'extension : plus une entité gère de choses en direct, moins elle les gère bien. Elle se mesure dans chaque entité
@@ -49,11 +61,16 @@ public sealed class Extension
     public IReadOnlyDictionary<string, EntityLoad> Loads => _loads;
 
     /// <summary>Calcule la charge de chaque entité politique, d'après les habitants de chaque commune et les distances.</summary>
+    /// <param name="staffingOf">
+    /// Part des postes pourvus au siège de chaque préfecture, de 0 (vide, ou en chantier) à 1 (décidé le 27 décembre 2026) ;
+    /// null : tous les sièges tournent à plein.
+    /// </param>
     public static Extension Compute(
         IReadOnlyDictionary<string, Structure> structures,
         Func<string, double> residentsOf,
         BalanceSettings settings,
-        Func<string, double>? distanceOf = null)
+        Func<string, double>? distanceOf = null,
+        Func<string, double>? staffingOf = null)
     {
         var extension = new Extension(structures, settings.BureaucracyLossPerLevel);
         var children = structures.Values
@@ -67,7 +84,7 @@ public sealed class Extension
             .ToDictionary(g => g.Key!, g => g.ToList());
 
         foreach (var root in structures.Values.Where(s => s.IsNational && s.Kind == StructureKind.PoliticalEntity))
-            extension.ComputeLoad(root, children, buildingsByManager, residentsOf, settings, distanceOf);
+            extension.ComputeLoad(root, children, buildingsByManager, residentsOf, settings, distanceOf, staffingOf);
 
         return extension;
     }
@@ -118,29 +135,36 @@ public sealed class Extension
         IReadOnlyDictionary<string, List<Structure>> buildingsByManager,
         Func<string, double> residentsOf,
         BalanceSettings settings,
-        Func<string, double>? distanceOf)
+        Func<string, double>? distanceOf,
+        Func<string, double>? staffingOf)
     {
         var subEntities = children.GetValueOrDefault(entity.Id, [])
             .Where(c => c.Kind == StructureKind.PoliticalEntity)
-            .Select(c => ComputeLoad(c, children, buildingsByManager, residentsOf, settings, distanceOf))
+            .Select(c => ComputeLoad(c, children, buildingsByManager, residentsOf, settings, distanceOf, staffingOf))
             .ToList();
 
-        var population = entity.IsCommune
-            ? residentsOf(entity.Id)
-            : settings.ExtensionCountedShare * subEntities.Sum(l => l.CountedPopulation);
+        var below = subEntities.Sum(l => l.ReportedPopulation);
+        var population = entity.IsCommune ? residentsOf(entity.Id) : settings.ExtensionCountedShare * below;
+        // Une préfecture ne soulage celle qui la contient que si son siège travaille : ce qui n'est pas pourvu remonte
+        // tel quel, comme si ses entités dépendaient directement du niveau au-dessus.
+        var staffing = entity.IsPrefecture ? Math.Clamp(staffingOf?.Invoke(entity.Id) ?? 1, 0, 1) : 1;
+        var reported = entity.IsCommune ? population : population + (1 - staffing) * (below - population);
 
         var buildings = buildingsByManager.GetValueOrDefault(entity.Id, []);
         var direct = buildings.Count(b => b.Ownership == Ownership.Public);
         var autonomous = buildings.Count - direct;
 
         var distance = distanceOf?.Invoke(entity.Id) ?? 0;
+        var chargeBelow = subEntities.Sum(l => l.ReportedCharge);
         var withoutPopulation = Ratio(direct, settings.ExtensionBuildingCapacity)
             + settings.ExtensionAutonomousWeight * Ratio(autonomous, settings.ExtensionBuildingCapacity)
-            + settings.ExtensionChildWeight * subEntities.Sum(l => l.ChargeWithoutPopulation)
+            + settings.ExtensionChildWeight * chargeBelow
             + distance;
+        // Même règle pour les bâtiments (décidé le 27 décembre 2026) : son propre siège et sa distance comptent toujours.
+        var reportedCharge = withoutPopulation + (1 - staffing) * (1 - settings.ExtensionChildWeight) * chargeBelow;
         var charge = Ratio(population, settings.ExtensionPopulationCapacity) + withoutPopulation;
         var load = new EntityLoad(entity.Id, population, direct, autonomous, withoutPopulation, charge,
-            charge <= 1 ? 1 : 1 / charge, distance);
+            charge <= 1 ? 1 : 1 / charge, distance, reported, reportedCharge, staffing);
         _loads[entity.Id] = load;
         return load;
     }

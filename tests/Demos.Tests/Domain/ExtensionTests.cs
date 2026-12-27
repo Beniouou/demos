@@ -46,6 +46,66 @@ public class ExtensionTests
         Assert.Equal(0.5, load.Efficiency, 6);
     }
 
+    [Theory]
+    [InlineData(1, 0.625)]
+    [InlineData(0.5, 1.5625)]
+    [InlineData(0, 2.5)]
+    public void Un_siege_vide_ne_soulage_pas_l_Etat(double staffing, double expected)
+    {
+        // 40 communes de 5 000 habitants en 4 préfectures (décidé le 27 décembre 2026) : sièges vides, l'État compte comme
+        // si les 40 communes dépendaient de lui.
+        var structures = new List<Structure> { State() };
+        for (var p = 0; p < 4; p++)
+        {
+            structures.Add(Prefecture($"p{p}", "etat", $"c{p}-0"));
+            structures.AddRange(Enumerable.Range(0, 10).Select(i => Commune($"c{p}-{i}", $"p{p}")));
+        }
+
+        var extension = Extension.Compute(structures.ToDictionary(s => s.Id), _ => 5_000, Settings, staffingOf: _ => staffing);
+
+        Assert.Equal(expected, extension.Loads["etat"].Charge, 6);
+        // La charge propre de la préfecture ne change pas.
+        Assert.Equal(12_500, extension.Loads["p0"].CountedPopulation, 6);
+    }
+
+    [Theory]
+    [InlineData(1, 0.14)]
+    [InlineData(0.5, 0.59)]
+    [InlineData(0, 1.04)]
+    public void Un_siege_vide_ne_soulage_pas_l_Etat_pour_les_batiments(double staffing, double expected)
+    {
+        // 10 communes de 40 bâtiments publics (charge 1 chacune) en 4 et 6 communes : l'État compterait 1 sans préfecture.
+        // Siège vide : 1, plus le poids des deux sièges (2 × 0,2 × 0,1 = 0,04).
+        var structures = new List<Structure> { State() };
+        foreach (var (p, count) in new[] { ("p0", 4), ("p1", 6) })
+        {
+            structures.Add(Prefecture(p, "etat", $"{p}-c0"));
+            structures.AddRange(Enumerable.Range(0, 8).Select(i => Building($"{p}-siege-{i}", p)));
+            for (var c = 0; c < count; c++)
+            {
+                structures.Add(Commune($"{p}-c{c}", p));
+                structures.AddRange(Enumerable.Range(0, 40).Select(i => Building($"{p}-c{c}-b{i}", $"{p}-c{c}")));
+            }
+        }
+
+        var extension = Extension.Compute(structures.ToDictionary(s => s.Id), _ => 0, Settings, staffingOf: _ => staffing);
+
+        Assert.Equal(expected, extension.Loads["etat"].Charge, 6);
+        // La charge propre de la préfecture ne change pas.
+        Assert.Equal(0.6, extension.Loads["p0"].Charge, 6);
+    }
+
+    [Fact]
+    public void Deux_echelons_de_sieges_vides_transmettent_tous_les_batiments()
+    {
+        var structures = new List<Structure> { State(), Prefecture("grande", "etat", "a"), Prefecture("pref", "grande", "a"), Commune("a", "pref") };
+        structures.AddRange(Enumerable.Range(0, 40).Select(i => Building($"public-{i}", "a")));
+        var byId = structures.ToDictionary(s => s.Id);
+
+        Assert.Equal(0.001, Extension.Compute(byId, _ => 0, Settings).Loads["etat"].Charge, 6);
+        Assert.Equal(0.1, Extension.Compute(byId, _ => 0, Settings, staffingOf: _ => 0).Loads["etat"].Charge, 6);
+    }
+
     [Fact]
     public void L_Etat_compte_un_quart_de_la_population_de_ses_communes()
     {

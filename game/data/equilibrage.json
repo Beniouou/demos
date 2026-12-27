@@ -68,6 +68,7 @@
   "pollutedThreshold": 0.3,
   "foundingGrantDays": 60,
   "budgetGrantPerResident": 55,
+  "budgetPrefecturePerResident": 2,
   "baseCampLegitimacyCost": 20,
   "foundingMaterials": 1000,
   "layoffUnsoldDays": 30,

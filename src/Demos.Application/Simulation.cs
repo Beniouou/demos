@@ -58,6 +58,7 @@ public sealed partial class Simulation(World world, GameClock clock)
 
         // Les dotations du mois arrivent dans les caisses des communes avant la journée de travail.
         PayGrantsIfDue();
+        PayPrefectureGrantsIfDue();
 
         RunDailyCalculations();
 
@@ -95,9 +96,11 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// Dotation de projet (décidé le 8 décembre 2026) : pour un chantier communal dont la caisse de la commune ne suffit
     /// pas, l'État paie la part <paramref name="projectGrantShare"/> de ce qu'il faut acheter (au plus
     /// <see cref="ProjectGrantMaxShare"/>), sur le poste Chantiers. Quand la caisse suffit seule, la dotation n'est pas prise.
+    /// Avec <paramref name="grantPrefectureId"/> (décidé le 27 décembre 2026), c'est la caisse de cette préfecture, qui contient
+    /// la commune et dont le siège est bâti, qui paie cette part à la place de l'État.
     /// </remarks>
     public ConstructionOutcome Build(Structure structure, PaymentMode mode, Point2D? position = null, double size = 1,
-        double projectGrantShare = 0)
+        double projectGrantShare = 0, string? grantPrefectureId = null)
     {
         if (World.IsIdTaken(structure.Id)
             || structure.TypeId is not { } typeId
@@ -111,6 +114,8 @@ public sealed partial class Simulation(World world, GameClock clock)
             return new ConstructionOutcome(false, null, "ce bâtiment ne se construit pas ici");
         if (AthanorProblem(typeId) is { } athanor)
             return new ConstructionOutcome(false, null, athanor);
+        if (projectGrantShare > 0 && grantPrefectureId is not null && !CanPrefectureAid(grantPrefectureId, communeId))
+            return new ConstructionOutcome(false, null, "cette préfecture ne peut pas aider cette commune : il faut qu'elle la contienne et que son siège soit bâti");
 
         structure = type.Sized(structure, size);
         var productId = structure.Production?.ProductId;
@@ -123,7 +128,7 @@ public sealed partial class Simulation(World world, GameClock clock)
         }
 
         var share = ProjectGrantShareFor(type, communeId, size, mode, structure.StateOwned, projectGrantShare);
-        var builder = BuilderOf(communeId, structure.StateOwned, share);
+        var builder = BuilderOf(communeId, structure.StateOwned, share, grantPrefectureId);
         var plan = PlanMaterials(type.ConstructionMaterials(size), communeId, mode, builder);
         if (!plan.Feasible)
             return new ConstructionOutcome(false, plan, plan.Missing > 1e-6
@@ -154,9 +159,11 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// le stock de l'État, puis en achetant au prix du marché, d'abord au stock de la commune.
     /// </remarks>
     public ConstructionPlan PlanConstruction(BuildingType type, string communeId, double size = 1, PaymentMode mode = PaymentMode.StockFirst,
-        bool stateOwned = false, double projectGrantShare = 0) =>
+        bool stateOwned = false, double projectGrantShare = 0, string? grantPrefectureId = null) =>
         PlanMaterials(type.ConstructionMaterials(size), communeId, mode,
-            BuilderOf(communeId, stateOwned, ProjectGrantShareFor(type, communeId, size, mode, stateOwned, projectGrantShare)));
+            BuilderOf(communeId, stateOwned,
+                grantPrefectureId is not null && !CanPrefectureAid(grantPrefectureId, communeId) ? 0
+                    : ProjectGrantShareFor(type, communeId, size, mode, stateOwned, projectGrantShare), grantPrefectureId));
 
     /// <summary>La plus grande part d'un chantier communal que l'État peut payer par une dotation de projet (réglage).</summary>
     public static double ProjectGrantMaxShare => Math.Clamp(Balance.Current.ProjectGrantMaxShare, 0, 1);
@@ -180,9 +187,10 @@ public sealed partial class Simulation(World world, GameClock clock)
 
     /// <summary>
     /// Qui paie un chantier : l'État (avec sa caisse, d'ordinaire le poste Chantiers) ou une commune (avec sa caisse) ; il
-    /// prend gratuitement dans son propre stock. <paramref name="GrantShare"/> : la part payée par une dotation de projet.
+    /// prend gratuitement dans son propre stock. <paramref name="GrantShare"/> : la part payée par une dotation de projet, prise
+    /// à la caisse de la préfecture <paramref name="GrantPrefectureId"/>, ou au poste Chantiers de l'État sans préfecture.
     /// </summary>
-    private sealed record Builder(bool StateRun, string? CommuneId, Treasury Fund, double GrantShare = 0)
+    private sealed record Builder(bool StateRun, string? CommuneId, Treasury Fund, double GrantShare = 0, string? GrantPrefectureId = null)
     {
         /// <summary>Le stock que ce payeur possède dans une commune (null : aucun).</summary>
         public string? OwnSellerIn(string communeId) =>
@@ -193,9 +201,11 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// Le payeur du chantier d'un bâtiment de cette commune, selon son propriétaire ; avec une dotation de projet, la caisse
     /// de la commune et le poste Chantiers paient chacun leur part.
     /// </summary>
-    private Builder BuilderOf(string communeId, bool stateOwned, double grantShare = 0) =>
+    private Builder BuilderOf(string communeId, bool stateOwned, double grantShare = 0, string? grantPrefectureId = null) =>
         stateOwned ? new Builder(true, null, World.EnvelopeOf(BudgetItem.Construction))
-        : grantShare > 0 ? new Builder(false, communeId, new SharedFund(World.CommuneFundOf(communeId), World.EnvelopeOf(BudgetItem.Construction), grantShare), grantShare)
+        : grantShare > 0 ? new Builder(false, communeId, new SharedFund(World.CommuneFundOf(communeId),
+            grantPrefectureId is not null ? World.PrefectureFundOf(grantPrefectureId) : World.EnvelopeOf(BudgetItem.Construction), grantShare),
+            grantShare, grantPrefectureId)
         : new Builder(false, communeId, World.CommuneFundOf(communeId));
 
     /// <summary>Le refus d'un chantier faute d'argent, selon qui le paie.</summary>
@@ -205,7 +215,7 @@ public sealed partial class Simulation(World world, GameClock clock)
         if (builder.StateRun)
             return $"il faut {plan.Money:N0} au trésor et au poste Chantiers du budget pour acheter les matériaux";
         if (builder.GrantShare > 0)
-            return $"il faut {plan.Money * (1 - builder.GrantShare):N0} dans la caisse de {commune} et {plan.Money * builder.GrantShare:N0} au poste Chantiers "
+            return $"il faut {plan.Money * (1 - builder.GrantShare):N0} dans la caisse de {commune} et {plan.Money * builder.GrantShare:N0} {(builder.GrantPrefectureId is { } id ? $"dans la caisse de {World.Structures.GetValueOrDefault(id)?.Name ?? id}" : "au poste Chantiers")} "
                 + "(dotation de projet) pour acheter les matériaux";
         return $"il faut {plan.Money:N0} dans la caisse de {commune} pour acheter les matériaux";
     }
@@ -732,6 +742,7 @@ public sealed partial class Simulation(World world, GameClock clock)
             World.UpdateStructure(member! with { ParentId = prefecture.Id });
         World.AddConstructionSite(new ConstructionSite(building, type.Construction.Days));
         RefreshPrefectureJobs();
+        World.RefreshRoadPayers();
         return prefecture;
     }
 
@@ -748,6 +759,7 @@ public sealed partial class Simulation(World world, GameClock clock)
 
         World.UpdateStructure(World.Structures[entityId] with { ParentId = newParentId });
         RefreshPrefectureJobs();
+        World.RefreshRoadPayers();
         return true;
     }
 

@@ -257,6 +257,21 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
 `CommuneAccords.LegitimacyCostOf` (réglages du vote du budget, valeur d'un an au prix du marché), à crédit, dépense
 `CommuneAccord` ; `BreakAccord` gratuit. Lecture `GameView.AccordsOf`, `AccordCostOf`, `AccordProducts` ; actions
 `PlayerDesk.Accords.cs` ; interface `TransportPage.Accords.cs` (Communes → Transport).
+Des préfectures qui comptent (décidé et codé le 27 décembre 2026) : `Extension.Compute(…, staffingOf)` ; une préfecture fait
+compter au niveau au-dessus `EntityLoad.ReportedPopulation` = sa population comptée + (1 − postes pourvus) × le reste de ce
+que comptent ses entités ; sa propre charge ne change pas. `World.PrefectureSeatOf` (siège bâti ou null),
+`PrefectureStaffingOf` (postes productifs pourvus la veille ÷ capacité, 0 en chantier), `PrefectureResidents`,
+`PrefectureFundOf` / `PrefectureFundBalanceOf`. Poste `BudgetItem.Prefectures` (par habitant, réglage
+`budgetPrefecturePerResident` = 2, constante `BudgetPrefectureParHabitant`, pôle CO), versé par `PayPrefectureGrantsIfDue`
+(`Simulation.Prefectures.cs`) après les dotations, une fois par mois et par préfecture au siège bâti
+(`World.PrefectureGrantsPaidFor`). Routes : `World.FundOf` rend la caisse de la préfecture (`PaysFromPrefectureFund`), sinon
+le poste Routes ; `World.RefreshRoadPayers` après une fondation ou un rattachement. Aide : `Build` et `PlanConstruction`
+prennent `grantPrefectureId` (`CanPrefectureAid` : elle contient la commune, siège bâti). `ExileConditions` ne compte que les
+préfectures au siège bâti. Lecture : `PrefectureView` (`Staffing`, `Fund`, `Residents`, `MonthlyGrant`),
+`GameView.PrefecturesAiding`. Affichage pas fait (`note-interface-prefectures.md`). Tests `PrefectureFundTests`,
+`ExtensionTests`. Même règle pour les
+bâtiments : `EntityLoad.ReportedCharge` = sa charge hors population + (1 − postes pourvus) × 90 % de celle que transmettent
+ses entités ; siège vide, tout remonte, plus son propre siège.
 
 ## Carte & Géographie : état actuel (résumé)
 
@@ -338,7 +353,8 @@ perte en route, trafic, `Shipment` avec le vendeur `commune:{B}` (arrive dans so
   --transport`. Le type de
   bâtiment « Route » a quitté le catalogue ; tracé le moins cher sur la carte d'altitude, sans passer par la mer ni les lacs (`ReliefGrid.SetLakes`, `IsLake`, posés par `PrototypeScenario` ; 24 novembre 2026) (`game/data/cartes/<nom>/relief-*.png`, lue par
   `JsonContentSource.LoadRelief`) ; une route retire 50 % de la perte de transport ; son
-  entretien est payé par la plus petite structure qui contient les deux communes (préfecture : l'État paie pour l'instant),
+  entretien est payé par la plus petite structure qui contient les deux communes (une préfecture avec sa caisse,
+  dès que son siège est bâti),
   impayé elle redevient un sentier.
   Chiffres : réglages `road…` de `BalanceSettings` (validés le 11 novembre 2026). Routes des bâtiments (décidé le
   12 novembre 2026) : ce que produit un bâtiment posé sur la carte fait du trafic avec sa commune

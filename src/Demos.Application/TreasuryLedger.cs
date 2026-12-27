@@ -30,6 +30,7 @@ public enum TreasuryFlow
     Roads,
     Investment,
     Supplements,
+    Prefectures,
 
     /// <summary>Le reste (actions rares, épreuves, déménagements…).</summary>
     Other,
@@ -93,6 +94,7 @@ public sealed class TreasuryLedger
         BudgetItem.Roads => TreasuryFlow.Roads,
         BudgetItem.Investment => TreasuryFlow.Investment,
         BudgetItem.Supplements => TreasuryFlow.Supplements,
+        BudgetItem.Prefectures => TreasuryFlow.Prefectures,
         _ => TreasuryFlow.Other,
     };
 }

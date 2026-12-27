@@ -26,6 +26,12 @@ public enum BudgetItem
     /// Si l'enveloppe ne suffit pas, le reste est pris sur les dotations de toutes les communes.
     /// </summary>
     Supplements,
+
+    /// <summary>
+    /// La dotation des préfectures (décidé le 27 décembre 2026) : un montant par habitant de leurs communes et par an, versé
+    /// chaque mois à la caisse de chaque préfecture dont le siège est bâti.
+    /// </summary>
+    Prefectures,
 }
 
 public static class BudgetItems
@@ -33,7 +39,7 @@ public static class BudgetItems
     public static IReadOnlyList<BudgetItem> All { get; } = Enum.GetValues<BudgetItem>();
 
     /// <summary>Vrai pour un poste voté par habitant et par an (les dotations), et non en enveloppe fixe.</summary>
-    public static bool IsPerResident(BudgetItem item) => item == BudgetItem.Grants;
+    public static bool IsPerResident(BudgetItem item) => item is BudgetItem.Grants or BudgetItem.Prefectures;
 
     /// <summary>Le pôle d'un poste : l'augmenter coûte de la légitimité de ce pôle.</summary>
     public static Orientation PoleOf(BudgetItem item) => item switch
@@ -65,6 +71,7 @@ public sealed class BudgetPlan
         [BudgetItem.Roads] = settings.BudgetRoads,
         [BudgetItem.Investment] = settings.BudgetInvestment,
         [BudgetItem.Supplements] = settings.BudgetSupplements,
+        [BudgetItem.Prefectures] = settings.BudgetPrefecturePerResident,
     });
 
     public bool SameAs(BudgetPlan other) => BudgetItems.All.All(i => Math.Abs(this[i] - other[i]) < 0.005);

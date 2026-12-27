@@ -86,7 +86,7 @@ va dans `docs/notes-techniques.md` (« Historique des références de simulation
   Le chantier de la carte se coordonne avec l'agent Gemini dans `coordination-carte.md` (à côté du dépôt, règles dans
   `GEMINI.md`).
 
-## État du projet (résumé au 26 décembre 2026)
+## État du projet (résumé au 27 décembre 2026)
 
 Détail de chaque point, avec les classes et les réglages : `docs/notes-techniques.md`, à lire **par section** (recherche),
 jamais en entier. Suivi par thème et points en attente : document Claude Docs « Demos — Suivi du projet »
@@ -113,6 +113,11 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   de la barre du haut et Économie → Statistiques, dont le tableau donnait le stock au 1er du mois ; il garde les flux du
   mois fini mais montre le stock, l'en-route et le prix du jour (`ProductFigures.ForTable`) ; tests
   `ResourceReadingsTests` (les lectures de stock de `GameView` concordent) et `ProductionStatsTableTests`.
+  Codé le 27 décembre 2026 (préfectures) : une préfecture ne soulage l'État que selon les postes pourvus à son siège (population et bâtiments) ; caisse
+  propre (poste Préfectures du budget, 2 ¤ par habitant et par an, proposition), routes entre ses communes et dotation de
+  projet payées par elle (`Simulation.Prefectures.cs`, `World.PrefectureFundOf`) ; sortie d'exil avec sièges bâtis.
+  Affichage pas fait : le poste s'affiche encore « Investissements » (`note-interface-prefectures.md`). Organismes :
+  proposition remise à plus tard (Questions).
 - **Chaînes de haut niveau** : plan et validation dans la carte des chaînes (`chaines.bat`, `ChainServer`), lot 1
   passé au jeu le 1er décembre 2026. Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit.
 - **Lois et politique** (codé) : lois à briques, commission des lois, légitimité par pôle (vote à crédit, usure),

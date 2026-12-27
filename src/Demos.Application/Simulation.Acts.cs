@@ -114,8 +114,8 @@ public sealed partial class Simulation
         {
             ($"Se nourrir, se loger, se distraire : {settings.ExileCoverage:P0} pendant {settings.ExileMonths} mois ({World.Acts.CoveredMonths} de suite)",
                 World.Acts.CoveredMonths >= settings.ExileMonths),
-            ($"{settings.ExilePrefectures} préfectures et {settings.ExileCommunes} communes",
-                World.Structures.Values.Count(s => s.IsPrefecture) >= settings.ExilePrefectures && World.Communes.Count() >= settings.ExileCommunes),
+            ($"{settings.ExilePrefectures} préfectures (siège bâti) et {settings.ExileCommunes} communes",
+                World.Structures.Values.Count(s => s.IsPrefecture && World.PrefectureSeatOf(s.Id) is not null) >= settings.ExilePrefectures && World.Communes.Count() >= settings.ExileCommunes),
             ($"{settings.ExileUniversities} facultés ou universités", Count(FacultyTypeId) + Count(UniversityTypeId) >= settings.ExileUniversities),
         };
         if (World.PromiseState is not null)

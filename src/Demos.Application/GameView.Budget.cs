@@ -47,14 +47,17 @@ public sealed partial class GameView
         var residents = communes.ToDictionary(c => c.Id, c => World.Residents(c.Id));
         var population = residents.Values.Sum();
         var settings = Balance.Current;
+        // Les habitants qui comptent pour un poste voté par habitant : tous, ou ceux des préfectures dont le siège est bâti.
+        var inPrefectures = World.Structures.Values.Where(s => World.PaysFromPrefectureFund(s.Id)).Sum(s => World.PrefectureResidents(s.Id));
+        double CountedFor(BudgetItem item) => item == BudgetItem.Prefectures ? inPrefectures : population;
 
         var lines = BudgetItems.All.Select(item =>
         {
             var perResident = BudgetItems.IsPerResident(item);
             var spent = budget.SpentOn(item);
-            var votedTotal = perResident ? budget.Current[item] * population : budget.Current[item];
+            var votedTotal = perResident ? budget.Current[item] * CountedFor(item) : budget.Current[item];
             var projected = perResident
-                ? spent + budget.Current[item] / 12 * population * (12 - today.Month)
+                ? spent + budget.Current[item] / 12 * CountedFor(item) * (12 - today.Month)
                 : spent + spent / counted * remaining;
             var increase = (budget.Draft[item] - budget.Current[item]) * (perResident ? population : 1);
             var lineCost = increase < 0.5 ? 0 : settings.BudgetVoteBaseCost + increase / 1000 * settings.BudgetVoteCostPerThousand;

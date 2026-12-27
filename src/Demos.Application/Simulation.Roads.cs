@@ -60,12 +60,13 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Qui paie une route : une commune (sa caisse et son stock) ou l'État (le poste Routes et son stock ; décidé le
-    /// 8 décembre 2026).
+    /// 8 décembre 2026), ou une préfecture au siège bâti (décidé le 27 décembre 2026) : elle n'a pas de stock à elle, elle achète
+    /// tous les matériaux avec sa caisse.
     /// </summary>
     private Builder RoadBuilderOf(RoadLink link) =>
         World.Structures.TryGetValue(link.PayerId, out var payer) && payer.IsCommune
             ? new Builder(false, payer.Id, World.FundOf(link.PayerId))
-            : new Builder(true, null, World.FundOf(link.PayerId));
+            : new Builder(!World.PaysFromPrefectureFund(link.PayerId), null, World.FundOf(link.PayerId));
 
     /// <summary>La durée d'un chantier de route selon son plan : les jours fixés, plus le trajet des matériaux.</summary>
     public static int RoadDaysFor(ConstructionPlan plan) => Roads.RoadDays(Balance.Current) + plan.TravelDays;

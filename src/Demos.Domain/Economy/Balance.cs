@@ -316,6 +316,12 @@ public sealed record BalanceSettings
     public double BudgetSupplements { get; init; } = 20_000;
 
     /// <summary>
+    /// Budget de départ : dotation des préfectures, par habitant de leurs communes et par an (décidé le 27 décembre 2026 ;
+    /// montant en proposition).
+    /// </summary>
+    public double BudgetPrefecturePerResident { get; init; } = 2;
+
+    /// <summary>
     /// Dotation de projet (décidé le 8 décembre 2026) : la plus grande part d'un chantier communal que l'État peut payer
     /// (proposition : 80 %).
     /// </summary>
