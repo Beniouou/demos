@@ -445,6 +445,9 @@ public sealed record BalanceSettings
     /// <summary>Points d'éducation qui font monter un membre d'un rang (une année d'études : 365).</summary>
     public double TransitionEducationPointsPerPromotion { get; init; } = 365;
 
+    /// <summary>Années de promotions qu'une classe peut garder d'avance en points d'éducation ; au-delà, ils sont perdus.</summary>
+    public double TransitionEducationStockYears { get; init; } = 2;
+
     /// <summary>Part des membres d'une classe qui peuvent monter de rang chaque année.</summary>
     public double TransitionMaxYearlyPromotionShare { get; init; } = 0.02;
 

@@ -2,10 +2,11 @@ using Demos.Domain.Economy;
 
 namespace Demos.Domain.Politics;
 
-/// <summary>Le domaine qu'un organisme gère. L'énergie d'abord (eau et chauffage) ; l'éducation viendra ensuite.</summary>
+/// <summary>Le domaine qu'un organisme gère. L'énergie (eau et chauffage) ou l'éducation (écoles et universités).</summary>
 public enum OrganizationDomain
 {
     Energy,
+    Education,
 }
 
 /// <summary>Ce que le joueur demande à un organisme.</summary>
@@ -19,15 +20,30 @@ public enum OrganizationObjective
 
     /// <summary>Polluer le moins possible : il prend le combustible dont la production pollue le moins.</summary>
     Pollution,
+
+    /// <summary>Éducation : former autant de monde qu'il peut en monter de rang chaque année, sans places inutiles.</summary>
+    Graduates,
+
+    /// <summary>Éducation : former selon les emplois libres du rang au-dessus.</summary>
+    FreeJobs,
+
+    /// <summary>Éducation : ouvrir toutes les places, pour enseigner La Promesse.</summary>
+    Promise,
 }
 
-/// <summary>Qui un organisme sert d'abord quand l'eau ou le combustible manque.</summary>
+/// <summary>Qui un organisme sert d'abord : quand l'eau ou le combustible manque, ou, pour l'éducation, quand l'argent manque.</summary>
 public enum OrganizationPriority
 {
     None,
     Housing,
     Schools,
     Production,
+
+    /// <summary>Éducation : les écoles et les lycées.</summary>
+    BasicSchools,
+
+    /// <summary>Éducation : les universités et les facultés.</summary>
+    Universities,
 }
 
 /// <summary>
@@ -59,8 +75,26 @@ public static class Organizations
         {
             OrganizationDomain.Energy => building.Production is { } production && IsEnergyProduct(production.ProductId)
                 || building.StorageCapacity > 0 && building.StorageProductId == Energy.Water,
+            OrganizationDomain.Education => building.SchoolPlaces > 0,
             _ => false,
         };
+
+    /// <summary>Les objectifs possibles d'un domaine, celui par défaut d'abord. Enseigner La Promesse demande d'en avoir une.</summary>
+    public static IReadOnlyList<OrganizationObjective> ObjectivesFor(OrganizationDomain domain, bool hasPromise) => domain switch
+    {
+        OrganizationDomain.Education when hasPromise => [OrganizationObjective.Graduates, OrganizationObjective.FreeJobs, OrganizationObjective.Promise],
+        OrganizationDomain.Education => [OrganizationObjective.Graduates, OrganizationObjective.FreeJobs],
+        _ => [OrganizationObjective.Security, OrganizationObjective.Cost, OrganizationObjective.Pollution],
+    };
+
+    /// <summary>Qui un organisme de ce domaine peut servir d'abord.</summary>
+    public static IReadOnlyList<OrganizationPriority> PrioritiesFor(OrganizationDomain domain) => domain == OrganizationDomain.Education
+        ? [OrganizationPriority.None, OrganizationPriority.BasicSchools, OrganizationPriority.Universities]
+        : [OrganizationPriority.None, OrganizationPriority.Housing, OrganizationPriority.Schools, OrganizationPriority.Production];
+
+    /// <summary>L'objectif demandé s'il existe dans ce domaine, sinon celui par défaut.</summary>
+    public static OrganizationObjective ObjectiveIn(OrganizationDomain domain, OrganizationObjective objective, bool hasPromise) =>
+        ObjectivesFor(domain, hasPromise) is var possible && possible.Contains(objective) ? objective : possible[0];
 
     /// <summary>L'eau et les combustibles du chauffage.</summary>
     public static bool IsEnergyProduct(string productId) => productId == Energy.Water || Energy.HeatingFuels.Contains(productId);

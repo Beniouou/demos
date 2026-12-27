@@ -55,6 +55,11 @@ public sealed partial class Simulation
         if (!full && (month - organization.DecidedFor < 2 || (organization.CoverageLastMonth ?? 1) >= Shortage))
             return;
         organization.DecidedFor = month;
+        if (organization.Domain == OrganizationDomain.Education)
+        {
+            DecideEducation(organization);
+            return;
+        }
 
         // Le combustible d'abord : il change les besoins en bois et en charbon.
         ChooseFuels(organization);
@@ -160,12 +165,15 @@ public sealed partial class Simulation
     /// couvrent les besoins avec la marge de l'objectif, en moyenne sur les saisons, plus une part pour l'énergie et les outils,
     /// moins les ventes de ses bâtiments à ces postes. Refaire les réserves n'y est pas compté : cela ne dure que quelques mois.
     /// </summary>
-    public double SuggestedOrganizationBudget(string managerId, OrganizationObjective objective, IReadOnlyCollection<string> buildingIds)
+    public double SuggestedOrganizationBudget(OrganizationDomain domain, string managerId, OrganizationObjective objective,
+        IReadOnlyCollection<string> buildingIds)
     {
         var buildings = buildingIds.Distinct().Select(id => World.Structures.GetValueOrDefault(id)).OfType<Structure>().ToList();
         var posts = new Dictionary<string, double>();
         var seasons = Enum.GetValues<Season>();
-        foreach (var season in seasons)
+        if (domain == OrganizationDomain.Education)
+            posts = SchoolPostsNeeded(objective, buildings).ToDictionary(n => n.Building.Id, n => (double)n.Posts);
+        else foreach (var season in seasons)
             foreach (var need in PostsNeeded(managerId, objective, buildings, DemandIn([season]), null))
                 posts[need.Building.Id] = posts.GetValueOrDefault(need.Building.Id) + need.Posts / (double)seasons.Length;
 
@@ -179,7 +187,7 @@ public sealed partial class Simulation
                 sales += World.MonthlySalesOf(building.Id) * Math.Min(1, open / building.Jobs);
         }
 
-        return Math.Max(0, Math.Ceiling((wages * (1 + OtherCosts) - sales) / 100) * 100);
+        return Math.Max(0, Math.Ceiling((wages * (1 + (domain == OrganizationDomain.Education ? SchoolOtherCosts : OtherCosts)) - sales) / 100) * 100);
     }
 
     /// <summary>
@@ -203,17 +211,29 @@ public sealed partial class Simulation
             })
             .ToList();
 
-        // Ce qu'il peut payer ce mois-ci, direction payée. L'eau d'abord ; les combustibles se partagent le reste.
+        // L'eau d'abord ; les combustibles se partagent le reste.
+        OpenPosts(organization, wishes.GroupBy(w => w.ProductId == Energy.Water).OrderByDescending(g => g.Key)
+            .Select(g => g.Select(w => new PostWish(w.Building, w.Posts, Math.Min(w.Posts, minimums.GetValueOrDefault(w.Building.Id, w.Posts)), w.Reason)).ToList()),
+            "sa caisse ne permet pas encore toute la marge et les réserves");
+    }
+
+    /// <summary>Ce qu'un organisme veut ouvrir dans un bâtiment.</summary>
+    /// <param name="Minimum">Les postes sans lesquels ses besoins ne sont pas couverts ; en dessous, il signale un manque d'argent.</param>
+    private sealed record PostWish(Structure Building, int Posts, int Minimum, string Reason);
+
+    /// <summary>
+    /// Ouvre ou ferme des postes selon ce que la caisse peut payer pour un mois, direction payée : un groupe après l'autre, et dans
+    /// chacun les minimums d'abord, puis le reste.
+    /// </summary>
+    private void OpenPosts(Organization organization, IEnumerable<List<PostWish>> groups, string partly)
+    {
         var direction = World.Structures[organization.Id];
         var money = organization.Fund.Balance - 30 * direction.Jobs * Staffing.WageBillPerJob(direction);
-        foreach (var kind in wishes.GroupBy(w => w.ProductId == Energy.Water).OrderByDescending(g => g.Key))
+        foreach (var kind in groups)
         {
             // De 0 à 1 : la part des besoins ; de 1 à 2 : la part de ce qu'il veut en plus, marge et réserves.
-            int PostsAt((Structure Building, string ProductId, int Posts, string Reason) w, double share)
-            {
-                var minimum = Math.Min(w.Posts, minimums.GetValueOrDefault(w.Building.Id, w.Posts));
-                return (int)Math.Floor(share <= 1 ? minimum * share : minimum + (w.Posts - minimum) * (share - 1));
-            }
+            static int PostsAt(PostWish w, double share) =>
+                (int)Math.Floor(share <= 1 ? w.Minimum * share : w.Minimum + (w.Posts - w.Minimum) * (share - 1));
 
             double CostAt(double share) => kind.Sum(w => MonthlyCostOf(organization, w.Building, PostsAt(w, share)));
             var share = 2.0;
@@ -235,19 +255,18 @@ public sealed partial class Simulation
             money -= CostAt(share);
             foreach (var wished in kind)
             {
-                var (building, _, wish, reason) = wished;
+                var (building, wish, minimum, reason) = wished;
                 var posts = PostsAt(wished, share);
                 if (posts == building.Jobs)
                     continue;
                 World.UpdateStructure(building with { Jobs = posts, Capacity = building.JobCapacity });
                 if (posts == 0)
                     World.Wages.Forget(building.Id);
-                var minimum = Math.Min(wish, minimums.GetValueOrDefault(building.Id, wish));
                 var tooPoor = posts < minimum;
                 Record(organization, tooPoor ? OrganizationDecisionKind.Blocked : OrganizationDecisionKind.Posts,
                     $"{World.DisplayNameOf(building)} : {posts} postes ouverts au lieu de {building.Jobs}, "
                     + (tooPoor ? $"il en faudrait {minimum} mais sa caisse ne suffit pas"
-                        : posts < wish ? $"{reason} ; sa caisse ne permet pas encore toute la marge et les réserves" : reason), building.Id);
+                        : posts < wish ? $"{reason} ; {partly}" : reason), building.Id);
             }
         }
     }
@@ -395,36 +414,46 @@ public sealed partial class Simulation
                 continue;
             }
 
-            string? refusal = null;
             // Le plus petit type qui couvre le manque d'abord ; l'autre s'il est impossible.
             var types = World.BuildingTypes.Values.Where(t => t.CanBeBuilt && t.AvailableRecipes.Any(r => r.ProductId == Energy.Water))
                 .Select(t => (Type: t, Output: t.Jobs * t.AvailableRecipes.First(r => r.ProductId == Energy.Water).QuantityPerWorker))
                 .Where(t => t.Output > 0)
                 .OrderBy(t => t.Output >= missing ? 0 : 1).ThenBy(t => t.Output >= missing ? t.Output : -t.Output).ToList();
-            var built = false;
-            foreach (var (type, output) in types)
-            {
-                var number = 1;
-                while (World.IsIdTaken($"{type.Id}-{number}"))
-                    number++;
-                var national = World.Structures[organization.ManagerId].IsNational;
-                var building = type.BuildFor(Energy.Water, $"{type.Id}-{number}", commune.Id) with
-                {
-                    OrganizationId = organization.Id, JobsSetByPlayer = true, StateOwned = national,
-                };
-                var outcome = Build(building, PaymentMode.MoneyOnly, null, Math.Clamp(missing / output, 0.1, 1), 0, null, organization);
-                refusal ??= outcome.Problem;
-                if (!outcome.Started)
-                    continue;
-                Record(organization, OrganizationDecisionKind.Construction,
-                    $"{commune.Name} : chantier d'un bâtiment {type.Name} ({outcome.Plan!.Money:N0} ¤), il manque {missing:N0} d'eau par jour", building.Id);
-                built = true;
-                break;
-            }
-
-            if (!built)
+            var refusal = BuildFirstPossible(organization, commune,
+                types.Select(t => (t.Type, Math.Clamp(missing / t.Output, 0.1, 1))), (type, id) => type.BuildFor(Energy.Water, id, commune.Id),
+                $"il manque {missing:N0} d'eau par jour");
+            if (refusal is not null)
                 Record(organization, OrganizationDecisionKind.Blocked, $"{commune.Name} : il manque {missing:N0} d'eau par jour, chantier impossible : {refusal}");
         }
+    }
+
+    /// <summary>
+    /// Lance avec la caisse de l'organisme le premier de ces chantiers qui est possible. Renvoie null si l'un d'eux a commencé,
+    /// sinon ce qui empêche le premier.
+    /// </summary>
+    private string? BuildFirstPossible(Organization organization, Structure commune, IEnumerable<(BuildingType Type, double Size)> types,
+        Func<BuildingType, string, Structure> make, string why)
+    {
+        string? refusal = null;
+        foreach (var (type, size) in types)
+        {
+            var number = 1;
+            while (World.IsIdTaken($"{type.Id}-{number}"))
+                number++;
+            var building = make(type, $"{type.Id}-{number}") with
+            {
+                OrganizationId = organization.Id, JobsSetByPlayer = true, StateOwned = World.Structures[organization.ManagerId].IsNational,
+            };
+            var outcome = Build(building, PaymentMode.MoneyOnly, null, size, 0, null, organization);
+            refusal ??= outcome.Problem;
+            if (!outcome.Started)
+                continue;
+            Record(organization, OrganizationDecisionKind.Construction,
+                $"{commune.Name} : chantier d'un bâtiment {type.Name} ({outcome.Plan!.Money:N0} ¤), {why}", building.Id);
+            return null;
+        }
+
+        return refusal ?? "aucun bâtiment ne convient";
     }
 
     /// <summary>
@@ -434,7 +463,7 @@ public sealed partial class Simulation
     private Func<Structure, int>? EnergyServiceRank()
     {
         var byLaw = World.Structures.Values.Where(b => b.Rules.HousingFirst).Select(World.CommuneOf).OfType<string>().ToHashSet();
-        if (byLaw.Count == 0 && World.Organizations.Values.All(o => o.Settings.ServeFirst == OrganizationPriority.None))
+        if (byLaw.Count == 0 && World.Organizations.Values.All(o => o.Domain != OrganizationDomain.Energy || o.Settings.ServeFirst == OrganizationPriority.None))
             return null;
         var priorities = World.Communes.ToDictionary(c => c.Id, c =>
             World.OrganizationServing(c.Id, OrganizationDomain.Energy) is { } organization && World.OrganizationStaffingOf(organization.Id) > 0

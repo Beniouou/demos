@@ -24,12 +24,21 @@ public static class Education
 {
     public static Rank StudentsOf(EducationLevel level) => level == EducationLevel.Basic ? Rank.Workers : Rank.Intermediate;
 
+    /// <summary>
+    /// Les points qu'une classe peut garder (décidé le 27 décembre 2026) : quelques années de promotions, sans quoi fermer une
+    /// école n'aurait d'effet qu'après des dizaines d'années.
+    /// </summary>
+    public static double MaxPointsOf(SocialClass socialClass) =>
+        Balance.Current.TransitionEducationStockYears * socialClass.Population
+        * ClassTransitions.MaxYearlyPromotionShare * ClassTransitions.EducationPointsPerPromotion;
+
+    /// <param name="openShareOf">Part des places ouvertes d'un établissement : son énergie et son personnel.</param>
     public static void RunDaily(
         IReadOnlyDictionary<string, Structure> structures,
         IReadOnlyList<SocialClass> classes,
         Treasury treasury,
         Func<Structure, Treasury>? companyFundOf = null,
-        Func<Structure, double>? energyShareOf = null)
+        Func<Structure, double>? openShareOf = null)
     {
         var today = classes.ToDictionary(c => c, _ => 0.0);
         foreach (var level in Enum.GetValues<EducationLevel>())
@@ -38,8 +47,8 @@ public static class Education
                 structures,
                 classes,
                 treasury,
-                // Une école mal chauffée ou sans eau n'offre qu'une partie de ses places.
-                s => s.SchoolLevel == level ? s.SchoolPlaces * (energyShareOf?.Invoke(s) ?? 1) : 0,
+                // Une école mal chauffée, sans eau ou sans personnel n'offre qu'une partie de ses places.
+                s => s.SchoolLevel == level ? s.SchoolPlaces * (openShareOf?.Invoke(s) ?? 1) : 0,
                 s => s.DailyTuition,
                 c => c.Rank == StudentsOf(level),
                 s => s.PointsPerPupil,
@@ -48,9 +57,9 @@ public static class Education
             foreach (var (socialClass, served) in pupils)
             {
                 if (level == EducationLevel.Basic)
-                    socialClass.EducationPoints += served.Value;
+                    socialClass.EducationPoints = Math.Min(MaxPointsOf(socialClass), socialClass.EducationPoints + served.Value);
                 else
-                    socialClass.AdvancedEducationPoints += served.Value;
+                    socialClass.AdvancedEducationPoints = Math.Min(MaxPointsOf(socialClass), socialClass.AdvancedEducationPoints + served.Value);
                 today[socialClass] = today.GetValueOrDefault(socialClass) + served.Value;
             }
         }

@@ -1145,7 +1145,9 @@ public sealed partial class Simulation(World world, GameClock clock)
         // Les loyers des logements publics vont à la caisse de leur commune (décidé le 29 novembre 2026).
         Housing.RunDaily(World.Structures, World.Classes, World.Treasury, World.CompanyFundOf, World.EnergyEffectOf, laws.HasHousingPriority,
             building => World.CommuneOf(building) is { } commune ? World.CommuneFundOf(commune) : World.Treasury);
-        Education.RunDaily(World.Structures, World.Classes, World.Treasury, World.CompanyFundOf, World.EnergyEffectOf);
+        Education.RunDaily(World.Structures, World.Classes, World.Treasury, World.CompanyFundOf,
+            school => World.EnergyEffectOf(school) * World.SchoolStaffingOf(school));
+        RecordEducationCoverage();
 
         foreach (var communeId in communeIds)
             Consumption.RunDaily(World.Classes.Where(c => c.CommuneId == communeId).ToList(), World.Products, World.MarketOf(communeId));

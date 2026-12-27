@@ -53,13 +53,14 @@ public sealed partial class Simulation
             number++;
         var id = $"organisme-{number}";
         World.Legitimacy.TrySpend(OrganizationPole, Balance.Current.OrganizationLegitimacyCost, LegitimacySpendingKind.Organization, name.Trim());
-        var organization = new Organization(id, managerId, domain, Cleaned(settings), Clock.Today);
+        var organization = new Organization(id, managerId, domain, Cleaned(domain, settings), Clock.Today);
         World.AddOrganization(new Structure(id, name.Trim(), StructureKind.Organization, managerId, Jobs: 1, MainRank: Rank.Executives,
             Wages: new Dictionary<Rank, double> { [Rank.Executives] = Balance.Current.OrganizationDirectorWage }, OrganizationId: id), organization);
         foreach (var buildingId in buildingIds.Distinct())
             Join(organization, World.Structures[buildingId]);
         RefreshDirection(organization);
         PayOrganizationBudget(organization);
+        PayStaffInPlace(organization);
         World.UpdateExtension();
         return (organization, null);
     }
@@ -95,6 +96,7 @@ public sealed partial class Simulation
         var organization = World.Organizations[organizationId];
         Join(organization, World.Structures[buildingId]);
         RefreshDirection(organization);
+        PayStaffInPlace(organization);
         World.UpdateExtension();
         return null;
     }
@@ -118,7 +120,7 @@ public sealed partial class Simulation
     {
         if (!World.Organizations.TryGetValue(organizationId, out var organization))
             return false;
-        organization.Settings = Cleaned(settings);
+        organization.Settings = Cleaned(organization.Domain, settings);
         return true;
     }
 
@@ -138,7 +140,13 @@ public sealed partial class Simulation
         return true;
     }
 
-    private static OrganizationSettings Cleaned(OrganizationSettings settings) => settings with { MonthlyBudget = Math.Max(0, settings.MonthlyBudget) };
+    private OrganizationSettings Cleaned(OrganizationDomain domain, OrganizationSettings settings) => settings with
+    {
+        MonthlyBudget = Math.Max(0, settings.MonthlyBudget),
+        Objective = Organizations.ObjectiveIn(domain, settings.Objective, World.Promise is not null),
+        ServeFirst = Organizations.PrioritiesFor(domain).Contains(settings.ServeFirst) ? settings.ServeFirst : OrganizationPriority.None,
+        ChoosesFuels = settings.ChoosesFuels && domain == OrganizationDomain.Energy,
+    };
 
     private void Join(Organization organization, Structure building)
     {

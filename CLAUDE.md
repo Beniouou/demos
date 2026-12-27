@@ -56,9 +56,9 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 
 
 Le tableur (`equilibrage demos.xlsx`) et le rapport (`rapport simulation.html`) sont **à côté** du dossier `demos/`,
-hors du dépôt. **Référence actuelle** (`simuler`, 3 ans, bac à sable, routes du 5 décembre 2026) : trésor
-**118 891** la 3e année (98 130 la 1re, 116 698 la 2e), **5 319** habitants ; avec une deuxième commune **117 862**
-(5 308 habitants). Après un changement d'économie, comparer à ces chiffres et mettre la référence à jour ici ; l'ancienne
+hors du dépôt. **Référence actuelle** (`simuler`, 3 ans, bac à sable, personnel des écoles du 27 décembre 2026) : trésor
+**118 906** la 3e année (98 130 la 1re, 116 704 la 2e), **5 319** habitants ; avec une deuxième commune **117 940**
+(5 309 habitants). Après un changement d'économie, comparer à ces chiffres et mettre la référence à jour ici ; l'ancienne
 va dans `docs/notes-techniques.md` (« Historique des références de simulation »).
 
 ## Code et données : règles à respecter
@@ -122,8 +122,10 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   Menu Organisme **codé le 27 décembre 2026** (`OrganizationPage`, Politique → Organisme ; demandes au moteur dans `note-interface-organismes.md`).
   Codé le 27 décembre 2026 (lois sur l'énergie) : chauffage au charbon ou au bois (autorisé, à éviter, interdit), eau
   gratuite de 0 à 100 %, logements servis d'abord.
-  Affichage codé le 27 décembre 2026 (`EnergyLawText` : trois positions, alerte avant le vote, loi nommée dans les fiches). Ensuite : éducation ; santé et centrales électriques attendent
-  une règle.
+  Affichage codé le 27 décembre 2026 (`EnergyLawText` : trois positions, alerte avant le vote, loi nommée dans les fiches).
+  Codé le 27 décembre 2026 (éducation) : le personnel d'une école ouvre ses places (`World.SchoolStaffingOf`), points gardés 2 ans au plus,
+  organisme `OrganizationDomain.Education` (`Simulation.Organizations.Education.cs`) ; écran à faire (même note).
+  Santé et centrales électriques attendent une règle.
 - **Chaînes de haut niveau** : plan et validation dans la carte des chaînes (`chaines.bat`, `ChainServer`), lot 1
   passé au jeu le 1er décembre 2026. Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit.
 - **Lois et politique** (codé) : lois à briques, commission des lois, légitimité par pôle (vote à crédit, usure),

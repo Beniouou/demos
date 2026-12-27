@@ -706,6 +706,17 @@ public sealed class World
     /// <summary>Effet de son énergie sur un bâtiment : 1 s'il a tout, la moitié s'il n'a rien.</summary>
     public double EnergyEffectOf(Structure building) => Energy.EffectOf(EnergyShareOf(building));
 
+    /// <summary>
+    /// Part des postes d'un établissement d'enseignement pourvus à la dernière journée de travail (décidé le 27 décembre 2026) :
+    /// elle fixe la part de ses places ouvertes. Les postes fermés comptent comme vides ; sans aucun poste prévu, tout est ouvert.
+    /// </summary>
+    public double SchoolStaffingOf(Structure building)
+    {
+        var posts = building.JobCapacity > 0 ? building.JobCapacity
+            : building.TypeId is { } typeId && BuildingTypes.TryGetValue(typeId, out var type) ? type.Jobs : 0;
+        return posts > 0 ? Math.Clamp(Workers.GetValueOrDefault(building.Id) / posts, 0, 1) : 1;
+    }
+
     /// <summary>La « liste » d'un bâtiment, d'après son type du catalogue ; 0 (pas d'énergie) hors catalogue.</summary>
     public int TierOf(Structure building) =>
         building.TypeId is { } typeId && BuildingTypes.TryGetValue(typeId, out var type) ? type.Tier : 0;

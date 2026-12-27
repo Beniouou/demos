@@ -100,7 +100,7 @@ public sealed class Organization(string id, string managerId, OrganizationDomain
     public double FundCeiling => Math.Max(MonthlySpending * Balance.Current.OrganizationReserveMonths, Settings.MonthlyBudget);
 
     /// <summary>
-    /// Part des besoins d'énergie couverte dans son territoire, en moyenne sur le mois fini ; null avant la fin du premier mois.
+    /// Part des besoins de son domaine (énergie, ou élèves visés par son objectif) couverte dans son territoire, en moyenne sur le mois fini ; null avant la fin du premier mois.
     /// </summary>
     public double? CoverageLastMonth { get; private set; }
 

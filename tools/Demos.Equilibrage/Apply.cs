@@ -437,6 +437,7 @@ public static class BalanceApplier
         private static readonly Dictionary<string, string> TransitionPaths = new()
         {
             ["PassageEducation"] = "transitionEducationPointsPerPromotion",
+            ["PassageEducationReserve"] = "transitionEducationStockYears",
             ["PassagePromotionMax"] = "transitionMaxYearlyPromotionShare",
             ["PassageChomageSeuil"] = "transitionUnemploymentThreshold",
             ["PassageChomagePart"] = "transitionUnemployedShare",
@@ -479,7 +480,7 @@ public static class BalanceApplier
                 }
 
                 var value = Number(row.Cell("B"), integer: key == "PromesseMoisRupture");
-                if (key is not ("PassageEducation" or "PromesseMoisRupture") && value > 1)
+                if (key is not ("PassageEducation" or "PassageEducationReserve" or "PromesseMoisRupture") && value > 1)
                 {
                     Errors.Add($"{Where(row.Cell("B"))} : {Show(value.Value)} dépasse 1 (100 %).");
                     value = null;

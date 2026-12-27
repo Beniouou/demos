@@ -68,6 +68,12 @@ public sealed partial class GameView
                 && Demos.Domain.Politics.StructureTree.IsWithin(World.Structures[communeId], managerId, World.Structures))
             .Select(DescribeMember).ToList();
 
+    /// <summary>Les objectifs à proposer pour ce domaine, celui par défaut d'abord.</summary>
+    public IReadOnlyList<OrganizationObjective> ObjectivesFor(OrganizationDomain domain) => Organizations.ObjectivesFor(domain, World.Promise is not null);
+
+    /// <summary>Les choix de « Servir d'abord » à proposer pour ce domaine.</summary>
+    public IReadOnlyList<OrganizationPriority> PrioritiesFor(OrganizationDomain domain) => Organizations.PrioritiesFor(domain);
+
     /// <summary>Le coût d'un organisme avec ces bâtiments, sans rien dépenser.</summary>
     public OrganizationPlanView PlanOrganization(OrganizationDomain domain, string managerId, IReadOnlyCollection<string> buildingIds,
         OrganizationObjective objective = OrganizationObjective.Security)
@@ -77,7 +83,7 @@ public sealed partial class GameView
         var wages = 30 * directors * Balance.Current.OrganizationDirectorWage + buildings.Sum(MonthlyWagesOf);
         var sales = buildings.Sum(b => World.MonthlySalesOf(b.Id));
         return new OrganizationPlanView(Balance.Current.OrganizationLegitimacyCost, Simulation.OrganizationPole, directors, wages, sales,
-            simulation.SuggestedOrganizationBudget(managerId, objective, buildingIds),
+            simulation.SuggestedOrganizationBudget(domain, managerId, Organizations.ObjectiveIn(domain, objective, World.Promise is not null), buildingIds),
             simulation.OrganizationProblem(domain, managerId, buildingIds));
     }
 
@@ -115,7 +121,7 @@ public sealed partial class GameView
             organization.CoverageThisMonth, organization.CoverageLastMonth,
             MonthlyWagesOf(structure) + buildings.Sum(MonthlyWagesOf),
             buildings.Select(DescribeMember).ToList(), organization.Decisions.ToList(),
-            World.Structures.Values.Where(b => b.Rules.HousingFirst && World.CommuneOf(b) is { } communeId
+            organization.Domain != OrganizationDomain.Energy ? null : World.Structures.Values.Where(b => b.Rules.HousingFirst && World.CommuneOf(b) is { } communeId
                     && World.OrganizationServing(communeId, organization.Domain) == organization)
                 .Select(b => Simulation.DecidingLawFor(World.LawBook, Bricks.HousingFirst, b)?.Name).FirstOrDefault());
     }

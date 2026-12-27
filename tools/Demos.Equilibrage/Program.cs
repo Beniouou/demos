@@ -856,6 +856,8 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
     [
         ("PassageEducation", "Points d'éducation pour monter d'un rang", b => b.TransitionEducationPointsPerPromotion,
             "Une année d'études : 365 points (un élève d'école en rapporte 1 par jour, de lycée 2)."),
+        ("PassageEducationReserve", "Années de promotions gardées d'avance", b => b.TransitionEducationStockYears,
+            "Une classe ne garde pas plus de points d'éducation que ces années de promotions ; le reste est perdu (proposition)."),
         ("PassagePromotionMax", "Part qui peut monter de rang par an", b => b.TransitionMaxYearlyPromotionShare, "Au plus cette part des membres d'une classe, chaque 1er janvier."),
         ("PassageChomageSeuil", "Chômage : seuil", b => b.TransitionUnemploymentThreshold, "Au-delà de cette part de chômeurs (et si la richesse par membre ne monte plus), la classe est en crise."),
         ("PassageChomagePart", "Chômage : part des chômeurs qui descendent d'un rang", b => b.TransitionUnemployedShare,
