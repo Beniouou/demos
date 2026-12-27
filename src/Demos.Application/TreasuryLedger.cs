@@ -38,6 +38,9 @@ public enum TreasuryFlow
     /// <summary>L'eau que l'État et les préfectures paient, d'après une loi « Eau gratuite » (décidé le 27 décembre 2026).</summary>
     FreeWater,
 
+    /// <summary>Ce que l'État achète pour les membres du Service commun (décidé le 27 décembre 2026).</summary>
+    CommonService,
+
     /// <summary>Le reste (actions rares, épreuves, déménagements…).</summary>
     Other,
 }

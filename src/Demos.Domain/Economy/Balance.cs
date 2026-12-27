@@ -609,6 +609,12 @@ public sealed record BalanceSettings
 
     /// <summary>Organisme : mois de dépenses que sa caisse peut garder ; au-delà, son budget n'est plus versé (proposition).</summary>
     public double OrganizationReserveMonths { get; init; } = 3;
+
+    /// <summary>Service commun : ce que le public produit en plus des besoins, au départ (0,1 = +10 %). Proposition.</summary>
+    public double CommonServiceSurplus { get; init; } = 0.1;
+
+    /// <summary>Service commun : le plus grand surplus que le joueur peut choisir. Proposition.</summary>
+    public double CommonServiceSurplusMax { get; init; } = 0.5;
 }
 
 /// <summary>Les réglages d'équilibrage en vigueur dans la partie.</summary>

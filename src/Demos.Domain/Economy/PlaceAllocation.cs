@@ -87,7 +87,7 @@ public static class PlaceAllocation
         return served;
     }
 
-    private static void PayOwner(
+    internal static void PayOwner(
         Structure provider, double amount, IReadOnlyList<SocialClass> classes, Treasury treasury, Func<Structure, Treasury>? companyFundOf,
         Func<Structure, Treasury>? publicFundOf = null)
     {

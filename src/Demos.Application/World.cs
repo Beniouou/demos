@@ -672,6 +672,18 @@ public sealed class World
     /// <summary>L'eau gratuite payée ce jour par chaque entité dont une loi la donne.</summary>
     public Dictionary<string, double> FreeWaterPaid { get; } = [];
 
+    /// <summary>Le Service commun du dernier jour, par commune (statistiques ; vide sans la loi).</summary>
+    public Dictionary<string, CommonServiceDay> CommonServiceDays { get; } = [];
+
+    private readonly Dictionary<string, double> _commonServiceSurplus = [];
+
+    /// <summary>Ce que le public d'une entité produit en plus des besoins de son Service commun (0,1 = +10 %).</summary>
+    public double CommonServiceSurplusOf(string payerId) => _commonServiceSurplus.GetValueOrDefault(payerId, Balance.Current.CommonServiceSurplus);
+
+    /// <summary>Le joueur choisit le strict nécessaire (0) ou un surplus, jusqu'au maximum des réglages.</summary>
+    public void SetCommonServiceSurplus(string payerId, double surplus) =>
+        _commonServiceSurplus[payerId] = Math.Clamp(surplus, 0, Balance.Current.CommonServiceSurplusMax);
+
     public IReadOnlyDictionary<string, double> EnergyShares { get; set; } = new Dictionary<string, double>();
 
     public double EnergyShareOf(Structure building) => EnergyShares.GetValueOrDefault(building.Id, 1);

@@ -138,9 +138,18 @@ public static class ClassTransitions
                     continue;
 
                 var employed = workplaces.Sum(s => source.MembersWorkingIn(s.Id));
-                var unemployed = Math.Max(0, living - employed);
-                var work = isStruggling is null ? default : WorkExperienceOf(source, workplaces, isStruggling);
-                moves.AddRange(PlanMoves(source, communeId, living, unemployed / living, unemployed, pollutionByCommune.GetValueOrDefault(communeId),
+                // Les membres du Service commun ne sont pas chômeurs ; seul le manque de biens les fait changer (décidé le 27 décembre 2026).
+                var members = source.InCommonService ? Math.Min(living, source.CommonServiceMembers) : 0;
+                if (source.InCommonService)
+                    moves.AddRange(PlanCommonServiceMoves(source, communeId, members));
+                var others = living - members;
+                if (others < 1)
+                    continue;
+
+                var unemployed = source.InCommonService ? 0 : Math.Max(0, living - employed);
+                var work = isStruggling is null ? default
+                    : WorkExperienceOf(source, source.InCommonService ? workplaces.Where(w => w.Ownership != Ownership.Public) : workplaces, isStruggling);
+                moves.AddRange(PlanMoves(source, communeId, others, unemployed / others, unemployed, pollutionByCommune.GetValueOrDefault(communeId),
                     work, ownership, promise));
             }
         }
@@ -188,6 +197,34 @@ public static class ClassTransitions
     private static Holdings OwnershipOf(SocialClass source, IReadOnlyDictionary<string, Structure> structures) => new(
         structures.Values.Any(s => s.Ownership == Ownership.Private && s.OwnerClassId == source.Id),
         structures.Values.Any(s => s.Ownership == Ownership.Cooperative && s.OwnerClassId == source.Id));
+
+    /// <summary>
+    /// Les membres du Service commun qui manquent de biens (au-delà des seuils de manque d'argent ou de produits) : une crise
+    /// comme les autres. Ils descendent d'un rang (10 %), ou basculent s'ils sont ouvriers (5 %), vers l'égalitarisme ou le
+    /// ségrégationnisme selon leur confiance ; manquer de produits rend positiviste.
+    /// </summary>
+    private static IEnumerable<Move> PlanCommonServiceMoves(SocialClass source, string communeId, double members)
+    {
+        var lacksProducts = source.SeasonSupplyShortage >= SupplyShortageThreshold;
+        if (members < 1 || !lacksProducts && source.SeasonMoneyShortfall < MoneyShortfallThreshold)
+            yield break;
+
+        var ideology = source.Ideology;
+        var rank = source.Rank == Rank.Workers ? source.Rank : source.Rank - 1;
+        var concerned = members * (rank == source.Rank ? HierarchyShareAffected : UnemployedShareAffected);
+        var trusting = source.Adhesion >= TrustThreshold;
+        var declassed = rank != source.Rank || source.WealthPerMemberLastSeason is { } previous && source.WealthPerMember < previous;
+        var towardEgalitarian = trusting && !declassed ? 1 : !trusting && declassed ? 0 : CrisisSplit;
+        foreach (var (pole, part) in new[] { (Pole.A, towardEgalitarian), (Pole.B, 1 - towardEgalitarian) })
+        {
+            var target = ideology.With(IdeologicalAxis.Hierarchy, pole);
+            if (part > 0 && (rank != source.Rank || target != ideology))
+                yield return new Move(source, communeId, rank, target, concerned * part);
+        }
+
+        if (lacksProducts && ideology[IdeologicalAxis.Production] == Pole.B)
+            yield return new Move(source, communeId, source.Rank, ideology.With(IdeologicalAxis.Production, Pole.A), members * ProductionShareAffected);
+    }
 
     private static IEnumerable<Move> PlanMoves(
         SocialClass source, string communeId, double living, double unemploymentRate, double unemployed, double pollution,

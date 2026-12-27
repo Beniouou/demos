@@ -25,6 +25,12 @@ public static class Bricks
     /// <summary>Le domaine « Énergie » (décidé le 27 décembre 2026) : l'eau payée par l'entité qui vote la loi.</summary>
     public const string FreeWater = "eau-gratuite";
 
+    /// <summary>Le Service commun (décidé le 27 décembre 2026) : le travail public partagé, sans salaire.</summary>
+    public const string CommonService = "service-commun";
+
+    /// <summary>La part des besoins d'un ouvrier donnée aux membres du Service commun.</summary>
+    public const string FreeDistribution = "distribution-gratuite";
+
     /// <summary>Quand l'eau ou le combustible manque, les logements passent d'abord.</summary>
     public const string HousingFirst = "logements-servis-d-abord";
 
@@ -163,7 +169,8 @@ public sealed class LawBook(
             avoided,
             freeWater > 0 ? DecidingLaw(Bricks.FreeWater, building.Id, Targeted)?.StructureId : null,
             freeWater,
-            building.HousingPlaces > 0 && LegislatedValue(Bricks.HousingFirst, building.Id, Targeted) >= 0.5);
+            building.HousingPlaces > 0 && LegislatedValue(Bricks.HousingFirst, building.Id, Targeted) >= 0.5,
+            building.Ownership == Ownership.Public && Communes.CommuneOf(building, Structures) is { } communeId && CommonServiceOf(communeId) is not null);
 
         // La brique « Choix des fournisseurs publics » : son sujet est la sorte de vendeur refusée, pas le bâtiment.
         // Sans loi, le refus est permis.
@@ -257,7 +264,19 @@ public sealed class LawBook(
         && LegislatedValue(Bricks.ReservedHousing, communeId,
             subject => subject.Kind == SubjectKind.Rank && subject.Values.Contains(socialClass.Rank.ToString())) >= 0.5;
 
-    /// <summary>Impôt d'une classe, par rapport au taux de base : 1 + le modificateur des lois de sa commune pour son rang.</summary>
+    /// <summary>
+    /// Le Service commun d'une commune (décidé le 27 décembre 2026), ou null. Il faut les deux briques : sans « Distribution
+    /// gratuite », personne ne serait nourri, et les salaires restent. La commune paie les achats ; si l'État ou une préfecture a voté la loi, le trésor complète.
+    /// </summary>
+    public CommonServiceTerms? CommonServiceOf(string communeId)
+    {
+        static bool Everyone(LawSubject subject) => subject.Kind == SubjectKind.Everyone;
+        if (!(LegislatedValue(Bricks.CommonService, communeId, Everyone) >= 0.5))
+            return null;
+        var share = Math.Clamp(LegislatedValue(Bricks.FreeDistribution, communeId, Everyone) ?? 0, 0, 1);
+        return share > 0 && DecidingLaw(Bricks.CommonService, communeId, Everyone) is { } law ? new CommonServiceTerms(law.StructureId, share) : null;
+    }
+
     /// <summary>
     /// L'allocation chômage d'un groupe (décidé le 29 novembre 2026) : le montant par chômeur et par jour, et l'entité dont la
     /// loi fixe ce montant (le niveau le plus bas qui légifère, sauf brique verrouillée plus haut), qui la paie. (0, null) sans loi.
@@ -278,6 +297,7 @@ public sealed class LawBook(
         return payer is null ? (0, null) : (Math.Max(0, LegislatedValue(Bricks.UnemploymentBenefit, place, ForClass) ?? 0), payer);
     }
 
+    /// <summary>Impôt d'une classe, par rapport au taux de base : 1 + le modificateur des lois de sa commune pour son rang.</summary>
     public double TaxFactorOf(SocialClass socialClass)
     {
         var place = socialClass.CommuneId ?? Structures.Values.FirstOrDefault(s => s.IsNational)?.Id;

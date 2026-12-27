@@ -96,5 +96,7 @@
   "organizationLegitimacyCost": 10,
   "organizationBuildingsPerDirector": 4,
   "organizationDirectorWage": 8,
-  "organizationReserveMonths": 3
+  "organizationReserveMonths": 3,
+  "commonServiceSurplus": 0.1,
+  "commonServiceSurplusMax": 0.5
 }

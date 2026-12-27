@@ -164,6 +164,8 @@ public static class BalanceApplier
         ("OrganismeBatimentsParCadre", ["organizationBuildingsPerDirector"], b => b.OrganizationBuildingsPerDirector),
         ("OrganismeSalaireCadre", ["organizationDirectorWage"], b => b.OrganizationDirectorWage),
         ("OrganismeReserveMois", ["organizationReserveMonths"], b => b.OrganizationReserveMonths),
+        ("ServiceCommunSurplus", ["commonServiceSurplus"], b => b.CommonServiceSurplus),
+        ("ServiceCommunSurplusMax", ["commonServiceSurplusMax"], b => b.CommonServiceSurplusMax),
     ];
 
     public static int Apply(string workbookPath, string dataDirectory, IContentSource content)

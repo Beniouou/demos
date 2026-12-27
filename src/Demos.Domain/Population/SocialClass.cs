@@ -198,8 +198,20 @@ public sealed class SocialClass(string id, string name, Rank rank, Ideology ideo
     /// <summary>Part des membres employée dans chaque structure.</summary>
     public IReadOnlyDictionary<string, double> Employment => _employment;
 
-    /// <summary>Membres sans emploi, d'après la dernière répartition des emplois.</summary>
-    public double UnemployedMembers => Math.Max(0, Population * (1 - _employment.Values.Sum()));
+    /// <summary>
+    /// Membres sans emploi, d'après la dernière répartition des emplois. Aucun dans une commune du Service commun : ceux qui
+    /// n'ont pas d'emploi en sont membres, et un membre n'est pas chômeur (décidé le 27 décembre 2026).
+    /// </summary>
+    public double UnemployedMembers => InCommonService ? 0 : Math.Max(0, Population * (1 - _employment.Values.Sum()));
+
+    /// <summary>Vrai si la loi « Service commun » s'applique dans la commune du groupe (voir <see cref="CommonService"/>).</summary>
+    public bool InCommonService { get; set; }
+
+    /// <summary>Membres du Service commun : tous ceux qui n'ont pas un emploi dans une SCOP ou une entreprise privée.</summary>
+    public double CommonServiceMembers { get; set; }
+
+    /// <summary>Habitants hors du Service commun logés la veille : ils gardent leur place. Null avant le premier jour de la loi.</summary>
+    public double? HousedOutsideCommonService { get; set; }
 
     /// <summary>
     /// Part des membres soumis aux lois d'une structure : toute la classe pour l'État,

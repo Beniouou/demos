@@ -24,13 +24,14 @@ public static class Layoffs
     public const double HealthyPaidShare = 0.999;
 
     /// <summary>Renvoie les bâtiments qui changent ce mois-ci (postes ouverts ou baisse des salaires).</summary>
+    /// <param name="isPlanned">Les bâtiments du Service commun, dont les postes suivent les besoins (voir <see cref="CommonService.PlanJobs"/>).</param>
     public static List<Structure> RunMonthly(IReadOnlyDictionary<string, Structure> structures, Func<string, Market> marketOf, WageLedger wages,
-        Func<Structure, Treasury>? companyFundOf = null)
+        Func<Structure, Treasury>? companyFundOf = null, Func<Structure, bool>? isPlanned = null)
     {
         var balance = Balance.Current;
         var changed = new List<Structure>();
         var workplaces = structures.Values.Where(s => s.Kind == StructureKind.Building && s.JobCapacity > 0).ToList();
-        foreach (var building in workplaces.Where(b => !b.JobsSetByPlayer))
+        foreach (var building in workplaces.Where(b => !b.JobsSetByPlayer && isPlanned?.Invoke(b) != true))
         {
             var unsoldDays = UnsoldDaysOf(building, structures, workplaces, marketOf);
             // Sans poste ouvert, rien n'est dû : le bâtiment peut rouvrir des postes quand ses invendus sont écoulés.

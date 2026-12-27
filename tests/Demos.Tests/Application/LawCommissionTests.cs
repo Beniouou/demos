@@ -24,7 +24,7 @@ public class LawCommissionTests
     {
         var world = WithoutLaws().World;
 
-        Assert.Equal(21, world.LawCatalogue.Templates.Count);
+        Assert.Equal(22, world.LawCatalogue.Templates.Count);
         foreach (var template in world.LawCatalogue.Templates)
         {
             Assert.Null(world.LawCatalogue.ProblemWith(template.ToLaw("essai")));

@@ -23,11 +23,20 @@ public static class Housing
         Func<SocialClass, bool>? hasPriority = null,
         Func<Structure, Treasury>? publicFundOf = null)
     {
+        double PlacesOf(Structure s) => s.HousingPlaces * (energyShareOf?.Invoke(s) ?? 1);
+
         // Un logement mal chauffé ou sans eau n'offre qu'une partie de ses places.
         var housed = PlaceAllocation.Allocate(
-            structures, classes, treasury, s => s.HousingPlaces * (energyShareOf?.Invoke(s) ?? 1), s => s.RentDue,
+            structures, classes.Where(c => !c.InCommonService).ToList(), treasury, PlacesOf, s => s.RentDue,
             companyFundOf: companyFundOf, placesPerMemberOf: c => PlacesPerPerson(c.Rank), priorityOf: hasPriority,
             publicFundOf: publicFundOf);
+        // Le Service commun loge ses membres gratuitement dans le public, et d'abord (décidé le 27 décembre 2026).
+        foreach (var commune in classes.Where(c => c.InCommonService).GroupBy(c => c.CommuneId!))
+        {
+            foreach (var (group, served) in CommonServiceHousing.Allocate(commune.Key, structures, commune.ToList(), classes, treasury, PlacesOf,
+                         companyFundOf, hasPriority, publicFundOf))
+                housed[group] = served;
+        }
 
         foreach (var (socialClass, served) in housed)
         {

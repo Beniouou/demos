@@ -13,6 +13,8 @@ using Demos.Infrastructure;
 //   dotnet run --project tools/Demos.Equilibrage -- simuler [années] [commune[=km]]
 //                                     simule la partie de départ (avec une 2e commune si « commune », placée à 50 km
 //                                     de la capitale, ou à la distance donnée : « commune=150 ») et écrit un rapport HTML
+//   dotnet run --project tools/Demos.Equilibrage -- service-commun [années]
+//                                     compare la partie de départ sans et avec la loi « Service commun » (dans la console)
 // Le tableur (equilibrage demos.xlsx) et le rapport (rapport simulation.html) sont à côté du dossier demos.
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -60,12 +62,16 @@ switch (command)
             return ChainServer.Run(paths, openBrowser: !args.Any(a => a.Equals("sans-navigateur", StringComparison.OrdinalIgnoreCase)));
         Console.WriteLine($"Carte des chaînes écrite : {ChainMap.Write(paths)}");
         return 0;
+    case "service-commun":
+        // Le Service commun (27 décembre 2026) : sans la loi, avec le pain acheté, avec le pain fait par l'État.
+        CommonServiceReport.Write(content, args.Skip(1).Select(a => int.TryParse(a, out var y) ? y : 0).FirstOrDefault(y => y > 0, 3));
+        return 0;
     case "exil":
         // Le départ d'exil, sans rien faire, mois par mois (décidé le 27 novembre 2026).
         ExileReport.Write(content, args.Skip(1).Select(a => int.TryParse(a, out var y) ? y : 0).FirstOrDefault(y => y > 0, 1));
         return 0;
     default:
-        Console.WriteLine("Commandes : generer, appliquer, simuler [années] [commune[=km]], exil [années], chaines [editer].");
+        Console.WriteLine("Commandes : generer, appliquer, simuler [années] [commune[=km]], exil [années], service-commun [années], chaines [editer].");
         return 1;
 }
 
@@ -567,6 +573,8 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
             ("OrganismeSalaireCadre", "Organisme : salaire d'un cadre de sa direction (par jour)", balance.OrganizationDirectorWage, "Proposition."),
             ("OrganismeReserveMois", "Organisme : mois de dépenses que sa caisse peut garder", balance.OrganizationReserveMonths,
                 "Au-delà, son budget n'est plus versé ; jamais moins d'un mois de budget (proposition)."),
+            ("ServiceCommunSurplus", "Service commun : surplus de production au départ", balance.CommonServiceSurplus, "0,1 = 10 % de plus que les besoins (proposition)."),
+            ("ServiceCommunSurplusMax", "Service commun : surplus de production maximum", balance.CommonServiceSurplusMax, "Ce que le joueur peut choisir (proposition)."),
             ("PrixCombustible", "Prix du combustible de référence (bois)", world.PriceOf(Energy.DefaultHeating), "Prix du jeu ; sert au coût du chauffage."),
             ("PrixEau", "Prix de l'eau", world.PriceOf(Energy.Water), "Prix du jeu ; sert au coût de l'eau."),
             ("PrixCatalogueBois", "Prix de catalogue du bois", catalogueWoodPrice,

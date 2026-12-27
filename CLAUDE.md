@@ -126,6 +126,13 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   Codé le 27 décembre 2026 (éducation) : le personnel d'une école ouvre ses places (`World.SchoolStaffingOf`), points gardés 2 ans au plus,
   organisme `OrganizationDomain.Education` (`Simulation.Organizations.Education.cs`) ; écran codé le même jour (`OrganizationPage`, domaine au choix).
   Santé et centrales électriques attendent une règle.
+  Décidé et codé le 27 décembre 2026 (moteur seul, **pas d’interface**) : le Service commun (travail nécessaire et suffisant). Par une loi, les travailleurs du
+  public et les sans-emploi de tous les rangs se partagent le travail public et reçoivent biens et services gratuits, à la place du salaire et de
+  l'allocation, la même part pour tous (besoins d'un ouvrier), logements publics gratuits et prioritaires pour eux ; l'État produit selon
+  les besoins, plus un surplus choisi par le joueur (0 à 50 %, proposition), et achète le reste ; les SCOP et le privé gardent le marché.
+  Briques « Service commun » (CO contre LI) et « Distribution gratuite » (EG contre SE). Un membre n'est pas compté comme chômeur ; en cas de manque,
+  partage au prorata, nourriture d'abord. La commune paie les achats, le trésor complète si l'État a voté la loi.
+  Simulé sur 3 ans : pas de famine, mais avec le pain acheté l'État n'a plus de réserve ; avec le pain public, des logements manquent. Détail : document des règles (Économie, « Service commun »).
 - **Chaînes de haut niveau** : plan et validation dans la carte des chaînes (`chaines.bat`, `ChainServer`), lot 1
   passé au jeu le 1er décembre 2026. Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit.
 - **Lois et politique** (codé) : lois à briques, commission des lois, légitimité par pôle (vote à crédit, usure),

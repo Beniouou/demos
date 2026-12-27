@@ -1080,6 +1080,8 @@ public sealed partial class Simulation(World world, GameClock clock)
         string CapacityHolder(string from, string to) => Trade.CapacityHolder(from, to, c => hasLogistics.GetValueOrDefault(c));
 
         World.Workers = Employment.Assign(World.Structures, World.Classes);
+        var commonService = communeIds.ToDictionary(c => c, laws.CommonServiceOf);
+        CommonService.Enroll(World.Classes, World.Structures, c => commonService.GetValueOrDefault(c));
         World.PollutionByCommune = Pollution.PerResidentByCommune(
             World.Structures, World.Workers, World.Classes,
             World.CommunePositions.Count > 0
@@ -1149,8 +1151,14 @@ public sealed partial class Simulation(World world, GameClock clock)
             school => World.EnergyEffectOf(school) * World.SchoolStaffingOf(school));
         RecordEducationCoverage();
 
+        World.CommonServiceDays.Clear();
         foreach (var communeId in communeIds)
+        {
+            // Les membres du Service commun reçoivent leur part avant les achats des habitants (décidé le 27 décembre 2026).
+            if (commonService[communeId] is { } terms)
+                World.CommonServiceDays[communeId] = DistributeCommonService(communeId, terms);
             Consumption.RunDaily(World.Classes.Where(c => c.CommuneId == communeId).ToList(), World.Products, World.MarketOf(communeId));
+        }
 
         // Les échanges entre communes, le soir, sur ce qui reste (décidé le 20 novembre 2026) : tous les produits qui se
         // stockent, au-delà de ce qu'il faudra demain aux habitants et aux bâtiments de la commune. Ils arrivent le
@@ -1368,8 +1376,9 @@ public sealed partial class Simulation(World world, GameClock clock)
         // les routes, c'est le joueur qui les construit (UpgradeRoad).
         RoadChanges = Roads.RunMonthly(World.Roads, World.RoadTraffic.EndMonth(), PlaceOf, World.RoadPlanner, World.RoadPayerOf, Balance.Current);
 
-        foreach (var building in Layoffs.RunMonthly(World.Structures, World.MarketOf, World.Wages, World.CompanyFundOf))
+        foreach (var building in Layoffs.RunMonthly(World.Structures, World.MarketOf, World.Wages, World.CompanyFundOf, FollowsNeeds()))
             World.UpdateStructure(building);
+        PlanCommonServiceJobs();
     }
 
     // Passages entre classes, commune par commune, puis migration. Prévu : climat, revendications, recherche.
