@@ -12,8 +12,8 @@ public class EnergyLawTextTests
 
     private static BrickDefinition Brick(string id) => Bricks.Single(b => b.Id == id);
 
-    private static FuelImpact Wood(double now, double after, double output, double backup = 0) =>
-        new("c", "Port-Neuf", "bois", "Bois", now, after, output, Math.Max(0, after - output), backup);
+    private static FuelImpact Wood(double now, double after, double output, double backup = 0, double? uncoveredNow = null) =>
+        new("c", "Port-Neuf", "bois", "Bois", now, after, output, Math.Max(0, after - output), backup, uncoveredNow ?? Math.Max(0, now - output));
 
     private static EnergyLawImpact Impact(params FuelImpact[] fuels) => new(fuels, 0, false);
 
@@ -45,6 +45,10 @@ public class EnergyLawTextTests
     [Fact]
     public void Un_manque_que_la_loi_n_aggrave_pas_n_alerte_pas() =>
         Assert.Empty(EnergyLawText.Warnings(Impact(Wood(now: 400, after: 300, output: 100))));
+
+    [Fact]
+    public void Perdre_le_secours_alerte_meme_si_le_besoin_ne_change_pas() =>
+        Assert.StartsWith("Il manquerait 154 bois par jour", Assert.Single(EnergyLawText.Warnings(Impact(Wood(now: 214, after: 214, output: 60, uncoveredNow: 60)))));
 
     [Fact]
     public void Une_loi_sur_l_eau_ne_reprend_pas_l_alerte_d_une_loi_deja_votee()

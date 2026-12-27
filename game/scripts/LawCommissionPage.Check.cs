@@ -184,8 +184,14 @@ public partial class LawCommissionPage
             // De « à éviter » à « interdit » : ce que dit l'estimation du moteur.
             draft = simulation.DraftAmendment(banning.Id)!;
             new PlayerDesk(simulation).SetDraftBrick(draft, 0, 0);
-            foreach (var fuel in view.EnergyImpactOf(draft).Fuels)
-                GD.Print($"  À éviter → interdit : {fuel}");
+            hud.Menu.OpenTab(MainMenu.PoliticsMenu, "Éditeur de lois");
+            await Frames();
+            page = Find<LawCommissionPage>();
+            page._schema.Selected = $"brouillon:{draft}";
+            await Frames();
+            Expect(page._energyWarning is { Visible: true }, "passer de « à éviter » à « interdit » n'alerte pas");
+            GD.Print($"À éviter → interdit : {page._energyWarning?.Text}");
+            await Shot("10-secours-perdu");
         }
     }
 

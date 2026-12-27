@@ -216,6 +216,11 @@ public partial class Main : Node
             _hud.Menu.ShowGlossary(args[glossary + 1]);
         if (System.Array.IndexOf(args, "--verifier-coin") >= 0)
             _hud.CheckOverlaysLater();
+        // « --legitimite <montant> » : chaque pôle à ce montant, pour voir si la barre du haut tient (27 décembre 2026).
+        var legitimacy = System.Array.IndexOf(args, "--legitimite");
+        if (legitimacy >= 0 && legitimacy + 1 < args.Length && int.TryParse(args[legitimacy + 1], out var amount))
+            foreach (var pole in Demos.Domain.Politics.Orientation.All)
+                _simulation.World.Legitimacy.Add(pole, amount - _view.LegitimacyOf(pole));
         // « --verifier-barre » : clique sur chaque case de la barre du haut (26 décembre 2026).
         if (System.Array.IndexOf(args, "--verifier-barre") >= 0)
             _hud.TopBar.CheckClicksLater();

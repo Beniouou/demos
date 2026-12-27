@@ -23,6 +23,8 @@ public partial class TopBar : PanelContainer
     private const float IndicatorWidth = 104;
     private const float PlaceNameWidth = 170;
     private const float PlaceNameMinWidth = 60;
+    // La légitimité s'abrège avant que le nom du lieu descende sous cette largeur (« Toute la nation » s'y lit en entier ; proposition).
+    private const float PlaceNameReadableWidth = 124;
     private const ulong RefreshEveryMs = 250;
 
     private Button _pause = null!;
@@ -248,9 +250,7 @@ public partial class TopBar : PanelContainer
         _season.Text = WorldText.SeasonName(view.Season);
         for (var index = 0; index < _speeds.Count; index++)
             _speeds[index].SetPressedNoSignal(index == speedIndex);
-        foreach (var (pole, label) in _legitimacy)
-            label.Text = LegitimacyText.Amount(view.LegitimacyOf(pole));
-
+        FitLegitimacy(view);
         FitPlaceName();
         var communes = view.CommuneNames();
         var communeId = _place?.CommuneId(communes);
@@ -334,11 +334,30 @@ public partial class TopBar : PanelContainer
     private static TrendText.Direction? Direction(double? change, double now) =>
         change is { } value ? TrendText.DirectionOf(value, now) : null;
 
+    /// <summary>
+    /// Écrit la légitimité des pôles aussi précisément que la place le permet, la même écriture pour les six ; le montant avec sa
+    /// décimale reste dans la bulle. Mesuré sur la police, pour ne pas refaire la barre à chaque essai.
+    /// </summary>
+    private void FitLegitimacy(GameView view)
+    {
+        var label = _legitimacy.Values.First();
+        var (font, size) = (label.GetThemeFont("font"), label.GetThemeFontSize("font_size"));
+        var widths = Enumerable.Range(0, LegitimacyFit.Levels).Select(level => _legitimacy.Keys
+            .Sum(pole => Mathf.Ceil(font.GetStringSize(LegitimacyFit.Text(view.LegitimacyOf(pole), level), fontSize: size).X))).ToList();
+        var others = OthersWidth() - _legitimacy.Values.Sum(l => l.GetCombinedMinimumSize().X);
+        var chosen = LegitimacyFit.Choose(widths, GetViewportRect().Size.X - others - PlaceNameReadableWidth);
+        foreach (var (pole, text) in _legitimacy)
+            text.Text = LegitimacyFit.Text(view.LegitimacyOf(pole), chosen);
+    }
+
+    /// <summary>Ce que la barre demande sans le nom du lieu.</summary>
+    private float OthersWidth() =>
+        _row.GetCombinedMinimumSize().X - _placeName.CustomMinimumSize.X + GetThemeStylebox("panel").GetMinimumSize().X;
+
     /// <summary>La largeur du nom du lieu : fixe si la barre tient dans la fenêtre, sinon ce qui reste.</summary>
     private void FitPlaceName()
     {
-        var others = _row.GetCombinedMinimumSize().X - _placeName.CustomMinimumSize.X + GetThemeStylebox("panel").GetMinimumSize().X;
-        var width = Mathf.Floor(Mathf.Clamp(GetViewportRect().Size.X - others, PlaceNameMinWidth, PlaceNameWidth));
+        var width = Mathf.Floor(Mathf.Clamp(GetViewportRect().Size.X - OthersWidth(), PlaceNameMinWidth, PlaceNameWidth));
         if (!Mathf.IsEqualApprox(width, _placeName.CustomMinimumSize.X))
             _placeName.CustomMinimumSize = new Vector2(width, _placeName.CustomMinimumSize.Y);
     }

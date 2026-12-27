@@ -240,6 +240,25 @@ public class EnergyLawTests
     }
 
     [Fact]
+    public void Interdire_un_combustible_deja_a_eviter_annonce_la_perte_du_secours()
+    {
+        var simulation = Start(Of(Coal, 0.5));
+        for (var day = 0; day < 5; day++)
+            simulation.AdvanceDay();
+        var draft = simulation.DraftAmendment(simulation.World.Laws.Single(l => l.Bricks.Any(b => b.Brick == Coal)).Id)!;
+        var law = simulation.World.LawCommission.DraftOf(draft)!.Law;
+        Assert.True(simulation.UpdateDraft(draft, law with { Bricks = [law.Bricks[0] with { Value = 0 }] }));
+
+        // Le besoin de bois ne change pas, mais le charbon ne couvre plus ce qui en manque.
+        var wood = simulation.EnergyImpactOf(draft).Fuels.Single(f => f.ProductId == "bois");
+
+        Assert.Equal(wood.NeedNow, wood.NeedAfter, 6);
+        Assert.True(wood.Missing > 0.5);
+        Assert.Equal(0, wood.CoveredByBackup, 6);
+        Assert.True(wood.Missing > wood.UncoveredNow + 0.5);
+    }
+
+    [Fact]
     public void L_eau_gratuite_est_payee_par_la_commune_qui_la_vote()
     {
         var (without, with) = (Start(), Start(Of(Bricks.FreeWater, 1)));

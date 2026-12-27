@@ -33,7 +33,7 @@ public static class LegitimacyText
     /// que « −0,0 ».
     /// </summary>
     public static string Amount(double value) =>
-        System.Math.Abs(value) < 0.05 ? "0" : value < 0 ? $"−{(-value):N1}" : $"{value:N1}";
+        LegitimacyFit.Text(value, 0);
 
     private static int Decimals(string format) =>
         format.Length > 1 && int.TryParse(format[1..], out var decimals) ? decimals : 2;

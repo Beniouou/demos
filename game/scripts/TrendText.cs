@@ -66,9 +66,9 @@ public static class TrendText
     public static string Residents(string place, double residents, double? change, int days) =>
         $"Habitants, {place} : {residents:N0} ({Over(change, days)})";
 
-    /// <summary>« Légitimité EG (Égalitaire) : 42 (+3 en 30 jours) ».</summary>
+    /// <summary>« Légitimité EG (Égalitaire) : 42,0 (+3 en 30 jours) ».</summary>
     public static string Legitimacy(string code, string poleName, double stock, double? change, int days) =>
-        $"Légitimité {code} ({poleName}) : {stock:N0} ({Over(change, days)})";
+        $"Légitimité {code} ({poleName}) : {LegitimacyText.Amount(stock)} ({Over(change, days)})";
 
     public static string FlowName(TreasuryFlow flow) => flow switch
     {

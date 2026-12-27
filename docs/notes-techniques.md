@@ -297,7 +297,7 @@ Lois sur l'énergie (décidé et codé le 27 décembre 2026 ; domaine `energie` 
 `Simulation.AddBackupHeating` l'ajoute aux besoins, sinon la mine fermerait. Eau gratuite : `Supply.Acquire(sponsored:)`, payée par le niveau de
 `LawBook.DecidingLaw` (caisse de la commune, sinon trésor sous `TreasuryFlow.FreeWater`) ; relevé `World.FreeWaterPaid`. Priorité :
 `EnergyServiceRank`. Interdire les deux combustibles à un même bâtiment : `LawVoteOutcome.NoFuelLeft`. Estimation avant le vote :
-`Simulation.EnergyLaws.cs` (`EnergyImpactOf`) ; lecture : `GameView.EnergyRulesOf`. Tests `EnergyLawTests`.
+`Simulation.EnergyLaws.cs` (`EnergyImpactOf` ; `UncoveredNow` : le manque d'avant la loi, secours déduit) ; lecture : `GameView.EnergyRulesOf`. Tests `EnergyLawTests`.
 
 ## Carte & Géographie : état actuel (résumé)
 
@@ -899,7 +899,10 @@ Lois sur l'énergie (décidé et codé le 27 décembre 2026 ; domaine `energie` 
   `PlaceFigures` de la nation et de chaque commune. `ResourcesPopup` suit le lieu (`GameView.NationResources`, la somme).
   **Alerte** `AlertKind.EmptyTreasury` à zéro ou en dessous. Essais : `--lieu <commune|nation>`, `--volet
   <lieux|indicateur|ressources>`, `--verifier-barre` (avec une fenêtre : vrais clics sur chaque case, « ERROR » sinon ;
-  `TopBar.Check.cs`). Tient en 1600 px ; il faut environ 1450 px au moins. Tests `TopBarTests`.
+  `TopBar.Check.cs`), `--legitimite <montant>` (chaque pôle à ce montant). Tient en 1600 px (essayé de −300 à 12 000 par pôle ; corrigé le
+  27 décembre 2026, `TopBar.FitLegitimacy`, `LegitimacyFit`) : une décimale, puis sans décimale, puis en milliers (« 1,2 k »), avant que
+  le nom du lieu descende sous 124 px (proposition) ; le montant exact reste dans la bulle. Sous 1 500 px environ, elle déborde encore.
+  Tests `TopBarTests`, `LegitimacyFitTests`.
 - Organismes et préfectures **codés le 27 décembre 2026**, aucune règle changée. **Politique → Organisme** (`OrganizationPage`) :
   un bouton par organisme et « Créer un organisme », puis le formulaire de création ou la fiche (caisse, ventes, direction,
   énergie fournie, bâtiments, réglages, décisions, dissolution confirmée). `SettingsForm` sert aux deux. `OrganizationDraft` (sans
@@ -916,11 +919,11 @@ Lois sur l'énergie (décidé et codé le 27 décembre 2026 ; domaine `energie` 
 - Lois sur l'énergie affichées, **codé le 27 décembre 2026**, aucune règle changée. Textes dans `EnergyLawText` (sans Godot) ;
   `EnergyLawText.Value(définition, valeur)` remplace `SheetText.Value` : position du milieu nommée, eau gratuite en %. **Éditeur de
   lois** : trois boutons pour une brique à trois positions ; partie « Effet sur l'énergie » de la fiche et alerte rouge au-dessus de
-  « Voter » quand le manque non couvert par le secours dépasse celui d'aujourd'hui (`Warnings`). `EnergyImpactOf` n'est rappelé que
+  « Voter » quand le manque non couvert par le secours dépasse celui d'aujourd'hui (`Warnings`, `FuelImpact.UncoveredNow`). `EnergyImpactOf` n'est rappelé que
   si le brouillon, les votes ou le jour change (`LawCommissionPage.ImpactOf`). Le moteur compte aussi les lois déjà votées : `Own`
   retire d'une nouvelle loi ce qui ne vient pas d'elle. **Bâtiment** : combustible vraiment utilisé, interdit grisé et refusé par
   `PlayerDesk.SetHeating`, secours de la veille, eau gratuite, logements d'abord. **Organisme** : « Servir d'abord » grisé
-  (`SettingsForm.ImposeHousingFirst`). Essai `--verifier-lois-energie <dossier>` (avec une fenêtre, 9 captures ;
+  (`SettingsForm.ImposeHousingFirst`). Essai `--verifier-lois-energie <dossier>` (avec une fenêtre, 10 captures ;
   `LawCommissionPage.Check.cs`). Tests `EnergyLawTextTests`.
 - Pas branché, volontairement : `SetPrice` (prix fixés par le joueur : question ouverte des prix dynamiques).
   Prompt de la session d'intégration : `prompt-integration-interface.md`, à côté du dépôt.

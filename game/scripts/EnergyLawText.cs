@@ -47,9 +47,9 @@ public static class EnergyLawText
     public static IReadOnlyList<string> Warnings(EnergyLawImpact impact)
     {
         var warnings = impact.Fuels
-            .Where(f => Uncovered(f) > MissingNow(f) + 0.5)
+            .Where(f => Uncovered(f) > f.UncoveredNow + 0.5)
             .Select(f => $"Il manquerait {Uncovered(f):N0} {f.ProductName.ToLowerInvariant()} par jour à {f.CommuneName} "
-                + $"(besoin {f.NeedAfter:N0}, production au plus {f.MaxOutput:N0}{(MissingNow(f) >= 0.5 ? $" ; il en manque {MissingNow(f):N0} aujourd'hui" : "")}). Sans chauffage, les bâtiments tournent au ralenti.")
+                + $"(besoin {f.NeedAfter:N0}, production au plus {f.MaxOutput:N0}{(f.UncoveredNow >= 0.5 ? $" ; il en manque {f.UncoveredNow:N0} aujourd'hui" : "")}). Sans chauffage, les bâtiments tournent au ralenti.")
             .ToList();
         if (impact.NoFuelLeft)
             warnings.Insert(0, NoFuelLeft);
@@ -125,9 +125,6 @@ public static class EnergyLawText
     public static string HousingFirst(string law) => $"Imposé par la loi « {law} » : les logements d'abord.";
 
     private static double Uncovered(FuelImpact fuel) => fuel.Missing - fuel.CoveredByBackup;
-
-    // Le manque d'avant la loi, avec la même production au complet.
-    private static double MissingNow(FuelImpact fuel) => System.Math.Max(0, fuel.NeedNow - fuel.MaxOutput);
 
     private static string Percent(double share) => $"{share * 100:0} %";
 

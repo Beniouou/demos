@@ -30,6 +30,9 @@ public partial class TopBar
             if (!ok)
                 problems.Add(what);
         }
+        var needed = GetCombinedMinimumSize().X;
+        GD.Print($"Barre du haut : {needed:N0} px demandés sur {GetViewportRect().Size.X:N0}, nom du lieu {_placeName.Size.X:N0} px.");
+        Expect(needed <= GetViewportRect().Size.X, $"elle déborde : {needed:N0} px sur {GetViewportRect().Size.X:N0}");
         string? Shown() => _place.CommuneId(_view.CommuneNames());
         var first = _view.CommuneNames()[0].Id;
 

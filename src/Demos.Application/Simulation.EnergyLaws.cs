@@ -94,22 +94,28 @@ public sealed partial class Simulation
             foreach (var fuel in Energy.HeatingFuels)
             {
                 var (now, then) = (needed.GetValueOrDefault((commune.Id, fuel)), needing.GetValueOrDefault((commune.Id, fuel)));
-                if (Math.Abs(then - now) < 0.5)
-                    continue;
                 var output = MaxOutputOf(fuel, commune.Id);
                 var missing = Math.Max(0, then - output);
-                // Ce qui se chauffe à ce combustible par préférence seulement prend l'autre quand il manque.
-                var flexible = Enum.GetValues<Season>().Average(season => after.Values
-                    .Where(b => b.Kind == StructureKind.Building && Energy.BackupFuelOf(b) is not null && Energy.FuelOf(b) == fuel
-                        && World.TierOf(b) == 1 && World.CommuneOf(b) == commune.Id)
-                    .Sum(b => Energy.UnitsOf(b) * Energy.NeedsOf(b, 1, season, World.HeatsAllYear(b)).Where(n => n.ProductId == fuel).Sum(n => n.Quantity)));
-                fuels.Add(new FuelImpact(commune.Id, commune.Name, fuel, ProductName(fuel), now, then, output, missing, Math.Min(missing, flexible)));
+                var covered = Math.Min(missing, FlexibleNeed(after, commune.Id, fuel));
+                var missingNow = Math.Max(0, now - output);
+                var uncoveredNow = missingNow - Math.Min(missingNow, FlexibleNeed(before, commune.Id, fuel));
+                // De « à éviter » à « interdit », le besoin reste le même mais le secours disparaît : cela compte aussi.
+                if (Math.Abs(then - now) < 0.5 && Math.Abs(missing - covered - uncoveredNow) < 0.5)
+                    continue;
+                fuels.Add(new FuelImpact(commune.Id, commune.Name, fuel, ProductName(fuel), now, then, output, missing, covered, uncoveredNow));
             }
 
         return new EnergyLawImpact(fuels, FreeWaterCost(after) - FreeWaterCost(before), LeavesNoFuel(draft));
 
         Dictionary<string, Structure> StructuresUnder(LawBook book) => World.Structures.Values
             .ToDictionary(s => s.Id, s => s.Kind == StructureKind.Building ? s with { Laws = book.RulesFor(s) } : s);
+
+        // Ce qui se chauffe à ce combustible par préférence seulement prend l'autre quand il manque.
+        double FlexibleNeed(IReadOnlyDictionary<string, Structure> structures, string communeId, string fuel) =>
+            Enum.GetValues<Season>().Average(season => structures.Values
+                .Where(b => b.Kind == StructureKind.Building && Energy.BackupFuelOf(b) is not null && Energy.FuelOf(b) == fuel
+                    && World.TierOf(b) == 1 && World.CommuneOf(b) == communeId)
+                .Sum(b => Energy.UnitsOf(b) * Energy.NeedsOf(b, 1, season, World.HeatsAllYear(b)).Where(n => n.ProductId == fuel).Sum(n => n.Quantity)));
 
         Dictionary<(string, string), double> FuelNeeds(IReadOnlyDictionary<string, Structure> structures)
         {
@@ -140,5 +146,6 @@ public sealed record EnergyLawImpact(IReadOnlyList<FuelImpact> Fuels, double Fre
 /// <param name="MaxOutput">Ce que les bâtiments de la commune en produisent par jour, tous postes ouverts et pourvus.</param>
 /// <param name="Missing">Ce qu'il manquerait chaque jour (0 : la commune suffit).</param>
 /// <param name="CoveredByBackup">La part de ce manque que l'autre combustible couvrirait, la loi demandant seulement d'éviter celui-ci. Le reste est un vrai manque.</param>
+/// <param name="UncoveredNow">Le vrai manque d'aujourd'hui, secours déduit : la loi l'aggrave si <c>Missing - CoveredByBackup</c> le dépasse.</param>
 public sealed record FuelImpact(string CommuneId, string CommuneName, string ProductId, string ProductName, double NeedNow, double NeedAfter,
-    double MaxOutput, double Missing, double CoveredByBackup);
+    double MaxOutput, double Missing, double CoveredByBackup, double UncoveredNow);
