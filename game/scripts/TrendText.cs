@@ -85,6 +85,7 @@ public static class TrendText
         TreasuryFlow.Supplements => BudgetText.Name(Demos.Domain.Economy.BudgetItem.Supplements),
         TreasuryFlow.Prefectures => BudgetText.Name(Demos.Domain.Economy.BudgetItem.Prefectures),
         TreasuryFlow.Organizations => "Organismes",
+        TreasuryFlow.FreeWater => "Eau gratuite",
         _ => "Autres",
     };
 }

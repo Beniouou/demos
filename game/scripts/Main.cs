@@ -227,6 +227,10 @@ public partial class Main : Node
         var organization = System.Array.IndexOf(args, "--verifier-organisme");
         if (organization >= 0 && organization + 1 < args.Length)
             OrganizationPage.CheckLater(_hud, _view, _simulation, PlayDay, args[organization + 1]);
+        // « --verifier-lois-energie <dossier> » : prépare et vote les lois sur l'énergie, avec des captures (27 décembre 2026).
+        var energyLaws = System.Array.IndexOf(args, "--verifier-lois-energie");
+        if (energyLaws >= 0 && energyLaws + 1 < args.Length)
+            LawCommissionPage.CheckLater(_hud, _view, _simulation, PlayDay, args[energyLaws + 1]);
         // « --mode <nom> » : ce mode de carte dès le départ (essais, captures).
         var mode = System.Array.IndexOf(args, "--mode");
         if (mode >= 0 && mode + 1 < args.Length)

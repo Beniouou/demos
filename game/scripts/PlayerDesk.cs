@@ -42,7 +42,6 @@ public sealed partial class PlayerDesk(Simulation simulation)
             recipes.Select(r => r.Label).ToList(),
             recipes.FindIndex(r => building.Production is { } current && r.Label == current.Label),
             heated ? Energy.HeatingFuels : [],
-            Energy.HeatingFuels.ToList().IndexOf(building.HeatingProductId ?? Energy.DefaultHeating),
             World.Classes
                 .Where(c => c.CommuneId == communeId && c.Population > 0)
                 .Select(c => new BuyerEntry(c.Id, $"{c.Name} ({c.Wealth:N0})"))
@@ -154,8 +153,13 @@ public sealed partial class PlayerDesk(Simulation simulation)
             return OrganizationText.LockedReason(manager.Name);
 
         var fuel = Energy.HeatingFuels[fuelIndex];
+        var rules = new GameView(simulation).EnergyRulesOf(buildingId);
+        if (rules is not null && rules.BannedFuel == fuel)
+            return $"{EnergyLawText.Banned(rules)}.";
         simulation.UpdateBuilding(building with { HeatingProductId = fuel });
-        return $"Chauffage au {fuel}.";
+        return rules?.AvoidedFuel == fuel
+            ? $"Choix gardé : {fuel}. La loi « {rules.AvoidedFuelLaw} » demande de l'éviter : il ne sert que de secours."
+            : $"Chauffage au {fuel}.";
     }
 
     /// <summary>
@@ -330,8 +334,11 @@ public sealed partial class PlayerDesk(Simulation simulation)
         if (building.StorageCapacity > 0)
             lines.Add(DescribeStorage(building));
 
+        var energyRules = new GameView(simulation).EnergyRulesOf(building.Id);
         if (world.TierOf(building) == 1 && Energy.UnitsOf(building) > 0)
-            lines.Add($"Énergie (chauffage au {building.HeatingProductId ?? Energy.DefaultHeating}, eau) : {world.EnergyShareOf(building):P0} des besoins couverts");
+            lines.Add($"Énergie (chauffage au {energyRules?.Fuel ?? Energy.FuelOf(building)}, eau) : {world.EnergyShareOf(building):P0} des besoins couverts");
+        if (energyRules is not null)
+            lines.AddRange(EnergyLawText.BuildingLines(energyRules));
 
         if (world.Wages.PaidShare(building.Id) is { } paidShare)
             lines.Add($"Salaires versés sur 30 jours : {paidShare:P0}{(simulation.IsStruggling(building) ? " — EN DIFFICULTÉ" : "")}");
@@ -410,7 +417,6 @@ public sealed record BuildingSheet(
     IReadOnlyList<string> Recipes,
     int RecipeIndex,
     IReadOnlyList<string> HeatingFuels,
-    int HeatingIndex,
     IReadOnlyList<BuyerEntry> Buyers,
     double MaximumSalePrice,
     double SaleLegitimacyCost,

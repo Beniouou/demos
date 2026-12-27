@@ -913,5 +913,14 @@ Lois sur l'énergie (décidé et codé le 27 décembre 2026 ; domaine `energie` 
   (en rouge : siège vide ou en chantier), « payée par » dans `ConstructionPage` (`GrantPayer`). Essai `--verifier-organisme
   <dossier>` (avec une fenêtre : vrais boutons sur deux mois, 20 captures, « ERROR » sinon ; `OrganizationPage.Check.cs`).
   Tests `OrganizationPageTests`.
+- Lois sur l'énergie affichées, **codé le 27 décembre 2026**, aucune règle changée. Textes dans `EnergyLawText` (sans Godot) ;
+  `EnergyLawText.Value(définition, valeur)` remplace `SheetText.Value` : position du milieu nommée, eau gratuite en %. **Éditeur de
+  lois** : trois boutons pour une brique à trois positions ; partie « Effet sur l'énergie » de la fiche et alerte rouge au-dessus de
+  « Voter » quand le manque non couvert par le secours dépasse celui d'aujourd'hui (`Warnings`). `EnergyImpactOf` n'est rappelé que
+  si le brouillon, les votes ou le jour change (`LawCommissionPage.ImpactOf`). Le moteur compte aussi les lois déjà votées : `Own`
+  retire d'une nouvelle loi ce qui ne vient pas d'elle. **Bâtiment** : combustible vraiment utilisé, interdit grisé et refusé par
+  `PlayerDesk.SetHeating`, secours de la veille, eau gratuite, logements d'abord. **Organisme** : « Servir d'abord » grisé
+  (`SettingsForm.ImposeHousingFirst`). Essai `--verifier-lois-energie <dossier>` (avec une fenêtre, 9 captures ;
+  `LawCommissionPage.Check.cs`). Tests `EnergyLawTextTests`.
 - Pas branché, volontairement : `SetPrice` (prix fixés par le joueur : question ouverte des prix dynamiques).
   Prompt de la session d'intégration : `prompt-integration-interface.md`, à côté du dépôt.

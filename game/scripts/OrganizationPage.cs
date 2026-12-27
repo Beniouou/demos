@@ -428,6 +428,7 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         FillBuildings(organization);
         FillAddable(organization);
         _sheetForm.Refresh();
+        _sheetForm.ImposeHousingFirst(organization.HousingFirstLaw);
         _apply.Disabled = _edit.Settings == organization.Settings;
         _apply.TooltipText = _apply.Disabled ? "Aucun réglage changé" : "";
 
@@ -617,6 +618,8 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
     {
         private readonly Dictionary<OrganizationObjective, Button> _objectives = [];
         private readonly OptionButton _serveFirst;
+        private readonly Label _housingLaw;
+        private readonly HBoxContainer _housingRow;
         private readonly CheckBox _canBuild;
         private readonly CheckBox _choosesFuels;
         private readonly Label _suggested;
@@ -668,6 +671,11 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
             foreach (var priority in System.Enum.GetValues<OrganizationPriority>())
                 _serveFirst.AddItem(OrganizationText.Priority(priority), (int)priority);
             _serveFirst.ItemSelected += index => _draft.ServeFirst = (OrganizationPriority)_serveFirst.GetItemId((int)index);
+            _housingLaw = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            _housingLaw.AddThemeColorOverride("font_color", UiTheme.Muted);
+            _housingRow = Row(column, "");
+            _housingRow.AddChild(_housingLaw);
+            _housingRow.Visible = false;
             _canBuild = Check(column, "Peut construire seul, avec sa caisse", OrganizationText.BuildHint, value => _draft.CanBuild = value);
             _choosesFuels = Check(column, "Choisit aussi le combustible des autres bâtiments publics", OrganizationText.FuelsHint,
                 value => _draft.ChoosesFuels = value);
@@ -678,6 +686,15 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         public Button UseSuggested { get; }
 
         public Button ObjectiveButton(OrganizationObjective objective) => _objectives[objective];
+
+        /// <summary>Une loi qui sert les logements d'abord remplace ce réglage : il est grisé, avec le nom de la loi (27 décembre 2026).</summary>
+        public void ImposeHousingFirst(string? law)
+        {
+            _serveFirst.Disabled = law is not null;
+            _serveFirst.TooltipText = law is null ? "" : EnergyLawText.HousingFirst(law);
+            _housingRow.Visible = law is not null;
+            _housingLaw.Text = law is null ? "" : EnergyLawText.HousingFirst(law);
+        }
 
         public void Fill(OrganizationDraft draft)
         {

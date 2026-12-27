@@ -136,14 +136,6 @@ public static class SheetText
         _ => subject.Value ?? "",
     };
 
-    /// <summary>La valeur d'un curseur selon la famille de la brique : « autorisé », « +20 % », « 2,1 ».</summary>
-    public static string Value(BrickFamily family, double value) => family switch
-    {
-        BrickFamily.Permission => value >= 0.5 ? "autorisé" : "interdit",
-        BrickFamily.Modifier => $"{value * 100:+0;−0;0} %",
-        _ => $"{value:0.##}",
-    };
-
     public static string ChangeKind(LawChangeKind kind) => kind switch
     {
         LawChangeKind.Enact => "Nouvelle loi",

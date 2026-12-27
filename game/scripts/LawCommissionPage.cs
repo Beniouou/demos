@@ -32,6 +32,11 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
     // Les logos des pôles que le brouillon affiché modifie, tenus à jour quand on bouge un curseur.
     private HBoxContainer? _draftPoles;
     private string _draftPolesKey = "";
+    // L'alerte des lois sur l'énergie, juste au-dessus de « Voter », et la dernière estimation du moteur : elle parcourt toute la
+    // nation, elle n'est donc refaite que quand le brouillon, les votes ou le jour changent.
+    private Label? _energyWarning;
+    private string _impactKey = "";
+    private EnergyLawImpact? _impact;
 
     public LawCommissionPage(GameView view, PlayerDesk desk)
     {
@@ -52,6 +57,8 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
         _message.AddThemeColorOverride("font_color", UiTheme.Accent);
         right.AddChild(_message);
         AddChild(right);
+        // Un bâtiment a pu changer pendant que la page était cachée, le même jour : l'estimation de l'énergie est refaite.
+        VisibilityChanged += () => _impactKey = "";
     }
 
     // Godot recrée les nœuds C# par ce constructeur sans paramètre (rechargement des scripts).
@@ -83,6 +90,7 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
             && drafts.FirstOrDefault(d => d.Id == _actionsKey![10..]) is { } draft)
         {
             FillPoles(_draftPoles, draft.Law.Orientations, ref _draftPolesKey);
+            ShowEnergyWarning(draft);
         }
     }
 
@@ -139,6 +147,8 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
         _actionsKey = _schema.Selected;
         _draftPoles = null;
         _draftPolesKey = "";
+        _energyWarning = null;
+        _impactKey = "";
         foreach (var child in _actions.GetChildren())
         {
             _actions.RemoveChild(child);
@@ -226,6 +236,11 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
             AddBrickRow(draft, bricks);
         }
 
+        _energyWarning = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _energyWarning.AddThemeColorOverride("font_color", UiTheme.Danger);
+        _actions.AddChild(_energyWarning);
+        ShowEnergyWarning(draft);
+
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         // Avant de voter : le jeu prévient si la loi trahit La Promesse, sans jamais l'interdire (décidé le 21 novembre 2026).
@@ -237,6 +252,52 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
             })));
         row.AddChild(ActionButton("Abandonner cette loi", () => Report(_desk.DeleteDraft(draft.Id), "brouillons")));
         _actions.AddChild(row);
+    }
+
+    /// <summary>Ce que le brouillon changerait à l'énergie, d'après le moteur ; null pour une loi d'un autre domaine.</summary>
+    private EnergyLawImpact? ImpactOf(LawDraftView draft)
+    {
+        if (draft.Voted || draft.Law.Domain != EnergyLawText.Domain)
+            return null;
+        var bricks = string.Join(",", (draft.Law.Bricks ?? []).Select(b => $"{b.Id}/{SheetText.Subject(b.Subject)}/{b.Value}/{b.Locked}"));
+        var key = $"{_view.Today}|{draft.Id}|{draft.Law.StructureId}|{bricks}|{string.Join(",", _view.VotedLawChanges().Select(v => v.Id))}";
+        if (key != _impactKey)
+        {
+            _impactKey = key;
+            _impact = EnergyLawText.Own(_view.EnergyImpactOf(draft.Id), draft.Kind, draft.Law.Bricks ?? [], _view.LawBricks());
+        }
+        return _impact;
+    }
+
+    private void ShowEnergyWarning(LawDraftView draft)
+    {
+        if (_energyWarning is null)
+            return;
+        var warnings = ImpactOf(draft) is { } impact ? EnergyLawText.Warnings(impact) : [];
+        _energyWarning.Text = string.Join("\n", warnings.Select(w => $"⚠ {w}"));
+        _energyWarning.Visible = warnings.Count > 0;
+    }
+
+    /// <summary>La partie « Effet sur l'énergie » de la fiche d'un brouillon ; l'alerte est au-dessus de « Voter ».</summary>
+    private string DescribeEnergy(LawDraftView draft, IReadOnlyList<BrickDefinition> bricks)
+    {
+        if (ImpactOf(draft) is not { } impact)
+            return "";
+        var payer = _view.CommuneNames().Any(c => c.Id == draft.Law.StructureId) ? $"la caisse de {draft.Law.StructureName}" : "le trésor de l'État";
+        var text = new StringBuilder(SheetText.Section("Effet sur l'énergie"));
+        foreach (var fuel in impact.Fuels)
+            text.AppendLine(SheetText.Escape(EnergyLawText.Fuel(fuel)));
+        var water = EnergyLawText.FreeWater(impact, payer);
+        if (water is not null)
+            text.AppendLine(SheetText.Escape(water));
+        if (impact.Fuels.Count == 0 && water is null)
+            text.AppendLine(SheetText.Muted("Ni les besoins de combustible ni le coût de l'eau ne changent."));
+        var bans = draft.Kind != LawChangeKind.Repeal && EnergyLawText.BansFuel(draft.Law.Bricks ?? [], bricks);
+        foreach (var note in EnergyLawText.Notes(impact, bans))
+            text.AppendLine(SheetText.Muted(SheetText.Escape(note)));
+        if (_view.VotedLawChanges().Any(v => v.Law.Domain == EnergyLawText.Domain))
+            text.AppendLine(SheetText.Muted("Avec les lois sur l'énergie déjà votées ce mois-ci."));
+        return text.ToString();
     }
 
     /// <summary>Le menu des briques du domaine de la loi et le bouton qui en ajoute une (trois au plus).</summary>
@@ -340,7 +401,25 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
 
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
-        if (definition.Family == BrickFamily.Permission)
+        if (definition.Middle is not null)
+        {
+            // Trois positions et rien entre elles (« interdit », « à éviter », « autorisé »).
+            var group = new ButtonGroup();
+            foreach (var (label, position) in EnergyLawText.Positions(definition))
+            {
+                var choice = new Button
+                {
+                    Text = label, ToggleMode = true, ButtonGroup = group, ButtonPressed = brick.Value == position, FocusMode = FocusModeEnum.None,
+                };
+                choice.Pressed += () =>
+                {
+                    Show(_desk.SetDraftBrick(draftId, index, position));
+                    FillPoles(brickPoles, BrickPoles(definition, brick.Subject, position, brick.Reference), ref brickPolesKey);
+                };
+                row.AddChild(choice);
+            }
+        }
+        else if (definition.Family == BrickFamily.Permission)
         {
             var allowed = new CheckBox { Text = "autorisé", ButtonPressed = brick.Value >= 0.5, FocusMode = FocusModeEnum.None };
             allowed.Toggled += on =>
@@ -352,7 +431,7 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
         }
         else
         {
-            var value = new Label { CustomMinimumSize = new Vector2(70, 0), Text = SheetText.Value(definition.Family, brick.Value) };
+            var value = new Label { CustomMinimumSize = new Vector2(70, 0), Text = EnergyLawText.Value(definition, brick.Value) };
             var slider = new HSlider
             {
                 MinValue = definition.Min,
@@ -366,7 +445,7 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
             };
             slider.ValueChanged += v =>
             {
-                value.Text = SheetText.Value(definition.Family, v);
+                value.Text = EnergyLawText.Value(definition, v);
                 Show(_desk.SetDraftBrick(draftId, index, v));
                 FillPoles(brickPoles, BrickPoles(definition, brick.Subject, v, brick.Reference), ref brickPolesKey);
             };
@@ -546,9 +625,10 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
         };
     }
 
-    private static string DescribeChange(LawDraftView change, IReadOnlyList<BrickDefinition> bricks)
+    private string DescribeChange(LawDraftView change, IReadOnlyList<BrickDefinition> bricks)
     {
         var text = new StringBuilder(CivilCodePage.DescribeLaw(change.Law, bricks, $"{SheetText.ChangeKind(change.Kind)} : {change.Law.Name}"));
+        text.Append(DescribeEnergy(change, bricks));
         text.Append(change.Voted
             ? SheetText.Section("Payé en légitimité", $"{LawHints.Paid} {LawHints.Cost()}")
             : SheetText.Section("Coût s'il était voté maintenant", LawHints.Cost()));
@@ -572,12 +652,11 @@ public partial class LawCommissionPage : HBoxContainer, IMenuPage
         foreach (var setting in template.Bricks)
         {
             var definition = bricks.FirstOrDefault(b => b.Id == setting.Brick);
-            var family = definition?.Family ?? BrickFamily.Parameter;
             text.AppendLine($"{SheetText.Hint(SheetText.Escape(definition?.Name ?? setting.Brick), definition?.Description ?? setting.Brick)} · "
                 + SheetText.Hint(SheetText.Escape(SheetText.Subject(setting.Subject)), LawHints.Subject));
-            text.Append($"    {SheetText.Value(family, setting.Value)}");
+            text.Append($"    {EnergyLawText.Value(definition, setting.Value)}");
             if (definition is not null)
-                text.Append(SheetText.Muted($"   (par défaut : {SheetText.Value(family, definition.Default)})", LawHints.Default));
+                text.Append(SheetText.Muted($"   (par défaut : {EnergyLawText.Value(definition, definition.Default)})", LawHints.Default));
             text.AppendLine(setting.Locked ? " · " + SheetText.Hint("verrouillée", LawHints.Locked(true)) : "");
         }
 

@@ -184,12 +184,12 @@ public partial class CivilCodePage : HBoxContainer, IMenuPage, IPlacePage
         var text = new StringBuilder();
         text.AppendLine($"{SheetText.Hint(SheetText.Escape(brick.Name), definition?.Description ?? brick.Name)} · "
             + SheetText.Hint(SheetText.Escape(SheetText.Subject(brick.Subject)), LawHints.Subject));
-        text.Append($"    {SheetText.Value(family, brick.Value)}");
+        text.Append($"    {EnergyLawText.Value(definition, brick.Value)}");
         if (definition is not null)
         {
-            text.Append(SheetText.Muted($"   (hérité : {SheetText.Value(family, brick.Reference)}", LawHints.Inherited(family)));
+            text.Append(SheetText.Muted($"   (hérité : {EnergyLawText.Value(definition, brick.Reference)}", LawHints.Inherited(family)));
             if (family != BrickFamily.Permission)
-                text.Append(SheetText.Muted($" ; de {SheetText.Value(family, definition.Min)} à {SheetText.Value(family, definition.Max)}", LawHints.Bounds));
+                text.Append(SheetText.Muted($" ; de {EnergyLawText.Value(definition, definition.Min)} à {EnergyLawText.Value(definition, definition.Max)}", LawHints.Bounds));
             text.Append(SheetText.Muted(")"));
         }
         text.AppendLine();

@@ -131,7 +131,7 @@ public partial class RevenuePage : HBoxContainer, IMenuPage, IPlacePage
         {
             text.AppendLine($"{SheetText.Escape(law.Name)}  {SheetText.Muted($"({law.StructureName})")}  {SheetText.Chips(law.Orientations)}");
             foreach (var brick in law.Bricks!.Where(b => b.Id == Bricks.Tax))
-                text.AppendLine($"    {SheetText.Escape(SheetText.Subject(brick.Subject))} : {SheetText.Value(BrickFamily.Modifier, brick.Value)}");
+                text.AppendLine($"    {SheetText.Escape(SheetText.Subject(brick.Subject))} : {EnergyLawText.Value(BrickFamily.Modifier, brick.Value)}");
         }
 
         // Le relevé entier du trésor (recettes, dépenses, solde) est passé dans Économie → Budget le 22 décembre 2026 (pas de

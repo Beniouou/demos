@@ -45,6 +45,9 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private OptionButton _recipe = null!;
     private VBoxContainer _heatingSection = null!;
     private OptionButton _heating = null!;
+    private Label _heatingNote = null!;
+    // Ce que les lois faisaient du chauffage au dernier remplissage du menu : il est refait quand elles changent.
+    private string _heatingKey = "";
     private VBoxContainer _saleSection = null!;
     private OptionButton _buyer = null!;
     private SpinBox _salePrice = null!;
@@ -196,6 +199,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
             $"(disponible : {sheet.SaleLegitimacyAvailable:F1}).";
         _sell.Disabled = _buyerIds.Count == 0;
         ApplyManaged(sheet);
+        RefreshHeating(id, sheet);
         if (sheet.IsPublic)
             RefreshOwner(sheet);
         if (_moveSection.Visible)
@@ -238,7 +242,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _jobs.MaxValue = sheet.JobCapacity;
         _jobs.Value = sheet.Jobs;
         Fill(_recipe, sheet.Recipes, sheet.RecipeIndex);
-        Fill(_heating, sheet.HeatingFuels, sheet.HeatingIndex);
+        _heatingKey = "";
         _buyerIds.Clear();
         _buyerIds.AddRange(sheet.Buyers.Select(b => b.ClassId));
         Fill(_buyer, sheet.Buyers.Select(b => b.Label).ToList(), 0);
@@ -323,6 +327,31 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         var row = Row(_heatingSection);
         _heating = Option(row);
         row.AddChild(Lockable(Action("Changer de combustible", id => _desk.SetHeating(id, _heating.Selected))));
+        _heatingNote = Note(_heatingSection);
+    }
+
+    /// <summary>
+    /// Le combustible vraiment utilisé, lois comprises, et ce qu'elles en disent (27 décembre 2026) : un combustible interdit est grisé, un
+    /// combustible à éviter reste au choix (il servira de secours).
+    /// </summary>
+    private void RefreshHeating(string id, BuildingSheet sheet)
+    {
+        if (sheet.HeatingFuels.Count == 0 || _view.EnergyRulesOf(id) is not { } rules)
+            return;
+        var key = $"{id}|{rules.Fuel}|{rules.BannedFuel}|{rules.BannedFuelLaw}|{rules.AvoidedFuel}";
+        if (key != _heatingKey)
+        {
+            _heatingKey = key;
+            Fill(_heating, sheet.HeatingFuels, sheet.HeatingFuels.ToList().IndexOf(rules.Fuel));
+            for (var index = 0; index < sheet.HeatingFuels.Count; index++)
+            {
+                var banned = sheet.HeatingFuels[index] == rules.BannedFuel;
+                _heating.SetItemDisabled(index, banned);
+                _heating.SetItemTooltip(index, banned ? EnergyLawText.Banned(rules) : "");
+            }
+        }
+        _heatingNote.Text = EnergyLawText.Heating(rules);
+        _heatingNote.Visible = _heatingNote.Text.Length > 0;
     }
 
     private void BuildSale(VBoxContainer settings)

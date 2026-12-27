@@ -232,6 +232,7 @@ public sealed partial class PlayerDesk
             LawVoteOutcome.Invalid when draft is not null =>
                 $"Loi non valable : {World.LawCatalogue.ProblemWith(draft.Law)}.",
             LawVoteOutcome.LockedAbove => "Impossible : une brique est verrouillée par une loi d'un niveau au-dessus.",
+            LawVoteOutcome.NoFuelLeft => EnergyLawText.NoFuelLeft,
             LawVoteOutcome.AlreadyVoted => "Un changement de cette loi est déjà voté ce mois-ci : annulez-le d'abord.",
             LawVoteOutcome.NotEnoughLegitimacy => $"Pas assez de légitimité : il manque {Missing(cost)}.",
             _ => "Ce brouillon n'existe plus, ou sa loi n'est plus en vigueur.",
