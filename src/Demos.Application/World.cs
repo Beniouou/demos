@@ -66,7 +66,10 @@ public sealed class World
     public LawCommission LawCommission { get; } = new();
 
     /// <summary>Les lois en vigueur, lues avec le catalogue : valeur d'une brique à un endroit, valeur héritée, membres touchés.</summary>
-    public LawBook LawBook => new(LawCatalogue, _laws, _structures,
+    public LawBook LawBook => LawBookWith(_laws);
+
+    /// <summary>Le même livre avec d'autres lois : pour estimer ce que changerait un brouillon.</summary>
+    public LawBook LawBookWith(IReadOnlyList<Law> laws) => new(LawCatalogue, laws, _structures,
         building => building.TypeId is { } typeId ? BuildingTypes.GetValueOrDefault(typeId)?.Category : null,
         building => building.Production is { } production ? _needOfProduct.GetValueOrDefault(production.ProductId) : null,
         Extension);
@@ -661,6 +664,14 @@ public sealed class World
     /// <summary>
     /// Part de ses besoins en énergie que chaque bâtiment a couverte le dernier jour (1 s'il n'en a pas besoin).
     /// </summary>
+    /// <summary>
+    /// Part du chauffage du jour prise au combustible de secours, pour chaque bâtiment à qui une loi demande de l'éviter.
+    /// </summary>
+    public Dictionary<string, double> BackupHeatingShares { get; } = [];
+
+    /// <summary>L'eau gratuite payée ce jour par chaque entité dont une loi la donne.</summary>
+    public Dictionary<string, double> FreeWaterPaid { get; } = [];
+
     public IReadOnlyDictionary<string, double> EnergyShares { get; set; } = new Dictionary<string, double>();
 
     public double EnergyShareOf(Structure building) => EnergyShares.GetValueOrDefault(building.Id, 1);

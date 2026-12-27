@@ -16,6 +16,11 @@ namespace Demos.Domain.Politics;
 /// <param name="CompanyTaxFactor">Impôt (TVA) de l'entreprise, par rapport au taux de base (0 = exonérée).</param>
 /// <param name="MayRefusePrivate">Vrai si le bâtiment (public) peut refuser d'acheter aux entreprises privées (brique « Choix des fournisseurs publics »).</param>
 /// <param name="MayRefuseCooperative">De même pour les SCOP.</param>
+/// <param name="BannedFuel">Le combustible qu'une loi interdit pour son chauffage : il prend l'autre. Null si les deux sont permis, ou si des lois interdisent les deux.</param>
+/// <param name="AvoidedFuel">Le combustible qu'une loi demande d'éviter : il sert de secours quand l'autre manque. Null si une interdiction ou une même demande sur l'autre l'annule.</param>
+/// <param name="FreeWaterPayerId">L'entité dont une loi rend l'eau gratuite pour ce bâtiment : elle la paie. Null sans loi.</param>
+/// <param name="FreeWaterShare">La part de l'eau achetée que cette entité paie.</param>
+/// <param name="HousingFirst">Vrai si une loi le fait servir d'abord quand l'énergie manque (logements seulement).</param>
 public sealed record AppliedLaws(
     IReadOnlyDictionary<Rank, double>? MinimumWages = null,
     IReadOnlyDictionary<Rank, double>? WageFactors = null,
@@ -26,7 +31,12 @@ public sealed record AppliedLaws(
     bool PaidInKind = false,
     double CompanyTaxFactor = 1,
     bool MayRefusePrivate = true,
-    bool MayRefuseCooperative = true)
+    bool MayRefuseCooperative = true,
+    string? BannedFuel = null,
+    string? AvoidedFuel = null,
+    string? FreeWaterPayerId = null,
+    double FreeWaterShare = 0,
+    bool HousingFirst = false)
 {
     public static readonly AppliedLaws None = new();
 

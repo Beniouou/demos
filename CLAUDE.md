@@ -120,7 +120,9 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   Codé le 27 décembre 2026 (organismes, étape 1 : énergie) : le joueur crée un organisme, y met des bâtiments publics, fixe
   objectif, budget et règles ; il décide seul du reste chaque mois (`Simulation.Organizations*.cs`, `World.Organizations`).
   Menu Organisme **codé le 27 décembre 2026** (`OrganizationPage`, Politique → Organisme ; demandes au moteur dans `note-interface-organismes.md`).
-  Ensuite : lois, puis éducation ; santé et centrales électriques attendent une règle.
+  Codé le 27 décembre 2026 (lois sur l'énergie) : chauffage au charbon ou au bois (autorisé, à éviter, interdit), eau
+  gratuite de 0 à 100 %, logements servis d'abord ; alerte avant le vote à afficher (même note). Ensuite : éducation ; santé et centrales électriques attendent
+  une règle.
 - **Chaînes de haut niveau** : plan et validation dans la carte des chaînes (`chaines.bat`, `ChainServer`), lot 1
   passé au jeu le 1er décembre 2026. Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit.
 - **Lois et politique** (codé) : lois à briques, commission des lois, légitimité par pôle (vote à crédit, usure),

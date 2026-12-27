@@ -196,6 +196,9 @@ public sealed partial class Simulation
     private void RunOrganizationsMonthly()
     {
         var month = Organization.MonthOf(Clock.Today);
+        // Les lois entrées en vigueur ce matin comptent déjà dans ses décisions.
+        if (World.Organizations.Count > 0)
+            World.ApplyLaws(World.LawBook);
         foreach (var organization in World.Organizations.Values.Where(o => o.PaidFor != month).ToList())
         {
             organization.CloseMonth();

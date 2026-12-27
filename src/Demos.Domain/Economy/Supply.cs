@@ -15,7 +15,8 @@ public static class Supply
 {
     /// <summary>
     /// Prend les matières nécessaires à la production prévue et renvoie la part de cette production réellement
-    /// possible (entre 0 et 1).
+    /// possible (entre 0 et 1). Ce que le bâtiment achète du produit <paramref name="sponsored"/> est payé, pour cette part, par cette
+    /// caisse (l'eau gratuite d'une loi) ; il paie le reste, et tout quand elle est vide.
     /// </summary>
     public static double Acquire(
         Structure workplace,
@@ -30,7 +31,8 @@ public static class Supply
         Inventory? reserved = null,
         PurchaseRules? rules = null,
         Func<string, double>? marketCap = null,
-        bool stateRun = false)
+        bool stateRun = false,
+        (string ProductId, Treasury Fund, double Share)? sponsored = null)
     {
         var materials = recipe.Materials;
         rules ??= PurchaseRules.Free;
@@ -70,8 +72,12 @@ public static class Supply
         }
 
         // … puis avec l'argent pour acheter ce que le bâtiment ne possède pas déjà.
-        double CostOf(double part) => needs.Sum(n =>
-            Math.Max(0, n.Needed * part - Owned(n.ProductId)) * market.PriceOf(n.ProductId));
+        double PriceOfPart((string ProductId, double Needed) n, double part) =>
+            Math.Max(0, n.Needed * part - Owned(n.ProductId)) * market.PriceOf(n.ProductId);
+        double PaidByOther(double part) => sponsored is { } other
+            ? Math.Min(other.Share * needs.Where(n => n.ProductId == other.ProductId).Sum(n => PriceOfPart(n, part)), Math.Max(0, other.Fund.Balance))
+            : 0;
+        double CostOf(double part) => needs.Sum(n => PriceOfPart(n, part)) - PaidByOther(part);
 
         var money = payer.Available();
         if (CostOf(share) > money)
@@ -93,6 +99,7 @@ public static class Supply
             return 0;
 
         var cost = CostOf(share);
+        sponsored?.Fund.TrySpend(PaidByOther(share));
         payer.Spend(cost);
         foreach (var (productId, needed) in needs)
         {

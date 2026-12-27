@@ -20,6 +20,9 @@ public sealed partial class Simulation
     /// <summary>Jours sur lesquels un organisme refait ou écoule ses réserves de combustible (proposition).</summary>
     private const double StockCorrectionDays = 90;
 
+    /// <summary>Jours que son stock doit tenir sans production pour qu'un organisme n'ait rien à craindre avant sa prochaine décision.</summary>
+    private const double DaysBetweenDecisions = 30;
+
     /// <summary>La plus grande part des postes d'un bâtiment qu'un organisme ferme en un mois (proposition).</summary>
     private const double MaxClosedPerMonth = 0.25;
 
@@ -69,11 +72,19 @@ public sealed partial class Simulation
     {
         var demand = new Dictionary<(string, string), double>();
         foreach (var season in seasons)
-            foreach (var (communeId, byProduct) in Trade.BuildingDemand(World.Structures, World.Workers, World.TierOf, season, World.HeatsAllYear))
+            foreach (var (communeId, byProduct) in AddBackupHeating(
+                         Trade.BuildingDemand(World.Structures, WorkersOrPosts(), World.TierOf, season, World.HeatsAllYear), World.Structures, season))
                 foreach (var (productId, quantity) in byProduct.Where(p => Organizations.IsEnergyProduct(p.Key)))
                     demand[(communeId, productId)] = Math.Max(demand.GetValueOrDefault((communeId, productId)), quantity);
         return demand;
     }
+
+    /// <summary>
+    /// Les travailleurs de chaque bâtiment ; avant le premier jour de la partie, personne n'est encore embauché : ses postes ouverts,
+    /// sans quoi les matières des ateliers manqueraient aux besoins.
+    /// </summary>
+    private IReadOnlyDictionary<string, double> WorkersOrPosts() => World.Workers.Count > 0 ? World.Workers
+        : World.Structures.Values.Where(s => s.Kind == StructureKind.Building && s.Jobs > 0).ToDictionary(s => s.Id, s => (double)s.Jobs);
 
     /// <summary>Ce qu'un poste ouvert de ce bâtiment produit par jour : mesuré la veille, sinon celui de sa recette.</summary>
     private double OutputPerPost(Structure building)
@@ -86,11 +97,12 @@ public sealed partial class Simulation
     /// <summary>
     /// Les postes qu'il faut à ces bâtiments, commune par commune et produit par produit, pour couvrir les besoins avec la marge de
     /// l'objectif, et pour refaire les réserves de la saison la plus dure si elle est donnée ; avec la raison, pour le journal.
+    /// Avec <paramref name="minimum"/>, seulement de quoi ne manquer de rien d'ici sa prochaine décision, stock compris.
     /// </summary>
     private List<(Structure Building, string ProductId, int Posts, string Reason)> PostsNeeded(
         string managerId, OrganizationObjective objective, IReadOnlyCollection<Structure> buildings,
         IReadOnlyDictionary<(string CommuneId, string ProductId), double> demand,
-        IReadOnlyDictionary<(string CommuneId, string ProductId), double>? peak)
+        IReadOnlyDictionary<(string CommuneId, string ProductId), double>? peak, bool minimum = false)
     {
         var own = buildings.Select(b => b.Id).ToHashSet();
         var producers = World.Structures.Values.Where(s => s.Kind == StructureKind.Building && s.Production is not null).ToList();
@@ -121,7 +133,9 @@ public sealed partial class Simulation
             var others = producers.Where(p => !own.Contains(p.Id) && p.Production!.Value.ProductId == productId && World.CommuneOf(p) == communeId)
                 .Sum(p => p.Jobs * OutputPerPost(p));
             var stock = World.MarketOf(communeId).QuantityOf(productId);
-            var wanted = needed * (1 + MarginOf(objective)) - others;
+            var wanted = needed * (1 + (minimum ? 0 : MarginOf(objective))) - others;
+            if (minimum && productId != Energy.Water)
+                wanted -= stock / DaysBetweenDecisions;
             if (productId != Energy.Water && peak is not null)
                 wanted += (StockDaysOf(objective) * NeedFrom(peak) - stock) / StockCorrectionDays;
 
@@ -130,6 +144,10 @@ public sealed partial class Simulation
             var reason = $"besoins ({ProductName(productId)}) : {needed:N0} par jour"
                 + (others >= 0.5 ? $", dont {others:N0} fournis par d'autres bâtiments" : "")
                 + (productId == Energy.Water ? "" : $", {stock:N0} en stock");
+            if (group.Select(b => LawForbiddingFuel(productId, b)).FirstOrDefault(l => l is not null) is { } ban)
+                reason += $", chauffage interdit par la loi « {ban.Name} »";
+            else if (group.FirstOrDefault(b => b.Rules.AvoidedFuel == productId) is { } discouraged)
+                reason += $", à éviter d'après la loi « {DecidingLawFor(World.LawBook, Bricks.HeatingWith(productId), discouraged)?.Name} »";
             foreach (var building in group)
                 wishes.Add((building, productId, (int)Math.Ceiling(building.JobCapacity * use - 1e-9), reason));
         }
@@ -165,12 +183,16 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Ouvre ou ferme des postes dans les bâtiments de l'organisme, selon les besoins et ce que sa caisse peut payer, l'eau d'abord.
+    /// Ouvre ou ferme des postes dans les bâtiments de l'organisme, selon les besoins et ce que sa caisse peut payer : l'eau d'abord,
+    /// puis de quoi ne manquer d'aucun combustible, puis la marge et les réserves. Il ne signale un manque d'argent que si les besoins
+    /// eux-mêmes ne sont pas couverts (corrigé le 27 décembre 2026).
     /// </summary>
     private void SetPosts(Organization organization, IReadOnlyDictionary<(string CommuneId, string ProductId), double> demand,
         IReadOnlyDictionary<(string CommuneId, string ProductId), double> peak)
     {
         var buildings = World.BuildingsOfOrganization(organization.Id).ToList();
+        var minimums = PostsNeeded(organization.ManagerId, organization.Settings.Objective, buildings, demand, null, minimum: true)
+            .ToDictionary(n => n.Building.Id, n => n.Posts);
         var wishes = PostsNeeded(organization.ManagerId, organization.Settings.Objective, buildings, demand, peak)
             .Select(need =>
             {
@@ -186,11 +208,18 @@ public sealed partial class Simulation
         var money = organization.Fund.Balance - 30 * direction.Jobs * Staffing.WageBillPerJob(direction);
         foreach (var kind in wishes.GroupBy(w => w.ProductId == Energy.Water).OrderByDescending(g => g.Key))
         {
-            double CostAt(double share) => kind.Sum(w => MonthlyCostOf(organization, w.Building, (int)Math.Floor(w.Posts * share)));
-            var share = 1.0;
-            if (CostAt(1) > Math.Max(0, money))
+            // De 0 à 1 : la part des besoins ; de 1 à 2 : la part de ce qu'il veut en plus, marge et réserves.
+            int PostsAt((Structure Building, string ProductId, int Posts, string Reason) w, double share)
             {
-                var (low, high) = (0.0, 1.0);
+                var minimum = Math.Min(w.Posts, minimums.GetValueOrDefault(w.Building.Id, w.Posts));
+                return (int)Math.Floor(share <= 1 ? minimum * share : minimum + (w.Posts - minimum) * (share - 1));
+            }
+
+            double CostAt(double share) => kind.Sum(w => MonthlyCostOf(organization, w.Building, PostsAt(w, share)));
+            var share = 2.0;
+            if (CostAt(2) > Math.Max(0, money))
+            {
+                var (low, high) = (0.0, 2.0);
                 for (var i = 0; i < 12; i++)
                 {
                     share = (low + high) / 2;
@@ -204,18 +233,21 @@ public sealed partial class Simulation
             }
 
             money -= CostAt(share);
-            foreach (var (building, _, wish, reason) in kind)
+            foreach (var wished in kind)
             {
-                var posts = (int)Math.Floor(wish * share);
+                var (building, _, wish, reason) = wished;
+                var posts = PostsAt(wished, share);
                 if (posts == building.Jobs)
                     continue;
                 World.UpdateStructure(building with { Jobs = posts, Capacity = building.JobCapacity });
                 if (posts == 0)
                     World.Wages.Forget(building.Id);
-                var tooPoor = posts < wish;
+                var minimum = Math.Min(wish, minimums.GetValueOrDefault(building.Id, wish));
+                var tooPoor = posts < minimum;
                 Record(organization, tooPoor ? OrganizationDecisionKind.Blocked : OrganizationDecisionKind.Posts,
                     $"{World.DisplayNameOf(building)} : {posts} postes ouverts au lieu de {building.Jobs}, "
-                    + (tooPoor ? $"il en faudrait {wish} mais sa caisse ne suffit pas" : reason), building.Id);
+                    + (tooPoor ? $"il en faudrait {minimum} mais sa caisse ne suffit pas"
+                        : posts < wish ? $"{reason} ; sa caisse ne permet pas encore toute la marge et les réserves" : reason), building.Id);
             }
         }
     }
@@ -253,12 +285,23 @@ public sealed partial class Simulation
             // Ce qu'il reste à promettre de chaque combustible : le stock, moins la réserve des bâtiments qui y passent.
             var left = Energy.HeatingFuels.ToDictionary(f => f, market.QuantityOf);
             static double WinterDay(Structure b) => Energy.UnitsOf(b) * Energy.HeatingPerUnit * Energy.HeatingFactor(Season.Winter);
-            static string FuelOf(Structure b) => b.HeatingProductId ?? Energy.DefaultHeating;
+            static bool Allowed(Structure b, string fuel) => b.Rules.BannedFuel != fuel && b.Rules.AvoidedFuel != fuel;
+            NoteBackupFuel(organization, commune, buildings);
+
+            // Une loi a changé le combustible de ses bâtiments : il en prend acte, et le note une fois.
+            foreach (var group in buildings.Where(b => b.HeatingProductId != Energy.FuelOf(b) && b.Rules.BannedFuel is not null)
+                         .GroupBy(b => (Fuel: Energy.FuelOf(b), Law: LawForbiddingFuel(b.Rules.BannedFuel!, b)?.Name)).ToList())
+            {
+                foreach (var building in group)
+                    World.UpdateStructure(World.Structures[building.Id] with { HeatingProductId = group.Key.Fuel });
+                Record(organization, OrganizationDecisionKind.Fuel, $"{commune.Name} : {(group.Count() > 1 ? $"{group.Count()} bâtiments se chauffent" : $"{World.DisplayNameOf(group.First())} se chauffe")}"
+                    + $" au combustible « {ProductName(group.Key.Fuel)} », imposé par la loi « {group.Key.Law} »", group.Count() == 1 ? group.First().Id : null);
+            }
 
             void Switch(IEnumerable<Structure> candidates, string fuel, string why)
             {
                 var changed = new List<Structure>();
-                foreach (var building in candidates)
+                foreach (var building in candidates.Where(b => Allowed(b, fuel)))
                 {
                     var reserve = Energy.FuelReserveOf(building);
                     if (left[fuel] < reserve)
@@ -275,9 +318,9 @@ public sealed partial class Simulation
             }
 
             // Un bâtiment manque de son combustible quand ni sa réserve ni le stock ne tiennent quelques jours.
-            var lacking = buildings.Where(b => World.FuelStockOf(b).QuantityOf(FuelOf(b)) < FuelShortageDays * WinterDay(b)
-                && market.QuantityOf(FuelOf(b)) < FuelShortageDays * WinterDay(b)).ToList();
-            foreach (var group in lacking.GroupBy(FuelOf))
+            var lacking = buildings.Where(b => World.FuelStockOf(b).QuantityOf(Energy.FuelOf(b)) < FuelShortageDays * WinterDay(b)
+                && market.QuantityOf(Energy.FuelOf(b)) < FuelShortageDays * WinterDay(b)).ToList();
+            foreach (var group in lacking.GroupBy(Energy.FuelOf))
                 if (Energy.HeatingFuels.Where(f => f != group.Key).MaxBy(f => left[f]) is { } other)
                     Switch(group, other, $"« {ProductName(group.Key)} » manque");
 
@@ -288,9 +331,35 @@ public sealed partial class Simulation
                 _ => null,
             };
             if (best is not null)
-                Switch(buildings.Where(b => !lacking.Contains(b) && FuelOf(b) != best), best,
+                Switch(buildings.Where(b => !lacking.Contains(b) && Energy.FuelOf(b) != best), best,
                     objective == OrganizationObjective.Cost ? "c'est le moins cher" : "sa production pollue le moins");
         }
+    }
+
+    /// <summary>
+    /// Une loi demande d'éviter un combustible : l'organisme note quand ses bâtiments s'en passent, et quand ils y reviennent parce
+    /// que l'autre manque.
+    /// </summary>
+    private void NoteBackupFuel(Organization organization, Structure commune, IReadOnlyCollection<Structure> buildings)
+    {
+        var concerned = buildings.Where(b => Energy.BackupFuelOf(b) is not null && World.BackupHeatingShares.ContainsKey(b.Id)).ToList();
+        if (concerned.Count == 0)
+        {
+            if (!buildings.Any(b => Energy.BackupFuelOf(b) is not null))
+                organization.OnBackupFuel.Remove(commune.Id);
+            return;
+        }
+
+        var share = concerned.Sum(b => World.BackupHeatingShares[b.Id] * Energy.UnitsOf(b)) / concerned.Sum(Energy.UnitsOf);
+        var onBackup = share > SmallChange;
+        if (organization.OnBackupFuel.TryGetValue(commune.Id, out var before) && before == onBackup)
+            return;
+        organization.OnBackupFuel[commune.Id] = onBackup;
+        var (avoided, wanted) = (Energy.BackupFuelOf(concerned[0])!, Energy.FuelOf(concerned[0]));
+        var law = DecidingLawFor(World.LawBook, Bricks.HeatingWith(avoided), concerned[0])?.Name;
+        Record(organization, OrganizationDecisionKind.Fuel, onBackup
+            ? $"{commune.Name} : « {ProductName(wanted)} » manque, {share:P0} du chauffage vient encore du combustible « {ProductName(avoided)} », à éviter d'après la loi « {law} »"
+            : $"{commune.Name} : tout le chauffage vient du combustible « {ProductName(wanted)} », comme le demande la loi « {law} »");
     }
 
     /// <summary>Pollution pour une unité de ce combustible, d'après le type de bâtiment le plus propre qui l'extrait.</summary>
@@ -358,15 +427,19 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>Le rang de service d'un bâtiment quand l'énergie manque, selon la règle de l'organisme qui sert sa commune.</summary>
+    /// <summary>
+    /// Le rang de service d'un bâtiment quand l'énergie manque : dans une commune où une loi sert les logements d'abord, eux ;
+    /// ailleurs, selon la règle de l'organisme qui sert la commune.
+    /// </summary>
     private Func<Structure, int>? EnergyServiceRank()
     {
-        if (World.Organizations.Values.All(o => o.Settings.ServeFirst == OrganizationPriority.None))
+        var byLaw = World.Structures.Values.Where(b => b.Rules.HousingFirst).Select(World.CommuneOf).OfType<string>().ToHashSet();
+        if (byLaw.Count == 0 && World.Organizations.Values.All(o => o.Settings.ServeFirst == OrganizationPriority.None))
             return null;
         var priorities = World.Communes.ToDictionary(c => c.Id, c =>
             World.OrganizationServing(c.Id, OrganizationDomain.Energy) is { } organization && World.OrganizationStaffingOf(organization.Id) > 0
                 ? organization.Settings.ServeFirst : OrganizationPriority.None);
-        return building => Organizations.ServiceRank(
+        return building => World.CommuneOf(building) is { } place && byLaw.Contains(place) ? building.Rules.HousingFirst ? 0 : 1 : Organizations.ServiceRank(
             World.CommuneOf(building) is { } communeId ? priorities.GetValueOrDefault(communeId) : OrganizationPriority.None, building);
     }
 

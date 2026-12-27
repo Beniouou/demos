@@ -27,6 +27,9 @@ public enum LawVoteOutcome
     LockedAbove,
     AlreadyVoted,
     NotEnoughLegitimacy,
+
+    /// <summary>Des lois interdiraient tous les combustibles du chauffage à un même bâtiment.</summary>
+    NoFuelLeft,
 }
 
 /// <summary>

@@ -11,7 +11,8 @@ public sealed record BrickPoles(IReadOnlyList<Orientation> Raise, IReadOnlyList<
 
 /// <summary>
 /// Brique du catalogue : son domaine, sa famille, les sujets qu'elle accepte, son curseur (valeur par défaut, bornes),
-/// son poids et ses pôles. Une autorisation ou interdiction a un curseur de 0 (interdit) à 1 (autorisé).
+/// son poids et ses pôles. Une autorisation ou interdiction a un curseur de 0 (interdit) à 1 (autorisé) ; quand
+/// <c>Middle</c> nomme une position du milieu (« à éviter »), elle a trois positions et rien entre elles.
 /// </summary>
 public sealed record BrickDefinition(
     string Id,
@@ -24,8 +25,12 @@ public sealed record BrickDefinition(
     double Max,
     IReadOnlyList<BrickPoles> Poles,
     double Weight = 1,
-    string? Description = null)
+    string? Description = null,
+    string? Middle = null)
 {
+    /// <summary>La valeur de la position du milieu, pour une brique à trois positions (voir <see cref="Middle"/>).</summary>
+    public double MiddleValue => (Min + Max) / 2;
+
     /// <summary>Les pôles d'un mouvement du curseur, pour un sujet : ceux de la règle de ce sujet, sinon ceux de la règle générale.</summary>
     public IReadOnlyList<Orientation> PolesOf(LawSubject subject, bool raise)
     {
@@ -85,6 +90,8 @@ public sealed record LawCatalogue(
                 return $"la brique « {brick.Name} » n'accepte pas ce sujet";
             if (setting.Value < brick.Min || setting.Value > brick.Max)
                 return $"le curseur de « {brick.Name} » sort de ses bornes";
+            if (brick.Middle is not null && setting.Value != brick.Min && setting.Value != brick.MiddleValue && setting.Value != brick.Max)
+                return $"« {brick.Name} » n'a que trois positions";
         }
 
         return law.Bricks.GroupBy(b => (b.Brick, b.Subject)).Any(g => g.Count() > 1)

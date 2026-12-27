@@ -14,6 +14,7 @@ public sealed record OrganizationBuildingView(string Id, string Name, string Com
 /// <param name="CoverageLastMonth">Part des besoins de son domaine couverte dans son territoire le mois fini ; null avant la fin du premier.</param>
 /// <param name="MonthlyWages">Salaires de sa direction et de ses bâtiments pour 30 jours, à leurs postes ouverts.</param>
 /// <param name="Decisions">Ses dernières décisions, la plus récente d'abord, avec leur raison.</param>
+/// <param name="HousingFirstLaw">La loi qui sert les logements d'abord dans son territoire : elle remplace sa règle « Servir d'abord ». Null sans loi.</param>
 public sealed record OrganizationView(
     string Id,
     string Name,
@@ -30,7 +31,18 @@ public sealed record OrganizationView(
     double? CoverageLastMonth,
     double MonthlyWages,
     IReadOnlyList<OrganizationBuildingView> Buildings,
-    IReadOnlyList<OrganizationDecision> Decisions);
+    IReadOnlyList<OrganizationDecision> Decisions,
+    string? HousingFirstLaw = null);
+
+/// <summary>Ce que les lois sur l'énergie imposent à un bâtiment, avec le nom de chaque loi (null sans loi).</summary>
+/// <param name="Fuel">Le combustible qu'il utilise vraiment, lois comprises.</param>
+/// <param name="BannedFuel">Le combustible interdit ; ne pas laisser le joueur le choisir.</param>
+/// <param name="AvoidedFuel">Le combustible à éviter : il ne sert que de secours.</param>
+/// <param name="BackupShare">Part du chauffage de la veille prise à ce combustible de secours.</param>
+/// <param name="FreeWaterPayer">L'entité qui paie son eau.</param>
+/// <param name="FreeWaterShare">La part de l'eau achetée que cette entité paie.</param>
+public sealed record EnergyRulesView(string Fuel, string? BannedFuel, string? BannedFuelLaw, string? AvoidedFuel, string? AvoidedFuelLaw,
+    double BackupShare, string? FreeWaterPayer, double FreeWaterShare, string? FreeWaterLaw, string? HousingFirstLaw);
 
 /// <summary>Ce qu'il faut pour créer un organisme, avant de valider.</summary>
 /// <param name="MonthlyWages">Salaires de sa direction et des bâtiments choisis pour 30 jours, à leurs postes ouverts aujourd'hui.</param>
@@ -69,6 +81,28 @@ public sealed partial class GameView
             simulation.OrganizationProblem(domain, managerId, buildingIds));
     }
 
+    /// <summary>Ce qu'un brouillon de loi changerait à l'énergie : à montrer avant le vote.</summary>
+    public EnergyLawImpact EnergyImpactOf(string draftId) => simulation.EnergyImpactOf(draftId);
+
+    /// <summary>Ce que les lois sur l'énergie imposent à ce bâtiment ; null s'il n'existe pas.</summary>
+    public EnergyRulesView? EnergyRulesOf(string buildingId)
+    {
+        if (!World.Structures.TryGetValue(buildingId, out var building) || building.Kind != StructureKind.Building)
+            return null;
+        var book = World.LawBook;
+        var ruled = building with { Laws = book.RulesFor(building) };
+        var rules = ruled.Rules;
+        return new EnergyRulesView(Energy.FuelOf(ruled), rules.BannedFuel,
+            rules.BannedFuel is { } fuel ? simulation.LawForbiddingFuel(fuel, building)?.Name : null,
+            rules.AvoidedFuel,
+            rules.AvoidedFuel is { } avoided ? Simulation.DecidingLawFor(book, Bricks.HeatingWith(avoided), building)?.Name : null,
+            World.BackupHeatingShares.GetValueOrDefault(buildingId),
+            rules.FreeWaterPayerId is { } payerId ? World.Structures.GetValueOrDefault(payerId)?.Name : null,
+            rules.FreeWaterShare,
+            rules.FreeWaterPayerId is null ? null : Simulation.DecidingLawFor(book, Bricks.FreeWater, building)?.Name,
+            rules.HousingFirst ? Simulation.DecidingLawFor(book, Bricks.HousingFirst, building)?.Name : null);
+    }
+
     private OrganizationView DescribeOrganization(Organization organization)
     {
         var structure = World.Structures[organization.Id];
@@ -80,7 +114,10 @@ public sealed partial class GameView
             structure.Jobs, World.OrganizationStaffingOf(organization.Id),
             organization.CoverageThisMonth, organization.CoverageLastMonth,
             MonthlyWagesOf(structure) + buildings.Sum(MonthlyWagesOf),
-            buildings.Select(DescribeMember).ToList(), organization.Decisions.ToList());
+            buildings.Select(DescribeMember).ToList(), organization.Decisions.ToList(),
+            World.Structures.Values.Where(b => b.Rules.HousingFirst && World.CommuneOf(b) is { } communeId
+                    && World.OrganizationServing(communeId, organization.Domain) == organization)
+                .Select(b => Simulation.DecidingLawFor(World.LawBook, Bricks.HousingFirst, b)?.Name).FirstOrDefault());
     }
 
     private OrganizationBuildingView DescribeMember(Structure building) => new(building.Id, World.DisplayNameOf(building),

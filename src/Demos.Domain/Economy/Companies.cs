@@ -28,7 +28,7 @@ public static class Companies
         var energy = priceOf is null
             ? 0
             : Energy.UnitsOf(building) * (Energy.HeatingPerUnit * Energy.HeatingFactor(Shared.Season.Winter)
-                * priceOf(building.HeatingProductId ?? Energy.DefaultHeating) + Energy.WaterPerUnit * priceOf(Energy.Water));
+                * priceOf(Energy.FuelOf(building)) + Energy.WaterPerUnit * priceOf(Energy.Water));
         return (days ?? ReserveDays) * (wages + energy);
     }
 

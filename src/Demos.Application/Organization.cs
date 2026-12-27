@@ -110,6 +110,9 @@ public sealed class Organization(string id, string managerId, OrganizationDomain
     /// <summary>Les bâtiments dont les postes étaient fixés à la main avant d'entrer dans l'organisme : ils le redeviennent en sortant.</summary>
     public HashSet<string> HandSetBefore { get; } = [];
 
+    /// <summary>Les communes où une loi demande d'éviter un combustible : vrai si le secours y servait au dernier relevé.</summary>
+    public Dictionary<string, bool> OnBackupFuel { get; } = [];
+
     /// <summary>Ses dernières décisions, la plus récente d'abord.</summary>
     public IReadOnlyList<OrganizationDecision> Decisions => _decisions;
 

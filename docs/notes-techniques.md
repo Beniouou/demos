@@ -285,9 +285,19 @@ au moins un mois de budget) : `PayOrganizationBudget` ne verse que ce qui manque
 production du jour, avant `CollectEarnings` ; `World.MonthlySalesOf` relève celles de tous les bâtiments publics. Budget proposé : `Simulation.SuggestedOrganizationBudget`
 (postes de `PostsNeeded` par saison, sans refaire les réserves, + 10 % − ventes), lu par `PlanOrganization` selon l'objectif.
 Décisions : `Simulation.Organizations.Energy.cs` (combustible, puis chantier, puis postes ; seuils en constantes de ce fichier).
+Argent compté : `SetPosts` paie l'eau, puis `PostsNeeded(minimum: true)` (besoins jusqu'au mois suivant, stock compris), puis marge et
+réserves ; `Blocked` seulement sous ce minimum. Avant le premier jour, `WorkersOrPosts` remplace `World.Workers`, encore vide.
 Priorité en cas de manque : `EnergyServiceRank` passé à `Energy.RunDaily`. Charge : `EntityLoad.OrganizedBuildings` et
 `Organizations`. Réglages `extensionOrganizedWeight`, `organization*`. Lecture : `GameView.Organizations.cs`. Affichage : section Interface
 (`note-interface-organismes.md`). Tests `OrganizationTests`. Sans organisme, la référence ne change pas.
+Lois sur l'énergie (décidé et codé le 27 décembre 2026 ; domaine `energie` de `lois.json`, 4 briques, 5 modèles) :
+`AppliedLaws.BannedFuel`, `AvoidedFuel`, `FreeWaterPayerId`, `FreeWaterShare`, `HousingFirst`, posés par `LawBook.RulesFor`. Combustible utilisé : `Energy.FuelOf`
+(jamais `HeatingProductId` seul, qui reste le choix). Trois positions : `BrickDefinition.Middle` nomme celle du milieu
+(0,5 = à éviter). Un combustible à éviter sert de secours (`Energy.BackupFuelOf`, relevé `World.BackupHeatingShares`) ;
+`Simulation.AddBackupHeating` l'ajoute aux besoins, sinon la mine fermerait. Eau gratuite : `Supply.Acquire(sponsored:)`, payée par le niveau de
+`LawBook.DecidingLaw` (caisse de la commune, sinon trésor sous `TreasuryFlow.FreeWater`) ; relevé `World.FreeWaterPaid`. Priorité :
+`EnergyServiceRank`. Interdire les deux combustibles à un même bâtiment : `LawVoteOutcome.NoFuelLeft`. Estimation avant le vote :
+`Simulation.EnergyLaws.cs` (`EnergyImpactOf`) ; lecture : `GameView.EnergyRulesOf`. Tests `EnergyLawTests`.
 
 ## Carte & Géographie : état actuel (résumé)
 

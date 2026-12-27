@@ -22,6 +22,15 @@ public static class Bricks
     public const string Clearing = "defrichement";
     public const string UnemploymentBenefit = "allocation-chomage";
 
+    /// <summary>Le domaine « Énergie » (décidé le 27 décembre 2026) : l'eau payée par l'entité qui vote la loi.</summary>
+    public const string FreeWater = "eau-gratuite";
+
+    /// <summary>Quand l'eau ou le combustible manque, les logements passent d'abord.</summary>
+    public const string HousingFirst = "logements-servis-d-abord";
+
+    /// <summary>La brique qui permet ou interdit un combustible pour le chauffage (« chauffage-charbon »).</summary>
+    public static string HeatingWith(string fuelId) => $"chauffage-{fuelId}";
+
     /// <summary>Prêts aux communes (décidé le 8 décembre 2026) : le plafond par commune ; 0 (sans loi) : pas de prêt.</summary>
     public const string CommuneLoanCeiling = "pret-communes";
 
@@ -124,6 +133,8 @@ public sealed class LawBook(
     public AppliedLaws RulesFor(Structure building)
     {
         bool Targeted(LawSubject subject) => Targets(subject, building);
+        var (banned, avoided) = FuelRulesFor(building);
+        var freeWater = Math.Clamp(LegislatedValue(Bricks.FreeWater, building.Id, Targeted) ?? 0, 0, 1);
         double Factor(string brickId) => Math.Max(0, 1 + (LegislatedValue(brickId, building.Id, Targeted) ?? 0));
 
         Dictionary<Rank, double>? minimumWages = null;
@@ -147,7 +158,12 @@ public sealed class LawBook(
             ValueFor(Bricks.PaymentInKind, building) >= 0.5,
             Factor(Bricks.CompanyTax),
             MayRefuse(Ownership.Private),
-            MayRefuse(Ownership.Cooperative));
+            MayRefuse(Ownership.Cooperative),
+            banned,
+            avoided,
+            freeWater > 0 ? DecidingLaw(Bricks.FreeWater, building.Id, Targeted)?.StructureId : null,
+            freeWater,
+            building.HousingPlaces > 0 && LegislatedValue(Bricks.HousingFirst, building.Id, Targeted) >= 0.5);
 
         // La brique « Choix des fournisseurs publics » : son sujet est la sorte de vendeur refusée, pas le bâtiment.
         // Sans loi, le refus est permis.
@@ -155,6 +171,48 @@ public sealed class LawBook(
             (LegislatedValue(Bricks.SupplierChoice, building.Id,
                 subject => subject.Kind == SubjectKind.Everyone
                     || subject.Kind == SubjectKind.Ownership && subject.Values.Contains(seller.ToString())) ?? 1) >= 0.5;
+    }
+
+    /// <summary>Vrai si une loi interdit ce combustible pour le chauffage de ce bâtiment.</summary>
+    public bool ForbidsHeating(string fuelId, Structure building) =>
+        LegislatedValue(Bricks.HeatingWith(fuelId), building.Id, subject => Targets(subject, building)) < 0.25;
+
+    /// <summary>Vrai si une loi demande d'éviter ce combustible, sans l'interdire.</summary>
+    public bool DiscouragesHeating(string fuelId, Structure building) =>
+        LegislatedValue(Bricks.HeatingWith(fuelId), building.Id, subject => Targets(subject, building)) is >= 0.25 and < 0.75;
+
+    /// <summary>
+    /// Le combustible interdit et le combustible à éviter pour ce bâtiment. Une interdiction l'emporte sur une demande. Quand des
+    /// lois visent de même tous les combustibles, aucune ne compte : on ne laisse pas un bâtiment sans chauffage (le vote le
+    /// refuse, mais un bâtiment construit plus tard peut s'y trouver), et tout éviter ne dit rien.
+    /// </summary>
+    private (string? Banned, string? Avoided) FuelRulesFor(Structure building)
+    {
+        var banned = Energy.HeatingFuels.Where(f => ForbidsHeating(f, building)).ToList();
+        if (banned.Count > 0)
+            return (banned.Count == 1 ? banned[0] : null, null);
+        var avoided = Energy.HeatingFuels.Where(f => DiscouragesHeating(f, building)).ToList();
+        return (null, avoided.Count == 1 ? avoided[0] : null);
+    }
+
+    /// <summary>
+    /// La loi qui fixe une brique dans une structure : celle du niveau le plus bas qui légifère, sauf brique verrouillée plus
+    /// haut ; null sans loi. Son niveau est l'entité qui paie, pour une loi qui coûte.
+    /// </summary>
+    public Law? DecidingLaw(string brickId, string structureId, Func<LawSubject, bool> applies)
+    {
+        Law? deciding = null;
+        foreach (var level in ChainOf(structureId))
+        {
+            var here = Laws.Where(law => law.StructureId == level && law.Bricks.Any(s => s.Brick == brickId && applies(s.Subject))).ToList();
+            if (here.Count == 0)
+                continue;
+            deciding = here[^1];
+            if (here.Any(law => law.Bricks.Any(s => s.Brick == brickId && applies(s.Subject) && s.Locked)))
+                break;
+        }
+
+        return deciding;
     }
 
     /// <summary>
@@ -207,7 +265,7 @@ public sealed class LawBook(
     public (double Amount, string? PayerId) UnemploymentBenefitOf(SocialClass socialClass)
     {
         var place = socialClass.CommuneId ?? Structures.Values.FirstOrDefault(s => s.IsNational)?.Id;
-        if (place is null || Catalogue.BrickOf(Bricks.UnemploymentBenefit) is not { } brick)
+        if (place is null || Catalogue.BrickOf(Bricks.UnemploymentBenefit) is null)
             return (0, null);
 
         bool ForClass(LawSubject subject) => subject.Kind switch
@@ -216,18 +274,7 @@ public sealed class LawBook(
             SubjectKind.Rank => subject.Values.Contains(socialClass.Rank.ToString()),
             _ => false,
         };
-        string? payer = null;
-        foreach (var level in ChainOf(place))
-        {
-            var settings = Laws.Where(law => law.StructureId == level).SelectMany(law => law.Bricks)
-                .Where(s => s.Brick == brick.Id && ForClass(s.Subject)).ToList();
-            if (settings.Count == 0)
-                continue;
-            payer = level;
-            if (settings.Any(s => s.Locked))
-                break;
-        }
-
+        var payer = DecidingLaw(Bricks.UnemploymentBenefit, place, ForClass)?.StructureId;
         return payer is null ? (0, null) : (Math.Max(0, LegislatedValue(Bricks.UnemploymentBenefit, place, ForClass) ?? 0), payer);
     }
 

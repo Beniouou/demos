@@ -939,7 +939,7 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// <summary>
     /// Commission des lois : vote un brouillon. La légitimité est payée tout de suite et le coût est figé ; le changement
     /// entre en vigueur le 1er du mois suivant. Rien ne change si le vote est impossible (loi non valable, niveau inconnu,
-    /// brique verrouillée plus haut, loi déjà en attente, légitimité insuffisante).
+    /// brique verrouillée plus haut, plus aucun combustible permis, loi déjà en attente, légitimité insuffisante).
     /// </summary>
     public LawVoteOutcome TryVote(string draftId)
     {
@@ -957,6 +957,8 @@ public sealed partial class Simulation(World world, GameClock clock)
         var book = World.LawBook;
         if (draft.Kind != LawChangeKind.Repeal && draft.Law.Bricks.Any(s => book.IsLockedAbove(draft.Law, s)))
             return LawVoteOutcome.LockedAbove;
+        if (LeavesNoFuel(draft))
+            return LawVoteOutcome.NoFuelLeft;
 
         // Voter à crédit (décidé le 23 novembre 2026) : un pôle peut s'endetter jusqu'au plafond ; les classes qui
         // acceptent la loi remboursent ensuite la dette.
@@ -989,6 +991,9 @@ public sealed partial class Simulation(World world, GameClock clock)
     public bool EnactAtStart(Law law)
     {
         if (!World.Structures.ContainsKey(law.StructureId) || World.LawCatalogue.ProblemWith(law) is not null)
+            return false;
+
+        if (LeavesNoFuel(new LawDraft("", LawChangeKind.Enact, law)))
             return false;
 
         World.AddLaw(law);
@@ -1122,8 +1127,15 @@ public sealed partial class Simulation(World world, GameClock clock)
             World.AppliedSales = SupplySettings.ApplySales(World.Structures, World.SupplySettingsOf, World.Produced, World.MarketOf, World.AppliedSales);
         AddBuildingTraffic();
         CountProduction();
+        World.FreeWaterPaid.Clear();
+        World.BackupHeatingShares.Clear();
         World.EnergyShares = Energy.RunDaily(World.Structures, World.TierOf, Clock.Season, World.MarketOf, World.Treasury, World.CommuneFundOf,
-            World.CompanyFundOf, World.ClassesById, World.FuelStockOf, World.HeatsAllYear, EnergyServiceRank());
+            World.CompanyFundOf, World.ClassesById, World.FuelStockOf, World.HeatsAllYear, EnergyServiceRank(),
+            // Une commune paie l'eau gratuite de sa loi sur sa caisse, l'État et une préfecture sur le trésor.
+            payerId => World.Structures.TryGetValue(payerId, out var payer) && payer.IsCommune
+                ? World.CommuneFundOf(payerId) : World.Treasury.Under(TreasuryFlow.FreeWater),
+            (payerId, amount) => World.FreeWaterPaid[payerId] = World.FreeWaterPaid.GetValueOrDefault(payerId) + amount,
+            (buildingId, share) => World.BackupHeatingShares[buildingId] = share);
         RecordEnergyCoverage();
         // Les outils s'usent ; chaque bâtiment rachète ce qui lui manque (décidé le 20 novembre 2026).
         Tools.RunDaily(World.Structures, World.Products, World.MarketOf, World.Treasury, World.CommuneFundOf, World.CompanyFundOf,
@@ -1143,6 +1155,7 @@ public sealed partial class Simulation(World world, GameClock clock)
         // lendemain matin : partis avant les repas, ils compteraient deux fois (le jour même et pour le lendemain).
         var buildingDemand = Trade.BuildingDemand(World.Structures, World.Workers, World.TierOf, Clock.Season, World.HeatsAllYear,
             World.ToolsOf, World.Products.FirstOrDefault(p => p.Id == Tools.ProductId)?.UsageDays);
+        AddBackupHeating(buildingDemand, World.Structures, Clock.Season);
         // Ce qui est déjà en route vers chaque commune (hors lignes), lu avant les départs du soir.
         var comingTo = new Dictionary<(string, string), double>();
         foreach (var shipment in World.ShipmentsInTransit.Where(s => s.ClientId is null))

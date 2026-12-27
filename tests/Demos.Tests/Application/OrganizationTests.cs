@@ -451,6 +451,51 @@ public class OrganizationTests
     }
 
     [Fact]
+    public void Le_budget_propose_est_juste_avant_meme_le_premier_jour()
+    {
+        var simulation = Start();
+        double Suggested() => new GameView(simulation).PlanOrganization(OrganizationDomain.Energy, Capital, EnergyBuildings).SuggestedBudget;
+
+        var before = Suggested();
+        for (var day = 0; day < 5; day++)
+            simulation.AdvanceDay();
+
+        // Au premier jour, les ventes ne sont pas encore connues : un peu plus, jamais nettement moins.
+        Assert.InRange(before, Suggested() * 0.95, Suggested() * 1.4);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(60)]
+    public void Au_budget_propose_il_ne_signale_pas_de_faux_manque(int day)
+    {
+        var simulation = Start();
+        for (var i = 0; i < day; i++)
+            simulation.AdvanceDay();
+        var budget = new GameView(simulation).PlanOrganization(OrganizationDomain.Energy, Capital, EnergyBuildings).SuggestedBudget;
+        var organization = Create(simulation, new OrganizationSettings(MonthlyBudget: budget), buildings: EnergyBuildings);
+
+        for (var month = 0; month < 8; month++)
+            AdvanceToNextMonth(simulation);
+
+        Assert.True(organization.CoverageLastMonth > 0.97);
+        Assert.DoesNotContain(organization.Decisions, d => d.Kind == OrganizationDecisionKind.Blocked);
+    }
+
+    [Fact]
+    public void Un_budget_trop_bas_est_toujours_signale()
+    {
+        var simulation = Start();
+        var organization = Create(simulation, new OrganizationSettings(MonthlyBudget: 3_000), buildings: EnergyBuildings);
+
+        AdvanceToNextMonth(simulation);
+        AdvanceToNextMonth(simulation);
+
+        Assert.Contains(organization.Decisions, d => d.Kind == OrganizationDecisionKind.Blocked && d.Text.Contains("sa caisse ne suffit pas"));
+    }
+
+    [Fact]
     public void Le_budget_propose_ne_paie_que_les_postes_necessaires()
     {
         var simulation = Start();
