@@ -84,17 +84,20 @@ public class OrganizationPageTests
     }
 
     [Fact]
-    public void Un_organisme_dissous_ne_montre_pas_son_identifiant_dans_les_depenses_de_legitimite()
+    public void Un_organisme_dissous_garde_son_nom_dans_les_depenses_de_legitimite()
     {
         var simulation = PrototypeScenario.Create(GameData.Content());
         simulation.World.Legitimacy.Add(Simulation.OrganizationPole, 100);
-        var organization = simulation.TryCreateOrganization(OrganizationDomain.Energy, Capital, "Les Eaux", ["puits"], new OrganizationSettings()).Organization!;
-        var view = new GameView(simulation);
-        Assert.Equal("Création de Les Eaux", OrganizationText.Creation(view.NameOf(organization.Id)));
+        Organization Create(string name) =>
+            simulation.TryCreateOrganization(OrganizationDomain.Energy, Capital, name, ["puits"], new OrganizationSettings()).Organization!;
+        var first = Create("Les Eaux");
+        simulation.DissolveOrganization(first.Id);
+        // Le suivant reprend l'identifiant libéré, et porte le nom d'un identifiant de bâtiment : aucun ne doit changer les noms affichés.
+        Assert.Equal(first.Id, Create("mine").Id);
 
-        simulation.DissolveOrganization(organization.Id);
+        var spendings = new GameView(simulation).LegitimacyLedger().Spendings.Where(s => s.Kind == LegitimacySpendingKind.Organization);
 
-        Assert.DoesNotContain(organization.Id, OrganizationText.Creation(view.NameOf(organization.Id)));
+        Assert.Equal(["Création de mine", "Création de Les Eaux"], spendings.Select(s => OrganizationText.Creation(s.Subject)));
     }
 
     [Fact]

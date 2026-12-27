@@ -36,7 +36,7 @@ public sealed partial class GameView
         }).ToList();
 
         var spendings = ledger.Spendings.Reverse().Select(s => new LegitimacySpendingView(s.Date, s.Pole, s.Amount, s.Kind,
-            s.Kind is LegitimacySpendingKind.LawVote or LegitimacySpendingKind.VoteCancelled ? s.Subject : NameOf(s.Subject))).ToList();
+            s.Kind is LegitimacySpendingKind.LawVote or LegitimacySpendingKind.VoteCancelled or LegitimacySpendingKind.Organization ? s.Subject : NameOf(s.Subject))).ToList();
 
         _ledgerKey = key;
         _ledgerView = new LegitimacyLedgerView(days.Count, gains, spendings);

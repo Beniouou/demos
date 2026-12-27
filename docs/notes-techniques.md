@@ -915,6 +915,7 @@ Lois sur l'énergie (décidé et codé le 27 décembre 2026 ; domaine `energie` 
   par jour. **Préfectures** : poste nommé dans `BudgetText`, caisse, habitants, dotation et postes pourvus dans `StructurePage`
   (en rouge : siège vide ou en chantier), « payée par » dans `ConstructionPage` (`GrantPayer`). Essai `--verifier-organisme
   <dossier>` (avec une fenêtre : vrais boutons sur deux mois, 20 captures, « ERROR » sinon ; `OrganizationPage.Check.cs`).
+  Le relevé de la légitimité garde le nom d'un organisme, pas son identifiant, qui sert au suivant une fois libéré.
   Tests `OrganizationPageTests`.
 - Lois sur l'énergie affichées, **codé le 27 décembre 2026**, aucune règle changée. Textes dans `EnergyLawText` (sans Godot) ;
   `EnergyLawText.Value(définition, valeur)` remplace `SheetText.Value` : position du milieu nommée, eau gratuite en %. **Éditeur de

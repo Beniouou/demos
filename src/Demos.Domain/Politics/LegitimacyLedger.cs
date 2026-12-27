@@ -35,7 +35,8 @@ public readonly record struct LegitimacyGainKey(Orientation Pole, string LawId, 
 
 /// <summary>
 /// Une dépense de légitimité : sa date, son pôle, le montant (négatif quand la légitimité est rendue, à l'annulation d'un
-/// vote), son motif et ce qu'elle visait (l'identifiant d'une loi, d'une commune, d'un bâtiment…).
+/// vote), son motif et ce qu'elle visait (l'identifiant d'une commune, d'un bâtiment… ; le nom d'un organisme,
+/// qui peut être dissous et dont l'identifiant sert alors au suivant).
 /// </summary>
 public sealed record LegitimacySpending(DateOnly Date, Orientation Pole, double Amount, LegitimacySpendingKind Kind, string Subject);
 

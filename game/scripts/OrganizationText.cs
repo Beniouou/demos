@@ -109,13 +109,8 @@ public static class OrganizationText
             + $"En créer un autre coûtera de nouveau {legitimacyCost:0.#} de légitimité CO.";
     }
 
-    /// <summary>
-    /// Le motif d'une dépense de légitimité. Un organisme dissous n'a plus de nom, seulement son identifiant : on ne le montre pas.
-    /// </summary>
-    public static string Creation(string subject) =>
-        subject.StartsWith("organisme-") && subject["organisme-".Length..].All(char.IsAsciiDigit)
-            ? "Création d'un organisme (dissous depuis)"
-            : $"Création de {subject}";
+    /// <summary>Le motif d'une dépense de légitimité ; le relevé garde le nom, même une fois l'organisme dissous.</summary>
+    public static string Creation(string name) => $"Création de {name}";
 
     public static string ManagedBy(string name) => $"Géré par {name}";
 

@@ -203,7 +203,12 @@ public partial class OrganizationPage
             await Frames();
             Expect(view.OrganizationList().Count == 0 && page._empty.Visible, "l'organisme n'est pas dissous");
             await Shot("15-dissous");
+            // Le relevé garde 30 jours : un organisme créé et dissous aujourd'hui y laisse son nom.
+            var brief = simulation.TryCreateOrganization(OrganizationDomain.Energy, commune, "Régie des eaux", ["puits"], new OrganizationSettings()).Organization;
+            Expect(brief is not null && simulation.DissolveOrganization(brief.Id), "l'organisme d'un jour n'est pas créé puis dissous");
             hud.Menu.OpenTab(MainMenu.PoliticsMenu, "Légitimité de la nation");
+            Expect(view.LegitimacyLedger().Spendings.Any(s => LegitimacyText.Spending(s) == "Création de Régie des eaux"),
+                "l'organisme dissous a perdu son nom dans les dépenses de légitimité");
             await Shot("16-legitimite");
 
             await Prefecture(commune);

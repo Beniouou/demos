@@ -52,7 +52,7 @@ public sealed partial class Simulation
         while (World.IsIdTaken($"organisme-{number}"))
             number++;
         var id = $"organisme-{number}";
-        World.Legitimacy.TrySpend(OrganizationPole, Balance.Current.OrganizationLegitimacyCost, LegitimacySpendingKind.Organization, id);
+        World.Legitimacy.TrySpend(OrganizationPole, Balance.Current.OrganizationLegitimacyCost, LegitimacySpendingKind.Organization, name.Trim());
         var organization = new Organization(id, managerId, domain, Cleaned(settings), Clock.Today);
         World.AddOrganization(new Structure(id, name.Trim(), StructureKind.Organization, managerId, Jobs: 1, MainRank: Rank.Executives,
             Wages: new Dictionary<Rank, double> { [Rank.Executives] = Balance.Current.OrganizationDirectorWage }, OrganizationId: id), organization);
