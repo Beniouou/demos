@@ -84,10 +84,13 @@ public static class Energy
         Func<Structure, Treasury>? companyFundOf,
         IReadOnlyDictionary<string, SocialClass> classesById,
         Func<Structure, Inventory>? fuelStockOf = null,
-        Func<Structure, bool>? constantHeatingOf = null)
+        Func<Structure, bool>? constantHeatingOf = null,
+        Func<Structure, int>? serviceRankOf = null)
     {
         var shares = new Dictionary<string, double>();
-        foreach (var building in structures.Values.Where(s => s.Kind == StructureKind.Building))
+        // Qui se sert d'abord quand l'énergie manque : l'ordre des bâtiments, sauf priorité fixée à un organisme.
+        var buildings = structures.Values.Where(s => s.Kind == StructureKind.Building);
+        foreach (var building in serviceRankOf is null ? buildings : buildings.OrderBy(serviceRankOf))
         {
             var units = UnitsOf(building);
             var tier = tierOf(building);

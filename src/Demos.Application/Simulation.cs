@@ -59,6 +59,8 @@ public sealed partial class Simulation(World world, GameClock clock)
         // Les dotations du mois arrivent dans les caisses des communes avant la journée de travail.
         PayGrantsIfDue();
         PayPrefectureGrantsIfDue();
+        // Puis chaque organisme reçoit son budget et prend ses décisions du mois (décidé le 27 décembre 2026).
+        RunOrganizationsMonthly();
 
         RunDailyCalculations();
 
@@ -100,7 +102,12 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// la commune et dont le siège est bâti, qui paie cette part à la place de l'État.
     /// </remarks>
     public ConstructionOutcome Build(Structure structure, PaymentMode mode, Point2D? position = null, double size = 1,
-        double projectGrantShare = 0, string? grantPrefectureId = null)
+        double projectGrantShare = 0, string? grantPrefectureId = null) =>
+        Build(structure, mode, position, size, projectGrantShare, grantPrefectureId, null);
+
+    /// <summary>Le même chantier ; avec <paramref name="organization"/>, c'est la caisse de cet organisme qui le paie, seule.</summary>
+    private ConstructionOutcome Build(Structure structure, PaymentMode mode, Point2D? position, double size,
+        double projectGrantShare, string? grantPrefectureId, Organization? organization)
     {
         if (World.IsIdTaken(structure.Id)
             || structure.TypeId is not { } typeId
@@ -128,11 +135,13 @@ public sealed partial class Simulation(World world, GameClock clock)
         }
 
         var share = ProjectGrantShareFor(type, communeId, size, mode, structure.StateOwned, projectGrantShare);
-        var builder = BuilderOf(communeId, structure.StateOwned, share, grantPrefectureId);
+        var builder = organization is null ? BuilderOf(communeId, structure.StateOwned, share, grantPrefectureId)
+            : new Builder(false, null, organization.Fund, UsesReserve: false);
         var plan = PlanMaterials(type.ConstructionMaterials(size), communeId, mode, builder);
         if (!plan.Feasible)
             return new ConstructionOutcome(false, plan, plan.Missing > 1e-6
                 ? $"il manque {plan.Missing:N0} matériaux, ici comme dans les communes avec lesquelles elle échange"
+                : organization is not null ? $"il faut {plan.Money:N0} dans sa caisse pour acheter les matériaux"
                 : MoneyProblem(plan, builder, communeId));
 
         PayConstruction(plan, communeId, builder);
@@ -190,7 +199,8 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// prend gratuitement dans son propre stock. <paramref name="GrantShare"/> : la part payée par une dotation de projet, prise
     /// à la caisse de la préfecture <paramref name="GrantPrefectureId"/>, ou au poste Chantiers de l'État sans préfecture.
     /// </summary>
-    private sealed record Builder(bool StateRun, string? CommuneId, Treasury Fund, double GrantShare = 0, string? GrantPrefectureId = null)
+    private sealed record Builder(bool StateRun, string? CommuneId, Treasury Fund, double GrantShare = 0, string? GrantPrefectureId = null,
+        bool UsesReserve = true)
     {
         /// <summary>Le stock que ce payeur possède dans une commune (null : aucun).</summary>
         public string? OwnSellerIn(string communeId) =>
@@ -258,7 +268,7 @@ public sealed partial class Simulation(World world, GameClock clock)
     {
         var market = World.MarketOf(communeId);
         var own = builder.OwnSellerIn(communeId);
-        var reserve = Math.Min(World.ConstructionReserveOf(communeId).QuantityOf(productId), quantity);
+        var reserve = builder.UsesReserve ? Math.Min(World.ConstructionReserveOf(communeId).QuantityOf(productId), quantity) : 0;
         var missing = quantity - reserve;
         var fromState = mode == PaymentMode.StockFirst && own is not null ? Math.Min(market.QuantityOf(productId, own), missing) : 0;
         missing -= fromState;
@@ -383,7 +393,21 @@ public sealed partial class Simulation(World world, GameClock clock)
     /// Outil d'administration : remplace les paramètres d'un bâtiment (propriétaire, emplois, salaire, production,
     /// places, loyer). Les effets se voient dès le jour suivant.
     /// </summary>
-    public void UpdateBuilding(Structure building) => World.UpdateStructure(building);
+    /// <remarks>
+    /// Un bâtiment confié à un organisme garde les postes et le combustible que celui-ci a choisis : pour les régler à la main,
+    /// il faut d'abord le reprendre (<see cref="RemoveFromOrganization"/>).
+    /// </remarks>
+    public void UpdateBuilding(Structure building)
+    {
+        if (World.Structures.TryGetValue(building.Id, out var current))
+            building = current.OrganizationId is null ? building with { OrganizationId = null }
+                : building with
+                {
+                    OrganizationId = current.OrganizationId, Jobs = current.Jobs, Capacity = current.Capacity,
+                    JobsSetByPlayer = current.JobsSetByPlayer, HeatingProductId = current.HeatingProductId,
+                };
+        World.UpdateStructure(building);
+    }
 
     /// <summary>
     /// Crée une ligne d'approvisionnement du fournisseur vers le client (règle dans <see cref="SupplyLines"/>). Renvoie
@@ -743,6 +767,7 @@ public sealed partial class Simulation(World world, GameClock clock)
         World.AddConstructionSite(new ConstructionSite(building, type.Construction.Days));
         RefreshPrefectureJobs();
         World.RefreshRoadPayers();
+        ReleaseBuildingsOutOfTerritory();
         return prefecture;
     }
 
@@ -760,6 +785,7 @@ public sealed partial class Simulation(World world, GameClock clock)
         World.UpdateStructure(World.Structures[entityId] with { ParentId = newParentId });
         RefreshPrefectureJobs();
         World.RefreshRoadPayers();
+        ReleaseBuildingsOutOfTerritory();
         return true;
     }
 
@@ -1097,7 +1123,8 @@ public sealed partial class Simulation(World world, GameClock clock)
         AddBuildingTraffic();
         CountProduction();
         World.EnergyShares = Energy.RunDaily(World.Structures, World.TierOf, Clock.Season, World.MarketOf, World.Treasury, World.CommuneFundOf,
-            World.CompanyFundOf, World.ClassesById, World.FuelStockOf, World.HeatsAllYear);
+            World.CompanyFundOf, World.ClassesById, World.FuelStockOf, World.HeatsAllYear, EnergyServiceRank());
+        RecordEnergyCoverage();
         // Les outils s'usent ; chaque bâtiment rachète ce qui lui manque (décidé le 20 novembre 2026).
         Tools.RunDaily(World.Structures, World.Products, World.MarketOf, World.Treasury, World.CommuneFundOf, World.CompanyFundOf,
             World.ClassesById, World.ToolStockOf);
@@ -1173,6 +1200,7 @@ public sealed partial class Simulation(World world, GameClock clock)
             // Un nouveau bâtiment reçoit son stock d'outils visé au complet (décidé le 20 novembre 2026).
             if (World.Structures.TryGetValue(building.Id, out var placed))
                 Tools.Equip(placed, World.ToolStockOf(placed));
+            WelcomeOrganizationBuilding(building);
             BuildingCompleted?.Invoke(building);
         }
         // Les chantiers de route finis en fin de journée : la route sert dès le lendemain.
@@ -1188,10 +1216,13 @@ public sealed partial class Simulation(World world, GameClock clock)
 
     private void PaySellers()
     {
-        foreach (var market in World.Markets.Values)
+        // La part des bâtiments confiés à un organisme va d'abord à sa caisse (décidé le 27 décembre 2026).
+        var toOrganizations = PayOrganizationSales();
+        foreach (var (marketCommuneId, market) in World.Markets)
         {
-            foreach (var (sellerId, amount) in market.CollectEarnings())
+            foreach (var (sellerId, earned) in market.CollectEarnings())
             {
+                var amount = Math.Max(0, earned - toOrganizations.GetValueOrDefault((marketCommuneId, sellerId)));
                 // Le propriétaire touche les ventes (décidé le 8 décembre 2026) : ce que la commune a vendu revient à sa
                 // caisse, ce que l'État a vendu au trésor.
                 if (Market.CommuneOfCommuneSeller(sellerId) is { } communeId)

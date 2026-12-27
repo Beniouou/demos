@@ -101,6 +101,10 @@ public readonly record struct Production(string ProductId, double QuantityPerWor
 /// public est communal : la caisse de sa commune paie ses salaires et touche ses ventes, sa production va au stock de la
 /// commune. Un bâtiment de l'État est payé par le trésor, qui touche ses ventes ; sa production va au stock de l'État.
 /// </param>
+/// <param name="OrganizationId">
+/// L'organisme qui gère ce bâtiment public (décidé le 27 décembre 2026) : sa caisse paie les salaires, l'énergie et les outils
+/// du bâtiment et touche ses ventes. Un organisme porte son propre identifiant : il se paie lui-même.
+/// </param>
 public sealed record Structure(
     string Id,
     string Name,
@@ -135,7 +139,8 @@ public sealed record Structure(
     EntityLevel? EntityType = null,
     string? SeatId = null,
     double HousingQuality = 1,
-    bool StateOwned = false)
+    bool StateOwned = false,
+    string? OrganizationId = null)
 {
     public bool IsNational => ParentId is null;
 

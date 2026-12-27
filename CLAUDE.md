@@ -116,8 +116,11 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   Codé le 27 décembre 2026 (préfectures) : une préfecture ne soulage l'État que selon les postes pourvus à son siège (population et bâtiments) ; caisse
   propre (poste Préfectures du budget, 2 ¤ par habitant et par an, proposition), routes entre ses communes et dotation de
   projet payées par elle (`Simulation.Prefectures.cs`, `World.PrefectureFundOf`) ; sortie d'exil avec sièges bâtis.
-  Affichage pas fait : le poste s'affiche encore « Investissements » (`note-interface-prefectures.md`). Organismes :
-  proposition remise à plus tard (Questions).
+  Affichage pas fait : le poste s'affiche encore « Investissements » (`note-interface-prefectures.md`).
+  Codé le 27 décembre 2026 (organismes, étape 1 : énergie) : le joueur crée un organisme, y met des bâtiments publics, fixe
+  objectif, budget et règles ; il décide seul du reste chaque mois (`Simulation.Organizations*.cs`, `World.Organizations`).
+  Pas utilisable en jeu avant le menu Organisme (`note-interface-organismes.md`). Ensuite : lois, puis éducation ; santé et
+  centrales électriques attendent une règle.
 - **Chaînes de haut niveau** : plan et validation dans la carte des chaînes (`chaines.bat`, `ChainServer`), lot 1
   passé au jeu le 1er décembre 2026. Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit.
 - **Lois et politique** (codé) : lois à briques, commission des lois, légitimité par pôle (vote à crédit, usure),

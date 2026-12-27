@@ -260,7 +260,8 @@ public static class WorkDay
         {
             // Un bâtiment communal est payé par la caisse de sa commune seule : le trésor ne prend plus le relais, il verse
             // des dotations (décidé le 25 novembre 2026). Un bâtiment tenu par l'État (sans caisse donnée), par le trésor.
-            var payer = communeFund ?? treasury;
+            // Un bâtiment confié à un organisme, par la caisse de celui-ci (décidé le 27 décembre 2026).
+            var payer = workplace.OrganizationId is not null && companyFundOf is not null ? companyFundOf(workplace) : communeFund ?? treasury;
             paid = Math.Min(totalDue, payer.Balance);
             payer.TrySpend(paid);
         }

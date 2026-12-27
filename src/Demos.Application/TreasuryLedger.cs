@@ -32,6 +32,9 @@ public enum TreasuryFlow
     Supplements,
     Prefectures,
 
+    /// <summary>Le budget des organismes du pays, et le surplus qu'ils rendent (décidé le 27 décembre 2026).</summary>
+    Organizations,
+
     /// <summary>Le reste (actions rares, épreuves, déménagements…).</summary>
     Other,
 }

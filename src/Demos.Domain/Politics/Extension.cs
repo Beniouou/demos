@@ -23,6 +23,8 @@ namespace Demos.Domain.Politics;
 /// Charge hors population que l'entité fait compter à celle qui la contient (avant la part de celle-ci) : la sienne quand son
 /// siège tourne à plein ; s'y ajoute, siège vide ou en chantier, tout ce qu'elle retenait de la charge de ses entités.
 /// </param>
+/// <param name="OrganizedBuildings">Parmi les bâtiments directs, ceux qu'un organisme gère : ils pèsent moins.</param>
+/// <param name="Organizations">Organismes que l'entité a créés : chacun pèse comme un bâtiment géré en direct.</param>
 /// <param name="Staffing">Part des postes pourvus au siège d'une préfecture (0 à 1) ; 1 pour l'État et une commune.</param>
 public sealed record EntityLoad(
     string EntityId,
@@ -35,7 +37,9 @@ public sealed record EntityLoad(
     double Distance = 0,
     double ReportedPopulation = 0,
     double ReportedCharge = 0,
-    double Staffing = 1);
+    double Staffing = 1,
+    int OrganizedBuildings = 0,
+    int Organizations = 0);
 
 /// <summary>
 /// L'extension : plus une entité gère de choses en direct, moins elle les gère bien. Elle se mesure dans chaque entité
@@ -63,7 +67,7 @@ public sealed class Extension
     /// <summary>Calcule la charge de chaque entité politique, d'après les habitants de chaque commune et les distances.</summary>
     /// <param name="staffingOf">
     /// Part des postes pourvus au siège de chaque préfecture, de 0 (vide, ou en chantier) à 1 (décidé le 27 décembre 2026) ;
-    /// null : tous les sièges tournent à plein.
+    /// null : tous les sièges tournent à plein. Pour un organisme, la part des postes pourvus de sa direction.
     /// </param>
     public static Extension Compute(
         IReadOnlyDictionary<string, Structure> structures,
@@ -154,9 +158,15 @@ public sealed class Extension
         var direct = buildings.Count(b => b.Ownership == Ownership.Public);
         var autonomous = buildings.Count - direct;
 
+        // Un bâtiment confié à un organisme pèse moins, selon les postes pourvus de sa direction ; l'organisme pèse comme un
+        // bâtiment chez l'entité qui l'a créé (décidé le 27 décembre 2026).
+        var organized = buildings.Where(b => b.Ownership == Ownership.Public && b.OrganizationId is not null).ToList();
+        var organizations = children.GetValueOrDefault(entity.Id, []).Count(c => c.Kind == StructureKind.Organization);
+        var relief = organized.Sum(b => (1 - settings.ExtensionOrganizedWeight) * Math.Clamp(staffingOf?.Invoke(b.OrganizationId!) ?? 1, 0, 1));
+
         var distance = distanceOf?.Invoke(entity.Id) ?? 0;
         var chargeBelow = subEntities.Sum(l => l.ReportedCharge);
-        var withoutPopulation = Ratio(direct, settings.ExtensionBuildingCapacity)
+        var withoutPopulation = Ratio(direct + organizations - relief, settings.ExtensionBuildingCapacity)
             + settings.ExtensionAutonomousWeight * Ratio(autonomous, settings.ExtensionBuildingCapacity)
             + settings.ExtensionChildWeight * chargeBelow
             + distance;
@@ -164,7 +174,8 @@ public sealed class Extension
         var reportedCharge = withoutPopulation + (1 - staffing) * (1 - settings.ExtensionChildWeight) * chargeBelow;
         var charge = Ratio(population, settings.ExtensionPopulationCapacity) + withoutPopulation;
         var load = new EntityLoad(entity.Id, population, direct, autonomous, withoutPopulation, charge,
-            charge <= 1 ? 1 : 1 / charge, distance, reported, reportedCharge, staffing);
+            charge <= 1 ? 1 : 1 / charge, distance, reported, reportedCharge, staffing,
+            organized.Count, organizations);
         _loads[entity.Id] = load;
         return load;
     }

@@ -272,6 +272,22 @@ préfectures au siège bâti. Lecture : `PrefectureView` (`Staffing`, `Fund`, `R
 `ExtensionTests`. Même règle pour les
 bâtiments : `EntityLoad.ReportedCharge` = sa charge hors population + (1 − postes pourvus) × 90 % de celle que transmettent
 ses entités ; siège vide, tout remonte, plus son propre siège.
+Organismes (décidé et codé le 27 décembre 2026, énergie seulement ; aucun au départ) : `Structure` de type `Organization`
+(parent = l'entité créatrice, emplois = cadres de direction) + état `Organization` (`World.Organizations`, même identifiant :
+`OrganizationSettings`, `OrganizationFund`, ventes, couverture, décisions). Un bâtiment confié porte `Structure.OrganizationId`
+et garde parent, propriétaire et stock ; `World.CompanyFundOf(Structure)` rend alors la caisse de l'organisme, que `Supply.PayerOf`
+et `WorkDay` utilisent pour un bâtiment public. Ses postes passent en `JobsSetByPlayer` (les licenciements n'y touchent plus) et
+`UpdateBuilding` garde ses postes et son combustible ; `World.UpdateStructure` le retire s'il n'est plus public. Règles pures :
+`Domain/Politics/Organization.cs`. Actions, argent et mois : `Simulation.Organizations.cs` (`TryCreateOrganization`,
+`AddToOrganization`, `RemoveFromOrganization`, `SetOrganizationSettings`, `DissolveOrganization` ; `RunOrganizationsMonthly` après
+les dotations : surplus au 1er janvier, budget, décisions). Caisse plafonnée (`Organization.FundCeiling` : 3 × `MonthlySpending`,
+au moins un mois de budget) : `PayOrganizationBudget` ne verse que ce qui manque, `ReturnSurplus` rend ce qui dépasse. Ventes : `PayOrganizationSales` partage `Market.EarnedWith` selon la
+production du jour, avant `CollectEarnings` ; `World.MonthlySalesOf` relève celles de tous les bâtiments publics. Budget proposé : `Simulation.SuggestedOrganizationBudget`
+(postes de `PostsNeeded` par saison, sans refaire les réserves, + 10 % − ventes), lu par `PlanOrganization` selon l'objectif.
+Décisions : `Simulation.Organizations.Energy.cs` (combustible, puis chantier, puis postes ; seuils en constantes de ce fichier).
+Priorité en cas de manque : `EnergyServiceRank` passé à `Energy.RunDaily`. Charge : `EntityLoad.OrganizedBuildings` et
+`Organizations`. Réglages `extensionOrganizedWeight`, `organization*`. Lecture : `GameView.Organizations.cs`. Affichage pas fait
+(`note-interface-organismes.md`). Tests `OrganizationTests`. Sans organisme, la référence ne change pas.
 
 ## Carte & Géographie : état actuel (résumé)
 

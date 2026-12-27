@@ -163,7 +163,7 @@ public sealed class Market(IEnumerable<ProductDefinition> products)
         {
             var taken = quantity * (simple ? offers[sellerId] : ForSale(productId, sellerId)) / available;
             offers[sellerId] -= taken;
-            _earnings[sellerId] = _earnings.GetValueOrDefault(sellerId) + CostOf(productId, taken);
+            Earn(sellerId, productId, CostOf(productId, taken));
         }
 
         Count(_used, productId, quantity);
@@ -223,7 +223,7 @@ public sealed class Market(IEnumerable<ProductDefinition> products)
 
         _offers[productId][sellerId] -= quantity;
         if (payment > 0)
-            _earnings[sellerId] = _earnings.GetValueOrDefault(sellerId) + payment;
+            Earn(sellerId, productId, payment);
         Count(toOtherCommune ? _sent : _used, productId, quantity);
         return true;
     }
@@ -239,11 +239,24 @@ public sealed class Market(IEnumerable<ProductDefinition> products)
             offers[sellerId] *= share;
     }
 
+    // (vendeur, produit) → argent gagné depuis le dernier versement : la part d'un organisme sur les ventes de ses bâtiments.
+    private readonly Dictionary<(string SellerId, string ProductId), double> _earningsByProduct = [];
+
+    /// <summary>Ce qu'un vendeur a gagné avec un produit depuis le dernier versement (compris dans <see cref="CollectEarnings"/>).</summary>
+    public double EarnedWith(string sellerId, string productId) => _earningsByProduct.GetValueOrDefault((sellerId, productId));
+
+    private void Earn(string sellerId, string productId, double amount)
+    {
+        _earnings[sellerId] = _earnings.GetValueOrDefault(sellerId) + amount;
+        _earningsByProduct[(sellerId, productId)] = _earningsByProduct.GetValueOrDefault((sellerId, productId)) + amount;
+    }
+
     /// <summary>Renvoie l'argent gagné par chaque vendeur depuis le dernier versement, puis le remet à zéro.</summary>
     public IReadOnlyDictionary<string, double> CollectEarnings()
     {
         var earnings = new Dictionary<string, double>(_earnings);
         _earnings.Clear();
+        _earningsByProduct.Clear();
         return earnings;
     }
 

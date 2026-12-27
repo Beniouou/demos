@@ -24,7 +24,9 @@ public static class Communes
             if (current.IsCommune)
                 return current.Id;
             if (current.Kind == StructureKind.PoliticalEntity)
-                return current.IsPrefecture && !ReferenceEquals(current, structure) ? current.SeatId : null;
+                // Un organisme du pays siège dans la capitale : ses cadres y vivent.
+                return !ReferenceEquals(current, structure)
+                    && (current.IsPrefecture || current.IsNational && structure.Kind == StructureKind.Organization) ? current.SeatId : null;
         }
 
         return null;

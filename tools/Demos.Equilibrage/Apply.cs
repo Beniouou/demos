@@ -159,6 +159,11 @@ public static class BalanceApplier
         ("PrefectureLegitimite", ["prefectureLegitimacyCost"], b => b.PrefectureLegitimacyCost),
         ("RattachementLegitimite", ["attachLegitimacyCost"], b => b.AttachLegitimacyCost),
         ("PrefectureMinimum", ["prefectureMinimumMembers"], b => b.PrefectureMinimumMembers),
+        ("ExtensionOrganisme", ["extensionOrganizedWeight"], b => b.ExtensionOrganizedWeight),
+        ("OrganismeLegitimite", ["organizationLegitimacyCost"], b => b.OrganizationLegitimacyCost),
+        ("OrganismeBatimentsParCadre", ["organizationBuildingsPerDirector"], b => b.OrganizationBuildingsPerDirector),
+        ("OrganismeSalaireCadre", ["organizationDirectorWage"], b => b.OrganizationDirectorWage),
+        ("OrganismeReserveMois", ["organizationReserveMonths"], b => b.OrganizationReserveMonths),
     ];
 
     public static int Apply(string workbookPath, string dataDirectory, IContentSource content)
@@ -499,7 +504,7 @@ public static class BalanceApplier
                 }
 
                 var integer = key is "ReserveCombustible" or "ReserveEntreprise" or "ReserveDepart" or "Dotation" or "TailleMinimum"
-                    or "RouteJours" or "ExilMois" or "ExilPrefectures" or "ExilCommunes" or "ExilUniversites" or "RechercheJoursMin";
+                    or "RouteJours" or "ExilMois" or "ExilPrefectures" or "ExilCommunes" or "ExilUniversites" or "RechercheJoursMin" or "OrganismeBatimentsParCadre";
                 var value = Number(row.Cell("B"), integer);
 
                 // Une part (vitesse de licenciement, baisse des salaires) ne dépasse pas 100 %.

@@ -125,7 +125,9 @@ public static class Supply
         {
             // Un bâtiment public achète avec l'argent de son propriétaire (décidé le 8 décembre 2026) : la caisse de sa
             // commune (sans relais du trésor, décidé le 25 novembre 2026), ou le trésor pour un bâtiment tenu par l'État.
-            var payer = stateRun || communeId == "" ? treasury : communeFund ?? treasury;
+            // Un bâtiment confié à un organisme est payé par la caisse de celui-ci (décidé le 27 décembre 2026).
+            var payer = workplace.OrganizationId is not null && companyFundOf is not null ? companyFundOf(workplace)
+                : stateRun || communeId == "" ? treasury : communeFund ?? treasury;
             return new Payer(PublicOwnership.SellerOf(stateRun, communeId), () => payer.Balance, amount => payer.TrySpend(Math.Min(amount, payer.Balance)));
         }
 

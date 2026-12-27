@@ -204,7 +204,7 @@ public sealed class World
     private Extension ComputeExtension() =>
         Extension.Compute(_structures, Residents, Balance.Current,
             _communePositions.Count > 0 ? entityId => AdministrativeDistance.LoadOf(entityId, _structures, _communePositions) : null,
-            PrefectureStaffingOf);
+            id => _organizations.ContainsKey(id) ? OrganizationStaffingOf(id) : PrefectureStaffingOf(id));
 
     /// <summary>Le siège bâti d'une préfecture ; null tant qu'il est en chantier.</summary>
     public Structure? PrefectureSeatOf(string prefectureId) =>
@@ -423,7 +423,10 @@ public sealed class World
     /// Caisse d'une entreprise privée ou coopérative, distincte de la richesse de sa classe propriétaire : ventes,
     /// loyers et frais y arrivent, salaires et bénéfices versés aux propriétaires en sortent.
     /// </summary>
-    public Treasury CompanyFundOf(Structure building) => CompanyFundOf(building.Id);
+    /// <remarks>Pour un bâtiment public confié à un organisme (et pour l'organisme lui-même), c'est la caisse de l'organisme.</remarks>
+    public Treasury CompanyFundOf(Structure building) =>
+        building.OrganizationId is { } organizationId && _organizations.TryGetValue(organizationId, out var organization)
+            ? organization.Fund : CompanyFundOf(building.Id);
 
     public Treasury CompanyFundOf(string buildingId)
     {
@@ -880,6 +883,72 @@ public sealed class World
     {
         if (!_structures.ContainsKey(structure.Id))
             throw new KeyNotFoundException($"Structure inconnue : {structure.Id}");
+        // Un bâtiment qui n'est plus public quitte son organisme.
+        if (structure.OrganizationId is not null && structure.Kind == StructureKind.Building && structure.Ownership != Ownership.Public)
+            structure = structure with { OrganizationId = null, JobsSetByPlayer = false };
         _structures[structure.Id] = structure;
+    }
+
+    // ---- Organismes (décidé le 27 décembre 2026) ------------------------------------------------------------------------
+
+    private readonly Dictionary<string, Organization> _organizations = [];
+
+    /// <summary>Les organismes de la partie, par identifiant ; aucun au départ, c'est le joueur qui les crée.</summary>
+    public IReadOnlyDictionary<string, Organization> Organizations => _organizations;
+
+    public void AddOrganization(Structure structure, Organization organization)
+    {
+        AddStructure(structure);
+        _organizations[structure.Id] = organization;
+    }
+
+    /// <summary>Retire un organisme dissous ; ses bâtiments doivent déjà l'avoir quitté.</summary>
+    public void RemoveOrganization(string organizationId)
+    {
+        _organizations.Remove(organizationId);
+        _structures.Remove(organizationId);
+        Wages.Forget(organizationId);
+    }
+
+    // Bâtiment public → ventes par jour, en moyenne sur une trentaine de jours (relevé, sans effet sur la partie sans organisme).
+    private readonly Dictionary<string, (double PerDay, int Days)> _buildingSales = [];
+
+    public void RecordBuildingSales(string buildingId, double amount)
+    {
+        var (perDay, days) = _buildingSales.GetValueOrDefault(buildingId);
+        days = Math.Min(days + 1, 30);
+        _buildingSales[buildingId] = (perDay + (amount - perDay) / days, days);
+    }
+
+    /// <summary>Ce que les ventes d'un bâtiment public rapportent pour 30 jours, d'après les 30 derniers jours environ.</summary>
+    public double MonthlySalesOf(string buildingId) => 30 * _buildingSales.GetValueOrDefault(buildingId).PerDay;
+
+    /// <summary>Les bâtiments confiés à un organisme.</summary>
+    public IEnumerable<Structure> BuildingsOfOrganization(string organizationId) =>
+        _structures.Values.Where(s => s.Kind == StructureKind.Building && s.OrganizationId == organizationId);
+
+    /// <summary>Part des postes de cadres pourvus à la direction d'un organisme, d'après la dernière journée de travail.</summary>
+    public double OrganizationStaffingOf(string organizationId) =>
+        _structures.TryGetValue(organizationId, out var organization) && organization.Jobs > 0
+            ? Math.Clamp(Workers.GetValueOrDefault(organizationId) / organization.Jobs, 0, 1)
+            : 0;
+
+    /// <summary>
+    /// L'organisme de ce domaine qui sert une commune : le sien, sinon celui de l'entité la plus proche au-dessus d'elle. Un
+    /// organisme sans bâtiment ne sert personne.
+    /// </summary>
+    public Organization? OrganizationServing(string communeId, OrganizationDomain domain)
+    {
+        if (_organizations.Count == 0)
+            return null;
+        for (var current = _structures.GetValueOrDefault(communeId); current is not null;
+             current = current.ParentId is { } parentId ? _structures.GetValueOrDefault(parentId) : null)
+        {
+            var own = _organizations.Values.FirstOrDefault(o => o.ManagerId == current.Id && o.Domain == domain);
+            if (own is not null && BuildingsOfOrganization(own.Id).Any())
+                return own;
+        }
+
+        return null;
     }
 }

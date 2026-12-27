@@ -588,6 +588,24 @@ public sealed record BalanceSettings
 
     /// <summary>Préfecture : nombre minimal d'entités (communes ou préfectures) à regrouper pour la fonder.</summary>
     public int PrefectureMinimumMembers { get; init; } = 2;
+
+    /// <summary>
+    /// Extension : poids d'un bâtiment public confié à un organisme dont la direction est au complet, par rapport à un bâtiment
+    /// géré en direct (décidé le 27 décembre 2026, proposition).
+    /// </summary>
+    public double ExtensionOrganizedWeight { get; init; } = 0.5;
+
+    /// <summary>Organisme : légitimité CO payée pour le créer (proposition).</summary>
+    public double OrganizationLegitimacyCost { get; init; } = 10;
+
+    /// <summary>Organisme : bâtiments gérés par cadre de sa direction (proposition).</summary>
+    public int OrganizationBuildingsPerDirector { get; init; } = 4;
+
+    /// <summary>Organisme : salaire d'un cadre de sa direction, par jour (proposition : celui des bâtiments de la liste 1).</summary>
+    public double OrganizationDirectorWage { get; init; } = 8;
+
+    /// <summary>Organisme : mois de dépenses que sa caisse peut garder ; au-delà, son budget n'est plus versé (proposition).</summary>
+    public double OrganizationReserveMonths { get; init; } = 3;
 }
 
 /// <summary>Les réglages d'équilibrage en vigueur dans la partie.</summary>

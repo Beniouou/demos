@@ -658,6 +658,15 @@ public sealed partial class GameView(Simulation simulation)
     public IReadOnlyList<StructureNode> StructureTree() =>
         World.Structures.Values.Where(s => s.IsNational).Select(DescribeNode).ToList();
 
+    /// <summary>
+    /// Ce qu'une structure contient dans l'arbre. Les bâtiments confiés à l'organisme d'une commune sont sous lui ; ceux d'un
+    /// organisme de préfecture ou du pays restent sous leur commune.
+    /// </summary>
+    private IEnumerable<Structure> ChildrenOf(Structure structure) => structure.Kind == StructureKind.Organization
+        ? World.BuildingsOfOrganization(structure.Id).Where(b => b.ParentId == structure.ParentId)
+        : World.Structures.Values.Where(s => s.ParentId == structure.Id
+            && !(s.OrganizationId is { } id && id != s.Id && World.Structures.GetValueOrDefault(id)?.ParentId == structure.Id));
+
     private StructureNode DescribeNode(Structure structure) => new(
         structure.Id,
         World.DisplayNameOf(structure),
@@ -673,7 +682,7 @@ public sealed partial class GameView(Simulation simulation)
             _ => StructureNodeKind.Building,
         },
         World.Laws.Where(l => l.StructureId == structure.Id).Select(DescribeLaw).ToList(),
-        World.Structures.Values.Where(s => s.ParentId == structure.Id).Select(DescribeNode).ToList(),
+        ChildrenOf(structure).Select(DescribeNode).ToList(),
         structure.Ownership,
         structure.TypeId is { } typeId && World.BuildingTypes.TryGetValue(typeId, out var type) ? type.Category : null,
         structure.TypeId,

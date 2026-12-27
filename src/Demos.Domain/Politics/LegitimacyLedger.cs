@@ -25,6 +25,9 @@ public enum LegitimacySpendingKind
 
     /// <summary>La signature d'un accord entre communes (décidé le 8 décembre 2026).</summary>
     CommuneAccord,
+
+    /// <summary>La création d'un organisme (décidé le 27 décembre 2026).</summary>
+    Organization,
 }
 
 /// <summary>Une part du gain d'un jour : ce qu'un groupe a produit dans un pôle en acceptant une loi.</summary>
