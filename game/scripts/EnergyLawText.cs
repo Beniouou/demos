@@ -15,11 +15,11 @@ public static class EnergyLawText
 
     public const string NoFuelLeft = "Impossible : des bâtiments n'auraient plus aucun combustible permis.";
 
-    /// <summary>La valeur d'une brique : « à éviter » pour une position du milieu, « 50 % » pour l'eau gratuite, sinon selon sa famille.</summary>
+    /// <summary>La valeur d'une brique : « à éviter » pour une position du milieu, « 50 % » pour l'eau gratuite et la distribution gratuite, sinon selon sa famille.</summary>
     public static string Value(BrickDefinition? definition, double value) => definition switch
     {
         { Middle: { } middle } when value > definition.Min && value < definition.Max => middle,
-        { Id: Bricks.FreeWater } => Percent(value),
+        { Id: Bricks.FreeWater or Bricks.FreeDistribution } => Percent(value),
         _ => Value(definition?.Family ?? BrickFamily.Parameter, value),
     };
 

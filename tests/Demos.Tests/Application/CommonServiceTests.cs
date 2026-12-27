@@ -137,6 +137,7 @@ public class CommonServiceTests
         Assert.Equal(100, group.Goods.QuantityOf("pain"), 6);
         Assert.Equal(0, group.Goods.QuantityOf("alcool"), 6);
         Assert.True(day.Lacking > 0);
+        Assert.True(day.Unfunded > 0);
     }
 
     [Fact]

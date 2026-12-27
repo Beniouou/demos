@@ -193,7 +193,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         // Seules les informations suivent la partie ; les réglages en cours de saisie ne bougent pas.
         SetInfo(SheetText.Rows(sheet.Info));
         _jobsNote.Text = $"Capacité {sheet.JobCapacity:N0}. Aujourd'hui {sheet.Jobs:N0} postes ouverts"
-            + (sheet.OrganizationId is not null ? ", fixés par l'organisme." : sheet.JobsSetByPlayer ? ", fixés à la main." : ", réglés automatiquement (licenciements et embauches chaque mois).");
+            + (sheet.OrganizationId is not null ? ", fixés par l'organisme." : sheet.JobsSetByPlayer ? ", fixés à la main." : sheet.FollowsNeeds ? ", réglés chaque mois selon les besoins du Service commun." : ", réglés automatiquement (licenciements et embauches chaque mois).");
         _saleNote.Text =
             $"Au plus {sheet.MaximumSalePrice:N0} (un an de bénéfice attendu). Coûte {sheet.SaleLegitimacyCost:0.#} de légitimité LI, selon ses emplois " +
             $"(disponible : {sheet.SaleLegitimacyAvailable:F1}).";

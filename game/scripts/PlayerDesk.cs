@@ -58,7 +58,8 @@ public sealed partial class PlayerDesk(Simulation simulation)
             World.Legitimacy[Simulation.OwnerChangePole],
             ManagerOf(building)?.Id,
             ManagerOf(building)?.Name,
-            ManagerOf(building)?.Domain ?? OrganizationDomain.Energy);
+            ManagerOf(building)?.Domain ?? OrganizationDomain.Energy,
+            FollowsNeeds(building));
     }
 
     /// <summary>
@@ -301,7 +302,7 @@ public sealed partial class PlayerDesk(Simulation simulation)
             lines.Insert(3, $"Géré par : {manager.Name}");
         if (building.JobCapacity > 0)
             lines.Add($"Postes ouverts : {building.Jobs:N0} sur {building.JobCapacity:N0}"
-                + (ManagerOf(building) is not null ? " (fixés par son organisme)" : building.JobsSetByPlayer ? " (fixés à la main)" : building.Ownership == Ownership.Public ? " (automatique)" : ""));
+                + (ManagerOf(building) is not null ? " (fixés par son organisme)" : building.JobsSetByPlayer ? " (fixés à la main)" : FollowsNeeds(building) ? " (selon les besoins du Service commun)" : building.Ownership == Ownership.Public ? " (automatique)" : ""));
         if (building.WageCut > 0)
             lines.Add($"Salaires baissés de {building.WageCut:P0} (SCOP en difficulté)");
 
@@ -434,7 +435,8 @@ public sealed record BuildingSheet(
     double OwnerChangeLegitimacyAvailable,
     string? OrganizationId = null,
     string? OrganizationName = null,
-    OrganizationDomain OrganizationDomain = OrganizationDomain.Energy);
+    OrganizationDomain OrganizationDomain = OrganizationDomain.Energy,
+    bool FollowsNeeds = false);
 
 public sealed record BuyerEntry(string ClassId, string Label);
 

@@ -236,6 +236,10 @@ public partial class Main : Node
         var energyLaws = System.Array.IndexOf(args, "--verifier-lois-energie");
         if (energyLaws >= 0 && energyLaws + 1 < args.Length)
             LawCommissionPage.CheckLater(_hud, _view, _simulation, PlayDay, args[energyLaws + 1]);
+        // « --verifier-service-commun <dossier> » : prépare et vote la loi, règle le surplus, avec des captures (27 décembre 2026).
+        var commonService = System.Array.IndexOf(args, "--verifier-service-commun");
+        if (commonService >= 0 && commonService + 1 < args.Length)
+            CommonServicePage.CheckLater(_hud, _view, _simulation, PlayDay, args[commonService + 1]);
         // « --mode <nom> » : ce mode de carte dès le départ (essais, captures).
         var mode = System.Array.IndexOf(args, "--mode");
         if (mode >= 0 && mode + 1 < args.Length)

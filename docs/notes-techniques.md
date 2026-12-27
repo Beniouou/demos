@@ -304,15 +304,20 @@ régénérer). Organisme : `Simulation.Organizations.Education.cs` ; `SchoolPost
 d'abord), `PromotionsWanted` (limite, ou emplois libres), `PayStaffInPlace` (salaires jusqu'au mois suivant). Partagés avec l'énergie :
 `OpenPosts` (minimum, puis le reste) et `BuildFirstPossible`. Objectifs et priorités par domaine : `Organizations.ObjectivesFor`,
 `PrioritiesFor` ; un réglage d'un autre domaine est remplacé par celui par défaut. Tests `EducationOrganizationTests`.
-Service commun (décidé et codé le 27 décembre 2026, moteur seul, pas d'interface) : `CommonService` (`Enroll` après `Employment.Assign`,
+Service commun (décidé et codé le 27 décembre 2026, moteur et interface) : `CommonService` (`Enroll` après `Employment.Assign`,
 `Distribute` avant `Consumption`, `PlanJobs` au 1er du mois) et `CommonServiceHousing`, appelés par `Simulation.CommonService.cs`. Lois :
 `LawBook.CommonServiceOf(commune)` ; il faut les deux briques (`service-commun` et `distribution-gratuite` > 0), sinon rien ne change ; la caisse de la
 commune paie les achats, puis le trésor (`TreasuryFlow.CommonService`) si l'État ou une préfecture a voté la loi (`SharedPurse`). Membres d'un groupe : tous sauf les emplois de SCOP et du privé ; la
 richesse reste commune au groupe, salariés compris. Salaire 0 par `AppliedLaws.CommonService`. `PlanJobs` ne touche ni les postes fixés, ni les bâtiments
 sans production, ni ce qui sert aux chantiers (famille Construction, pierre, charrettes) ; un service compte tous les habitants. Passages : les membres
 ne bougent que par manque de biens (`PlanCommonServiceMoves`), pas par la pollution, l'école ou le travail. Surplus : `World.SetCommonServiceSurplus`
-(clés `ServiceCommunSurplus` et `ServiceCommunSurplusMax` du tableur, à régénérer). Relevé `World.CommonServiceDays`. Comparaison : commande
+(clés `ServiceCommunSurplus` et `ServiceCommunSurplusMax` du tableur). Relevé `World.CommonServiceDays`. Comparaison : commande
 `service-commun [années]` de `Demos.Equilibrage`. Tests `CommonServiceTests`.
+Interface (27 décembre 2026) : Économie → Service commun (`CommonServicePage`, textes testés dans `CommonServiceText`, actions dans
+`PlayerDesk.CommonService.cs`, lecture par `GameView.CommonServices`) : un curseur de surplus par entité qui a voté la loi, membres, part
+reçue, achats, manque et caisse par commune, alerte sous 95 % servis (`CommonServiceDay.Unfunded` : le manque faute d'argent), et un
+bouton qui prépare la loi au niveau choisi. La fiche d'un bâtiment dit que ses postes suivent les besoins. Essai
+`--verifier-service-commun <dossier>` (avec une fenêtre, 7 captures).
 
 ## Carte & Géographie : état actuel (résumé)
 

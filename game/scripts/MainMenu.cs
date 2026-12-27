@@ -215,6 +215,7 @@ public partial class MainMenu : HBoxContainer
             [
                 new("Budget", () => new BudgetPage(view, desk), Nation: true),
                 new("Impôts", () => new RevenuePage(view, desk)),
+                new(CommonServiceText.PageTitle, () => new CommonServicePage(view, desk), Nation: true),
                 new("Stocks", () => new StocksPage(view, ProductionHistory), Nation: true),
                 new("Unités de production", () => new BuildingsPage(view, desk, ProductionHistory, Focus, map, Close, message => Message?.Invoke(message),
                     id => Callable.From(() => ShowOrganization(id)).CallDeferred()), Commune: true, Full: true),
@@ -852,6 +853,7 @@ public partial class MainMenu : HBoxContainer
         "Stocks" => IconRegistry.GetMenuIcon("Ressources", 16),
         "Budget" => IconRegistry.GetTreasuryIcon(16),
         "Impôts" => IconRegistry.GetMenuIcon("Lois", 16),
+        CommonServiceText.PageTitle => IconRegistry.GetMenuIcon("Population", 16),
         "Commandes" or "Glossaire" => IconRegistry.GetMenuIcon("Aide", 16),
         "Comparatif des communes" => IconRegistry.GetMenuIcon("Population", 16),
         _ => null,

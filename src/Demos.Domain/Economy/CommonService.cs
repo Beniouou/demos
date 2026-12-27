@@ -8,9 +8,9 @@ public readonly record struct CommonServiceTerms(string PayerId, double Share);
 
 /// <summary>
 /// Le relevé d'un jour du Service commun dans une commune (statistiques ; aucune règle) : ses membres, la valeur distribuée au
-/// prix du marché, ce que l'entité a payé aux SCOP et au privé, et la valeur qui a manqué.
+/// prix du marché, ce que l'entité a payé aux SCOP et au privé, la valeur qui a manqué, et ce qui, dans ce manque, était en vente sans argent pour le payer.
 /// </summary>
-public sealed record CommonServiceDay(double Members, double Given, double Bought, double Lacking);
+public sealed record CommonServiceDay(double Members, double Given, double Bought, double Lacking, double Unfunded = 0);
 
 /// <summary>
 /// Le Service commun (décidé le 27 décembre 2026) : par une loi, les travailleurs du public et les sans-emploi se partagent le
@@ -74,7 +74,7 @@ public static class CommonService
     public static CommonServiceDay Distribute(IReadOnlyList<SocialClass> groups, IReadOnlyList<ProductDefinition> products, Market market,
         double share, IReadOnlyCollection<string> freeSellers, Treasury payer)
     {
-        double given = 0, bought = 0, lacking = 0;
+        double given = 0, bought = 0, lacking = 0, unfunded = 0;
         var orders = new List<(List<ProductDefinition> Choices, Dictionary<SocialClass, double> Due, double Left)>();
         foreach (var need in Consumption.NeedsOf(Rank.Workers).Keys.OrderByDescending(n => n == NeedCategory.Food))
         {
@@ -115,7 +115,7 @@ public static class CommonService
             lacking += Buy(choices, due, due.Values.Sum(), left, costs[i] * funded) * CheapestOf(choices);
         }
 
-        return new CommonServiceDay(groups.Sum(g => g.CommonServiceMembers), given, bought, lacking);
+        return new CommonServiceDay(groups.Sum(g => g.CommonServiceMembers), given, bought, lacking, Math.Min(unfunded, lacking));
 
         bool Sells(string seller) => !freeSellers.Contains(seller);
 
@@ -154,6 +154,8 @@ public static class CommonService
                 Give(product, quantity, due, total);
             }
 
+            // Ce qui reste en vente et n'a pas été acheté : l'argent a manqué, pas les produits.
+            unfunded += CostOf(choices, Math.Max(0, left));
             return Math.Max(0, left);
         }
 
