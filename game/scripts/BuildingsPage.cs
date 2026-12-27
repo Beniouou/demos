@@ -264,7 +264,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _jobsSection = Section(settings, "Postes ouverts (bâtiment public)");
         _jobsNote = Note(_jobsSection);
         var row = Row(_jobsSection);
-        _jobs = new SpinBox { MinValue = 0, Step = 10, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _jobs = new SpinBox { MinValue = 0, Step = 1, CustomArrowStep = 10, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         row.AddChild(_jobs);
         row.AddChild(Lockable(Action("Fixer à la main", id => _desk.SetJobs(id, (int)_jobs.Value))));
         row.AddChild(Lockable(Action("Revenir à l'automatique", _desk.AutomaticJobs)));
@@ -295,10 +295,10 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private void ApplyManaged(BuildingSheet sheet)
     {
         var managed = sheet.OrganizationId is not null;
-        var reason = sheet.OrganizationName is { } name ? OrganizationText.LockedReason(name) : "";
+        var reason = sheet.OrganizationName is { } name ? OrganizationText.LockedReason(name, sheet.OrganizationDomain) : "";
         _managedSection.Visible = managed;
         _managedLink.Text = managed ? $"{OrganizationText.ManagedBy(sheet.OrganizationName ?? "")} ▸" : "";
-        _managedNote.Text = managed ? "Il fixe ses postes et son combustible, paie ses salaires et touche ses ventes." : "";
+        _managedNote.Text = managed ? OrganizationText.ManagedNote(sheet.OrganizationDomain) : "";
         foreach (var button in _lockedButtons)
         {
             button.Disabled = managed;

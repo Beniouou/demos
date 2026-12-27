@@ -52,9 +52,71 @@ public class OrganizationPageTests
     public void Les_reglages_d_un_organisme_passent_par_le_brouillon_sans_changer()
     {
         var settings = new OrganizationSettings(OrganizationObjective.Pollution, 1_234, OrganizationPriority.Schools, true, true);
-        var draft = OrganizationDraft.Of(settings);
+        var draft = OrganizationDraft.Of(OrganizationDomain.Energy, settings);
         draft.Suggest(9_999);
         Assert.Equal(settings, draft.Settings);
+    }
+
+    [Fact]
+    public void Changer_de_domaine_repart_de_ses_propres_reglages_et_change_le_nom_propose()
+    {
+        var draft = new OrganizationDraft();
+        draft.SetManager("a", "Ville A");
+        draft.Toggle("puits", true);
+        draft.SetBudget(3_000);
+        draft.ServeFirst = OrganizationPriority.Housing;
+        draft.ChoosesFuels = true;
+
+        draft.SetDomain(OrganizationDomain.Education);
+        draft.Offer(Organizations.ObjectivesFor(draft.Domain, false), Organizations.PrioritiesFor(draft.Domain));
+        draft.Suggest(1_300);
+
+        Assert.Equal("Éducation — Ville A", draft.Name);
+        Assert.Empty(draft.Buildings);
+        Assert.Equal(new OrganizationSettings(OrganizationObjective.Graduates, 1_300), draft.Settings);
+    }
+
+    [Fact]
+    public void Sans_Promesse_un_organisme_qui_l_enseignait_revient_a_l_objectif_par_defaut()
+    {
+        var draft = OrganizationDraft.Of(OrganizationDomain.Education, new OrganizationSettings(OrganizationObjective.Promise, 500));
+        draft.Offer(Organizations.ObjectivesFor(draft.Domain, true), Organizations.PrioritiesFor(draft.Domain));
+        Assert.Equal(OrganizationObjective.Promise, draft.Objective);
+
+        draft.Offer(Organizations.ObjectivesFor(draft.Domain, false), Organizations.PrioritiesFor(draft.Domain));
+        Assert.Equal(OrganizationObjective.Graduates, draft.Objective);
+    }
+
+    [Theory]
+    [InlineData(OrganizationDomain.Energy)]
+    [InlineData(OrganizationDomain.Education)]
+    public void Chaque_choix_d_un_domaine_a_son_propre_nom(OrganizationDomain domain)
+    {
+        var objectives = Organizations.ObjectivesFor(domain, true);
+        Assert.Equal(objectives.Count, objectives.Select(OrganizationText.Objective).Distinct().Count());
+        Assert.Equal(objectives.Count, objectives.Select(OrganizationText.ObjectiveHint).Distinct().Count());
+        Assert.DoesNotContain(objectives, o => OrganizationText.Objective(o) == o.ToString());
+        var priorities = Organizations.PrioritiesFor(domain);
+        Assert.Equal(priorities.Count, priorities.Select(OrganizationText.Priority).Distinct().Count());
+    }
+
+    [Fact]
+    public void Creer_un_organisme_de_l_education_previent_qu_il_fermera_des_postes()
+    {
+        var simulation = PrototypeScenario.Create(GameData.Content());
+        simulation.AdvanceDay();
+        var plan = new GameView(simulation).PlanOrganization(OrganizationDomain.Education, Capital, ["ecole", "universite"], OrganizationObjective.Graduates);
+
+        Assert.Contains("fermera", OrganizationText.ClosesPosts(OrganizationDomain.Education, plan));
+        Assert.Null(OrganizationText.ClosesPosts(OrganizationDomain.Energy, plan));
+        Assert.Null(OrganizationText.ClosesPosts(OrganizationDomain.Education, plan with { SuggestedBudget = plan.MonthlyWages }));
+    }
+
+    [Fact]
+    public void Les_places_ouvertes_d_une_ecole_suivent_son_personnel_et_son_energie()
+    {
+        Assert.Contains("40 sur 100", OrganizationText.OpenPlaces(100, 0.5, 0.8));
+        Assert.Contains("aucun personnel", OrganizationText.OpenPlaces(100, 0, 1));
     }
 
     [Fact]

@@ -14,9 +14,6 @@ namespace Demos.Game;
 /// </summary>
 public partial class OrganizationPage : ScrollContainer, IMenuPage
 {
-    // Le seul domaine pour l'instant.
-    private const OrganizationDomain Domain = OrganizationDomain.Energy;
-
     private readonly GameView _view = null!;
     private readonly PlayerDesk _desk = null!;
     private readonly CommuneFocus _focus = null!;
@@ -34,6 +31,7 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
 
     // Création
     private OrganizationDraft _draft = new();
+    private OptionButton _domain = null!;
     private OptionButton _territory = null!;
     private readonly List<string> _territoryIds = [];
     private string _territoryShape = "";
@@ -42,6 +40,7 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
     private string _candidatesShape = "\0";
     private SettingsForm _creationForm = null!;
     private RichTextLabel _plan = null!;
+    private Label _closing = null!;
     private Label _creationWarning = null!;
     private Label _problem = null!;
     private Button _create = null!;
@@ -138,9 +137,22 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
     {
         _creating = false;
         _selected = organization.Id;
-        _edit = OrganizationDraft.Of(organization.Settings);
-        _sheetForm.Fill(_edit);
+        _edit = OrganizationDraft.Of(organization.Domain, organization.Settings);
+        Fill(_sheetForm, _edit);
         _listShape = _suggestedKey = "";
+    }
+
+    /// <summary>Montre un brouillon dans un formulaire, avec les choix de son domaine.</summary>
+    private void Fill(SettingsForm form, OrganizationDraft draft)
+    {
+        form.Fill(draft, _view.ObjectivesFor(draft.Domain), _view.PrioritiesFor(draft.Domain));
+    }
+
+    /// <summary>La Promesse, gagnée ou perdue page ouverte, change les objectifs possibles.</summary>
+    private void FollowChoices(SettingsForm form, OrganizationDraft draft)
+    {
+        if (!form.Objectives.SequenceEqual(_view.ObjectivesFor(draft.Domain)))
+            Fill(form, draft);
     }
 
     private void ShowCreation()
@@ -149,7 +161,8 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         _selected = null;
         _message.Visible = false;
         _draft = new OrganizationDraft();
-        _creationForm.Fill(_draft);
+        _domain.Select(_domain.GetItemIndex((int)_draft.Domain));
+        Fill(_creationForm, _draft);
         _listShape = _territoryShape = _planKey = "";
         _candidatesShape = "\0";
         Refresh();
@@ -191,7 +204,11 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
     private void BuildCreation(VBoxContainer column)
     {
         column.AddChild(UiTheme.Section("Création"));
-        Row(column, "Domaine").AddChild(new Label { Text = OrganizationText.Domain(Domain) });
+        _domain = Menu(Row(column, "Domaine"));
+        _domain.TooltipText = "Ce qu'il gère. Une entité peut avoir un organisme par domaine.";
+        foreach (var domain in System.Enum.GetValues<OrganizationDomain>())
+            _domain.AddItem(OrganizationText.Domain(domain), (int)domain);
+        _domain.ItemSelected += index => ChooseDomain((OrganizationDomain)_domain.GetItemId((int)index));
         _territory = Menu(Row(column, "Territoire"));
         _territory.TooltipText = "L'entité qui le crée : ses bâtiments peuvent lui être confiés, et sa caisse verse le budget (le trésor pour tout le pays).";
         _territory.ItemSelected += index =>
@@ -212,6 +229,7 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
 
         column.AddChild(UiTheme.Section("Avant de valider"));
         _plan = Text(column);
+        _closing = Wrapped(column, UiTheme.Muted);
         _problem = Wrapped(column, UiTheme.Danger);
         var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 8);
@@ -226,9 +244,22 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         column.AddChild(buttons);
     }
 
+    private void ChooseDomain(OrganizationDomain domain)
+    {
+        _draft.SetDomain(domain);
+        Fill(_creationForm, _draft);
+        ShowName();
+        Refresh();
+    }
+
     private void ChooseTerritory(string id)
     {
         _draft.SetManager(id, _view.NameOf(id));
+        ShowName();
+    }
+
+    private void ShowName()
+    {
         if (_name.Text != _draft.Name)
             _name.Text = _draft.Name;
         _planKey = "";
@@ -240,16 +271,16 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         if (_draft.ManagerId is not { } managerId)
             return;
 
-        var available = _view.BuildingsForOrganization(Domain, managerId);
+        var available = _view.BuildingsForOrganization(_draft.Domain, managerId);
         _draft.KeepOnly(available.Select(b => b.Id));
         FillCandidates(managerId, available);
 
         // Le plan est redemandé au moteur à chaque changement du formulaire, et une fois par jour.
-        var key = $"{managerId}|{string.Join(",", _draft.Buildings.Order())}|{_draft.Objective}|{_view.Today}";
+        var key = $"{_draft.Domain}|{managerId}|{string.Join(",", _draft.Buildings.Order())}|{_draft.Objective}|{_view.Today}";
         if (key != _planKey)
         {
             _planKey = key;
-            var plan = _view.PlanOrganization(Domain, managerId, _draft.Buildings, _draft.Objective);
+            var plan = _view.PlanOrganization(_draft.Domain, managerId, _draft.Buildings, _draft.Objective);
             _draft.Suggest(plan.SuggestedBudget);
             Set(_plan, SheetText.Rows(new (string, string)[]
             {
@@ -258,11 +289,14 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
                 ("Salaires par mois", OrganizationText.Money(plan.MonthlyWages)),
                 ("Ventes par mois", OrganizationText.Money(plan.MonthlySales)),
             }));
+            _closing.Text = OrganizationText.ClosesPosts(_draft.Domain, plan) ?? "";
+            _closing.Visible = _closing.Text.Length > 0;
             _problem.Text = plan.Problem is { } problem ? OrganizationText.Refusal(problem) : "";
             _problem.Visible = plan.Problem is not null;
             _create.Disabled = plan.Problem is not null;
             _create.TooltipText = _problem.Text;
         }
+        FollowChoices(_creationForm, _draft);
         _creationForm.Refresh();
         Warn(_creationWarning, OrganizationText.LowBudget(_draft.Budget, _draft.Suggested,
             available.Any(b => IsWater(b) && _draft.Buildings.Contains(b.Id))));
@@ -309,7 +343,7 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
     private void FillCandidates(string managerId, IReadOnlyList<OrganizationBuildingView> available)
     {
         // Les chiffres suivent la partie une fois par jour ; les cases cochées le restent.
-        var shape = $"{managerId}|{_view.Today}|{string.Join(";", available.Select(b => b.Id))}";
+        var shape = $"{_draft.Domain}|{managerId}|{_view.Today}|{string.Join(";", available.Select(b => b.Id))}";
         if (shape == _candidatesShape)
             return;
         _candidatesShape = shape;
@@ -347,7 +381,7 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         if (_draft.ManagerId is not { } managerId)
             return;
         _creationForm.Commit();
-        var (id, message) = _desk.CreateOrganization(Domain, managerId, _draft.Name, _draft.Buildings.ToList(), _draft.Settings);
+        var (id, message) = _desk.CreateOrganization(_draft.Domain, managerId, _draft.Name, _draft.Buildings.ToList(), _draft.Settings);
         if (id is not null && _view.OrganizationOf(id) is { } organization)
             Select(organization);
         Say(message);
@@ -422,11 +456,12 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
             ("Caisse", $"{OrganizationText.Money(organization.Fund)} sur {OrganizationText.Money(organization.FundCeiling)}", OrganizationText.FundHint),
             ("Ventes du mois fini", OrganizationText.Money(organization.SalesLastMonth), OrganizationText.SalesHint),
             ("Direction", $"{OrganizationText.Directors(organization.Directors)}, {staffing}", OrganizationText.StaffingHint),
-            ("Énergie fournie", OrganizationText.Coverage(organization.CoverageLastMonth),
-                $"La part des besoins d'eau et de chauffage couverte dans son territoire, le mois fini.{now}")));
+            (OrganizationText.CoverageLabel(organization.Domain), OrganizationText.Coverage(organization.Domain, organization.CoverageLastMonth),
+                OrganizationText.CoverageHint(organization.Domain) + now)));
 
         FillBuildings(organization);
         FillAddable(organization);
+        FollowChoices(_sheetForm, _edit);
         _sheetForm.Refresh();
         _sheetForm.ImposeHousingFirst(organization.HousingFirstLaw);
         _apply.Disabled = _edit.Settings == organization.Settings;
@@ -617,7 +652,10 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
     private sealed class SettingsForm
     {
         private readonly Dictionary<OrganizationObjective, Button> _objectives = [];
+        private readonly HBoxContainer _objectiveRow;
+        private readonly System.Action _changed;
         private readonly OptionButton _serveFirst;
+        private readonly Label _serveFirstLabel;
         private readonly Label _housingLaw;
         private readonly HBoxContainer _housingRow;
         private readonly CheckBox _canBuild;
@@ -628,23 +666,8 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
 
         public SettingsForm(VBoxContainer column, System.Action changed)
         {
-            var objectives = Row(column, "Objectif");
-            var group = new ButtonGroup();
-            foreach (var objective in System.Enum.GetValues<OrganizationObjective>())
-            {
-                var button = new Button
-                {
-                    Text = OrganizationText.Objective(objective), TooltipText = OrganizationText.ObjectiveHint(objective),
-                    ToggleMode = true, ButtonGroup = group, FocusMode = FocusModeEnum.None,
-                };
-                button.Pressed += () =>
-                {
-                    _draft.Objective = objective;
-                    changed();
-                };
-                _objectives[objective] = button;
-                objectives.AddChild(button);
-            }
+            _changed = changed;
+            _objectiveRow = Row(column, "Objectif");
 
             var budget = Row(column, "Budget par mois", OrganizationText.BudgetHint);
             Budget = new SpinBox
@@ -667,16 +690,16 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
             });
             budget.AddChild(UseSuggested);
 
-            _serveFirst = Menu(Row(column, "Servir d'abord", "Qui il sert d'abord quand l'eau ou le combustible manque."));
-            foreach (var priority in System.Enum.GetValues<OrganizationPriority>())
-                _serveFirst.AddItem(OrganizationText.Priority(priority), (int)priority);
+            var serveFirst = Row(column, "Servir d'abord");
+            _serveFirstLabel = serveFirst.GetChild<Label>(0);
+            _serveFirst = Menu(serveFirst);
             _serveFirst.ItemSelected += index => _draft.ServeFirst = (OrganizationPriority)_serveFirst.GetItemId((int)index);
             _housingLaw = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             _housingLaw.AddThemeColorOverride("font_color", UiTheme.Muted);
             _housingRow = Row(column, "");
             _housingRow.AddChild(_housingLaw);
             _housingRow.Visible = false;
-            _canBuild = Check(column, "Peut construire seul, avec sa caisse", OrganizationText.BuildHint, value => _draft.CanBuild = value);
+            _canBuild = Check(column, "Peut construire seul, avec sa caisse", "", value => _draft.CanBuild = value);
             _choosesFuels = Check(column, "Choisit aussi le combustible des autres bâtiments publics", OrganizationText.FuelsHint,
                 value => _draft.ChoosesFuels = value);
         }
@@ -684,6 +707,8 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         public SpinBox Budget { get; }
 
         public Button UseSuggested { get; }
+
+        public IReadOnlyCollection<OrganizationObjective> Objectives => _objectives.Keys;
 
         public Button ObjectiveButton(OrganizationObjective objective) => _objectives[objective];
 
@@ -696,11 +721,41 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
             _housingLaw.Text = law is null ? "" : EnergyLawText.HousingFirst(law);
         }
 
-        public void Fill(OrganizationDraft draft)
+        /// <summary>Montre un brouillon, avec les objectifs et les priorités que le moteur propose pour son domaine.</summary>
+        public void Fill(OrganizationDraft draft, IReadOnlyList<OrganizationObjective> objectives, IReadOnlyList<OrganizationPriority> priorities)
         {
             _draft = draft;
-            foreach (var (objective, button) in _objectives)
+            draft.Offer(objectives, priorities);
+            foreach (var button in _objectives.Values)
+            {
+                _objectiveRow.RemoveChild(button);
+                button.QueueFree();
+            }
+            _objectives.Clear();
+            var group = new ButtonGroup();
+            foreach (var objective in objectives)
+            {
+                var button = new Button
+                {
+                    Text = OrganizationText.Objective(objective), TooltipText = OrganizationText.ObjectiveHint(objective),
+                    ToggleMode = true, ButtonGroup = group, FocusMode = FocusModeEnum.None,
+                };
                 button.SetPressedNoSignal(objective == draft.Objective);
+                button.Pressed += () =>
+                {
+                    _draft.Objective = objective;
+                    _changed();
+                };
+                _objectives[objective] = button;
+                _objectiveRow.AddChild(button);
+            }
+            _serveFirst.Clear();
+            foreach (var priority in priorities)
+                _serveFirst.AddItem(OrganizationText.Priority(priority), (int)priority);
+            _serveFirstLabel.TooltipText = OrganizationText.PriorityHint(draft.Domain);
+            _canBuild.TooltipText = OrganizationText.BuildHint(draft.Domain);
+            // Seul un organisme de l'énergie choisit le combustible.
+            _choosesFuels.GetParent<Control>().Visible = draft.Domain == OrganizationDomain.Energy;
             _serveFirst.Select(_serveFirst.GetItemIndex((int)draft.ServeFirst));
             _canBuild.SetPressedNoSignal(draft.CanBuild);
             _choosesFuels.SetPressedNoSignal(draft.ChoosesFuels);

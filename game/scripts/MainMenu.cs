@@ -89,7 +89,7 @@ public partial class MainMenu : HBoxContainer
         {
             ("Construire un bâtiment", "Économie → Construire"),
             ("Gérer un bâtiment", "Économie → Unités de production : vente au privé, nationalisation, postes ouverts, recette et chauffage"),
-            ("Confier des bâtiments", "Politique → Organisme : il gère l'eau et le chauffage à votre place"),
+            ("Confier des bâtiments", "Politique → Organisme : il gère l'eau et le chauffage, ou les écoles, à votre place"),
             ("Changer un impôt", "par une loi, dans Politique → Éditeur de lois ; Économie → Impôts montre ce qu'ils rapportent"),
             ("Les dépenses de l'État", "Économie → Budget, poste par poste"),
         });

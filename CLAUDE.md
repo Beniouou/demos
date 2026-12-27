@@ -124,7 +124,7 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   gratuite de 0 à 100 %, logements servis d'abord.
   Affichage codé le 27 décembre 2026 (`EnergyLawText` : trois positions, alerte avant le vote, loi nommée dans les fiches).
   Codé le 27 décembre 2026 (éducation) : le personnel d'une école ouvre ses places (`World.SchoolStaffingOf`), points gardés 2 ans au plus,
-  organisme `OrganizationDomain.Education` (`Simulation.Organizations.Education.cs`) ; écran à faire (même note).
+  organisme `OrganizationDomain.Education` (`Simulation.Organizations.Education.cs`) ; écran codé le même jour (`OrganizationPage`, domaine au choix).
   Santé et centrales électriques attendent une règle.
 - **Chaînes de haut niveau** : plan et validation dans la carte des chaînes (`chaines.bat`, `ChainServer`), lot 1
   passé au jeu le 1er décembre 2026. Pas encore : créer un bâtiment dans le jeu depuis la carte, modifier un produit.

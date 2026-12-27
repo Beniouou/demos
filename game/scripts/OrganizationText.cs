@@ -30,7 +30,10 @@ public static class OrganizationText
     public const string BudgetHint =
         "Versé chaque mois à sa caisse par l'entité qui le crée. Le budget proposé paie les postes dont l'objectif a besoin, ventes déduites.";
 
-    public const string BuildHint = "Quand l'eau manque, il lance seul un puits ou une pompe, payé par sa caisse.";
+    /// <summary>Le droit de construire, selon le domaine.</summary>
+    public static string BuildHint(OrganizationDomain domain) => domain == OrganizationDomain.Education
+        ? "Il construit seul une école dans une commune qui n'en a pas, payée par sa caisse."
+        : "Quand l'eau manque, il lance seul un puits ou une pompe, payé par sa caisse.";
 
     public const string FuelsHint = "Il choisit le combustible de tous les bâtiments publics de son territoire, pas seulement des siens.";
 
@@ -42,6 +45,7 @@ public static class OrganizationText
     public static string Domain(OrganizationDomain domain) => domain switch
     {
         OrganizationDomain.Energy => "Énergie (eau et chauffage)",
+        OrganizationDomain.Education => "Éducation (écoles et universités)",
         _ => "Domaine",
     };
 
@@ -49,14 +53,22 @@ public static class OrganizationText
     {
         OrganizationObjective.Security => "Ne jamais manquer",
         OrganizationObjective.Cost => "Dépenser le moins",
-        _ => "Polluer le moins",
+        OrganizationObjective.Pollution => "Polluer le moins",
+        OrganizationObjective.Graduates => "Former le plus possible",
+        OrganizationObjective.FreeJobs => "Suivre les emplois",
+        OrganizationObjective.Promise => "Enseigner La Promesse",
+        _ => objective.ToString(),
     };
 
     public static string ObjectiveHint(OrganizationObjective objective) => objective switch
     {
         OrganizationObjective.Security => "Il garde de la marge et des réserves.",
         OrganizationObjective.Cost => "Il suit les besoins de près et prend le combustible le moins cher.",
-        _ => "Il prend le combustible dont la production pollue le moins.",
+        OrganizationObjective.Pollution => "Il prend le combustible dont la production pollue le moins.",
+        OrganizationObjective.Graduates => "Il forme autant de monde qu'il peut en monter de rang chaque année, sans places inutiles.",
+        OrganizationObjective.FreeJobs => "Il forme selon les emplois libres du rang au-dessus.",
+        OrganizationObjective.Promise => "Il ouvre toutes les places, pour enseigner La Promesse.",
+        _ => "",
     };
 
     public static string Priority(OrganizationPriority priority) => priority switch
@@ -64,18 +76,58 @@ public static class OrganizationText
         OrganizationPriority.Housing => "Les logements",
         OrganizationPriority.Schools => "Les écoles",
         OrganizationPriority.Production => "La production",
+        OrganizationPriority.BasicSchools => "Les écoles et lycées",
+        OrganizationPriority.Universities => "Les universités",
         _ => "Personne en particulier",
     };
 
+    /// <summary>Quand « Servir d'abord » compte, selon le domaine.</summary>
+    public static string PriorityHint(OrganizationDomain domain) => domain == OrganizationDomain.Education
+        ? "Qui il sert d'abord quand l'argent manque."
+        : "Qui il sert d'abord quand l'eau ou le combustible manque.";
+
     /// <summary>Le nom proposé : « Énergie — Première commune ».</summary>
-    public static string ProposedName(string territory) => $"Énergie — {territory}";
+    public static string ProposedName(OrganizationDomain domain, string territory) =>
+        $"{(domain == OrganizationDomain.Education ? "Éducation" : "Énergie")} — {territory}";
 
     public static string Money(double amount) => $"{amount:N0} ¤";
 
     public static string Directors(int count) => count > 1 ? $"{count} cadres" : $"{count} cadre";
 
-    /// <summary>L'énergie fournie le mois fini, « pas encore mesurée » avant la fin du premier mois.</summary>
-    public static string Coverage(double? lastMonth) => lastMonth is { } share ? $"{share:P0} des besoins" : "pas encore mesurée";
+    /// <summary>Le nom de ce que mesure <see cref="Coverage"/> dans ce domaine.</summary>
+    public static string CoverageLabel(OrganizationDomain domain) =>
+        domain == OrganizationDomain.Education ? "Élèves formés" : "Énergie fournie";
+
+    public static string CoverageHint(OrganizationDomain domain) => domain == OrganizationDomain.Education
+        ? "La part des élèves visés par son objectif que forment les établissements de ses communes, le mois fini."
+        : "La part des besoins d'eau et de chauffage couverte dans son territoire, le mois fini.";
+
+    /// <summary>La part couverte le mois fini ; rien n'est mesuré avant la fin du premier mois.</summary>
+    public static string Coverage(OrganizationDomain domain, double? lastMonth) => (domain, lastMonth) switch
+    {
+        (OrganizationDomain.Education, { } share) => $"{share:P0} de son objectif",
+        (OrganizationDomain.Education, null) => "pas encore mesurés",
+        (_, { } share) => $"{share:P0} des besoins",
+        _ => "pas encore mesurée",
+    };
+
+    /// <summary>
+    /// À dire avant de créer un organisme de l'éducation : le budget proposé est plus bas que les salaires en place, ventes déduites,
+    /// car il ferme les postes inutiles. Null sinon.
+    /// </summary>
+    public static string? ClosesPosts(OrganizationDomain domain, OrganizationPlanView plan) =>
+        domain == OrganizationDomain.Education && plan.SuggestedBudget < plan.MonthlyWages - plan.MonthlySales
+            ? $"Le budget proposé ({Money(plan.SuggestedBudget)}) est plus bas que les salaires en place ({Money(plan.MonthlyWages)}) : "
+              + "l'organisme fermera les postes inutiles à son objectif. Avec un budget, l'entité qui le crée paie aussi, une fois, "
+              + "les salaires en place jusqu'à la fin du mois."
+            : null;
+
+    /// <summary>
+    /// Les places ouvertes d'un établissement : son personnel et son énergie en fixent la part (27 décembre 2026).
+    /// </summary>
+    public static string OpenPlaces(double places, double staffing, double energy) =>
+        $"Places ouvertes : {places * staffing * energy:N0} sur {places:N0} "
+        + (staffing <= 0 ? "(aucun personnel : rien n'est enseigné)" : $"(postes pourvus {staffing:P0}, effet de l'énergie {energy:P0})");
 
     /// <summary>Un refus du moteur : « Impossible : il faut 10 de légitimité CO. »</summary>
     public static string Refusal(string problem) => $"Impossible : {problem}.";
@@ -114,7 +166,14 @@ public static class OrganizationText
 
     public static string ManagedBy(string name) => $"Géré par {name}";
 
+    /// <summary>Ce qu'un organisme fait d'un bâtiment confié ; seul celui de l'énergie choisit le combustible.</summary>
+    public static string ManagedNote(OrganizationDomain domain) => domain == OrganizationDomain.Education
+        ? "Il fixe ses postes, paie ses salaires et touche ses ventes. Son combustible ne change pas tant qu'il est confié."
+        : "Il fixe ses postes et son combustible, paie ses salaires et touche ses ventes.";
+
     /// <summary>La raison au survol des réglages grisés d'un bâtiment confié.</summary>
-    public static string LockedReason(string name) =>
-        $"{name} gère ce bâtiment : il fixe ses postes et son combustible. Reprenez le bâtiment (Politique → Organisme) pour décider vous-même.";
+    public static string LockedReason(string name, OrganizationDomain domain) =>
+        $"{name} gère ce bâtiment : "
+        + (domain == OrganizationDomain.Education ? "il fixe ses postes, et le combustible ne change pas" : "il fixe ses postes et son combustible")
+        + ". Reprenez le bâtiment (Politique → Organisme) pour décider vous-même.";
 }

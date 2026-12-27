@@ -168,6 +168,7 @@ public partial class OrganizationPage
             foreach (var decision in organization.Decisions)
                 GD.Print($"  {decision.Date} {decision.Kind} : {decision.Text}");
             Expect(organization.Decisions.Count > 0, "aucune décision en deux mois");
+            Fits(page, "fiche, énergie");
             page.ScrollVertical = 0;
             await Shot("07-deux-mois");
             page.ScrollVertical = 10_000;
@@ -210,8 +211,64 @@ public partial class OrganizationPage
             Expect(view.LegitimacyLedger().Spendings.Any(s => LegitimacyText.Spending(s) == "Création de Régie des eaux"),
                 "l'organisme dissous a perdu son nom dans les dépenses de légitimité");
             await Shot("16-legitimite");
+            await Education(commune);
 
             await Prefecture(commune);
+        }
+
+        // Rien ne dépasse à droite : la page ne défile que de haut en bas (27 décembre 2026).
+        void Fits(OrganizationPage page, string where)
+        {
+            var need = page.GetChild<Control>(0).GetCombinedMinimumSize().X;
+            Expect(need <= page.Size.X, $"{where} : la page demande {need:N0} px sur {page.Size.X:N0}");
+        }
+
+        // Un organisme de l'éducation : ses propres objectifs, un mois de jeu, la fiche de l'école, puis la dissolution.
+        async Task Education(string commune)
+        {
+            simulation.World.Legitimacy.Add(Simulation.OrganizationPole, 50);
+            var page = await Open();
+            page.ShowCreation();
+            await Frames();
+            Expect(page._creationForm.Objectives.SequenceEqual(view.ObjectivesFor(OrganizationDomain.Energy)), "les objectifs de l'énergie ne sont pas les siens");
+            Fits(page, "création, énergie");
+            page._domain.Select(page._domain.GetItemIndex((int)OrganizationDomain.Education));
+            page._domain.EmitSignal(OptionButton.SignalName.ItemSelected, page._domain.Selected);
+            await Frames();
+            Expect(page._creationForm.Objectives.SequenceEqual(view.ObjectivesFor(OrganizationDomain.Education)), "les objectifs de l'éducation ne sont pas les siens");
+            Expect(page._name.Text.StartsWith("Éducation"), $"nom proposé « {page._name.Text} »");
+            await Tick(page, view.NameOf("ecole"), view.NameOf("universite"));
+            await Click(page, page._creationForm.ObjectiveButton(OrganizationObjective.FreeJobs));
+            await Click(page, page._creationForm.ObjectiveButton(OrganizationObjective.Graduates));
+            Expect(page._closing.Visible, "rien ne dit que des postes fermeront");
+            Fits(page, "création, éducation");
+            page.ScrollVertical = 0;
+            await Shot("21-education-creation");
+            page.EnsureControlVisible(page._create);
+            await Shot("22-education-avant-de-valider");
+            await Click(page, page._create);
+            var organization = view.OrganizationList().SingleOrDefault(o => o.Domain == OrganizationDomain.Education);
+            Expect(organization is { Buildings.Count: 2, Settings.Objective: OrganizationObjective.Graduates }, "l'organisme de l'éducation n'est pas créé");
+            if (organization is null)
+                return;
+            for (var day = 0; day < 62; day++)
+            {
+                playDay();
+                await Frames(1);
+                CloseDialogs();
+            }
+            organization = view.OrganizationOf(organization.Id)!;
+            GD.Print($"Éducation après 62 jours : caisse {organization.Fund:N0}, élèves {organization.CoverageLastMonth:P0}, budget {organization.Settings.MonthlyBudget:N0}, alerte « {page._warning.Text} »");
+            foreach (var decision in organization.Decisions)
+                GD.Print($"  {decision.Date} {decision.Kind} : {decision.Text}");
+            Fits(page, "fiche, éducation");
+            page.ScrollVertical = 0;
+            await Shot("23-education-fiche");
+            page.ScrollVertical = 10_000;
+            await Shot("24-education-reglages");
+            hud.Menu.ShowBuilding("ecole");
+            await Shot("25-ecole-confiee");
+            simulation.DissolveOrganization(organization.Id);
         }
 
         async Task Prefecture(string commune)

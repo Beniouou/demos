@@ -13,6 +13,9 @@ public sealed class OrganizationDraft
 {
     private readonly HashSet<string> _buildings = [];
     private bool _nameTouched;
+    private string _territory = "";
+
+    public OrganizationDomain Domain { get; private set; }
 
     public string? ManagerId { get; private set; }
 
@@ -39,8 +42,9 @@ public sealed class OrganizationDraft
     public OrganizationSettings Settings => new(Objective, Budget, ServeFirst, CanBuild, ChoosesFuels);
 
     /// <summary>Les réglages d'un organisme en place : son budget est celui du joueur, pas une proposition.</summary>
-    public static OrganizationDraft Of(OrganizationSettings settings) => new()
+    public static OrganizationDraft Of(OrganizationDomain domain, OrganizationSettings settings) => new()
     {
+        Domain = domain,
         Objective = settings.Objective,
         ServeFirst = settings.ServeFirst,
         CanBuild = settings.CanBuild,
@@ -49,14 +53,47 @@ public sealed class OrganizationDraft
         BudgetTouched = true,
     };
 
+    /// <summary>
+    /// Un autre domaine : ses bâtiments, ses réglages et son budget repartent de zéro ; le nom proposé suit s'il n'a pas été changé.
+    /// </summary>
+    public void SetDomain(OrganizationDomain domain)
+    {
+        if (Domain == domain)
+            return;
+        Domain = domain;
+        _buildings.Clear();
+        ServeFirst = OrganizationPriority.None;
+        CanBuild = ChoosesFuels = false;
+        BudgetTouched = false;
+        ProposeName();
+    }
+
+    /// <summary>
+    /// Les choix que le moteur propose pour ce domaine : un réglage qui n'y est pas (autre domaine, Promesse perdue) prend celui par
+    /// défaut, comme dans le moteur.
+    /// </summary>
+    public void Offer(IReadOnlyList<OrganizationObjective> objectives, IReadOnlyList<OrganizationPriority> priorities)
+    {
+        if (!objectives.Contains(Objective))
+            Objective = objectives[0];
+        if (!priorities.Contains(ServeFirst))
+            ServeFirst = OrganizationPriority.None;
+    }
+
     /// <summary>Un autre territoire : ses bâtiments sont à cocher de nouveau, et le nom proposé suit s'il n'a pas été changé.</summary>
     public void SetManager(string id, string territory)
     {
         if (ManagerId != id)
             _buildings.Clear();
         ManagerId = id;
+        _territory = territory;
+        ProposeName();
+    }
+
+    private void ProposeName()
+    {
         if (!_nameTouched)
-            Name = OrganizationText.ProposedName(territory);
+            Name = OrganizationText.ProposedName(Domain, _territory);
     }
 
     public void SetName(string name)

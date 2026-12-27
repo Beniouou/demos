@@ -920,8 +920,12 @@ d'abord), `PromotionsWanted` (limite, ou emplois libres), `PayStaffInPlace` (sal
   courante au journal seulement (`JournalEntry.JournalOnly`), `Blocked` et `NoDirection` en notification, une par organisme et
   par jour. **Préfectures** : poste nommé dans `BudgetText`, caisse, habitants, dotation et postes pourvus dans `StructurePage`
   (en rouge : siège vide ou en chantier), « payée par » dans `ConstructionPage` (`GrantPayer`). Essai `--verifier-organisme
-  <dossier>` (avec une fenêtre : vrais boutons sur deux mois, 20 captures, « ERROR » sinon ; `OrganizationPage.Check.cs`).
+  <dossier>` (avec une fenêtre : vrais boutons sur deux mois par domaine, 25 captures, « ERROR » sinon ; `OrganizationPage.Check.cs`).
   Le relevé de la légitimité garde le nom d'un organisme, pas son identifiant, qui sert au suivant une fois libéré.
+  **Domaines** (27 décembre 2026) : liste « Domaine » à la création ; `SettingsForm.Fill` refait objectifs et priorités d'après
+  `GameView.ObjectivesFor` et `PrioritiesFor`, `OrganizationDraft.SetDomain` repart de zéro et `Offer` remplace un choix absent du
+  domaine. Éducation : pas de choix du combustible, `OrganizationText.ClosesPosts` avant de créer, « Élèves formés », places ouvertes
+  dans la fiche d'une école (`OpenPlaces`). L'essai vérifie aussi que la page tient dans sa largeur (25 captures).
   Tests `OrganizationPageTests`.
 - Lois sur l'énergie affichées, **codé le 27 décembre 2026**, aucune règle changée. Textes dans `EnergyLawText` (sans Godot) ;
   `EnergyLawText.Value(définition, valeur)` remplace `SheetText.Value` : position du milieu nommée, eau gratuite en %. **Éditeur de
