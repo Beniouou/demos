@@ -70,6 +70,7 @@
   "budgetGrantPerResident": 55,
   "budgetPrefecturePerResident": 2,
   "baseCampLegitimacyCost": 20,
+  "foundingPartnerMaxShare": 0.25,
   "foundingMaterials": 1000,
   "layoffUnsoldDays": 30,
   "hireUnsoldDays": 10,

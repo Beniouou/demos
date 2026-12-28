@@ -145,6 +145,10 @@ public partial class Main : Node
             _hud.Map.Pulse(id);
             Note(MessageCategory.Construction, EventText.BuildingCompleted(_view, building), EventWeight.Important, () => ShowBuilding(id));
         };
+        // Les habitants promis par les communes associées à une fondation (28 décembre 2026).
+        _simulation.SettlersArrived += (communeId, arrivals) =>
+            Note(MessageCategory.Construction, EventText.SettlersArrived(_view, communeId, arrivals), EventWeight.Important,
+                () => _hud.Menu.ShowClicked(communeId));
         _simulation.BuildingMoved += building =>
         {
             var id = building.Id;
@@ -432,19 +436,20 @@ public partial class Main : Node
     /// La fenêtre de fondation est remplie : le menu se ferme et la carte passe en mode pose. Un clic sur un emplacement
     /// permis fonde la commune ; le résultat s'affiche en notification.
     /// </summary>
-    private void ChooseCommuneSite(string name, string payingCommuneId, Orientation pole)
+    private void ChooseCommuneSite(string name, System.Collections.Generic.IReadOnlyList<FoundingPartner> partners, Orientation pole)
     {
         _hud.Menu.Close();
         _hud.Map.BeginPlacement(new Demos.Game.Map.MapCanvas.PlacementRequest(
             $"camp de base de {name}, à {Demos.Domain.Map.MapScale.Format(Balance.Current.CommuneMinDistance)} au moins des autres communes",
             [],
-            payingCommuneId,
+            // La carte se centre sur la première commune associée, sinon sur la première commune.
+            partners.FirstOrDefault()?.CommuneId ?? _view.Communes().First().Id,
             0,
             _desk.CommuneSiteProblem,
             // Avant de fonder : le jeu prévient si fonder trahit La Promesse (« aucune nouvelle terre »), sans l'interdire.
             position => PromiseWarning.Check(this, _view.PromiseBreachesOfFounding(), "Fonder", "fonder une commune", () =>
             {
-                var answer = _desk.FoundCommune(name, payingCommuneId, pole, position);
+                var answer = _desk.FoundCommune(name, partners, pole, position);
                 if (answer.Id is { } communeId)
                     _hud.Map.AddCommune(communeId, name.Trim(),
                         new Demos.Domain.Map.MapCoordinates((int)(position.X / 16.6), (int)(position.Y / 16.0)));

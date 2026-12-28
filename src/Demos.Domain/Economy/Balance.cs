@@ -499,6 +499,9 @@ public sealed record BalanceSettings
     /// <summary>Légitimité que coûte un camp de base (fonder une commune), dans le pôle choisi, qui devient sa charte (décidé).</summary>
     public double BaseCampLegitimacyCost { get; init; } = 20;
 
+    /// <summary>Proposition : part de sa caisse qu'une commune associée peut apporter au plus à une fondation (décidé le 28 décembre 2026).</summary>
+    public double FoundingPartnerMaxShare { get; init; } = 0.25;
+
     /// <summary>
     /// Proposition : réserve de chantier d'une commune à sa fondation (et de la première commune au départ), en
     /// matériaux de construction. Hors du stockage, elle ne se perd ni ne se vend : elle sert à ses premiers chantiers.

@@ -168,10 +168,10 @@ public partial class MainMenu : HBoxContainer
     public bool HasMenu(string title) => MenuIndex(title) >= 0;
 
     /// <summary>
-    /// Fonder une commune (Politique → Création d'entité politique) : le formulaire est rempli (nom, commune qui paie,
+    /// Fonder une commune (Politique → Création d'entité politique) : le formulaire est rempli (nom, communes associées,
     /// charte) ; reste à choisir l'emplacement sur la carte.
     /// </summary>
-    public event System.Action<string, string, Demos.Domain.Politics.Orientation>? CommuneSiteRequested;
+    public event System.Action<string, IReadOnlyList<FoundingPartner>, Demos.Domain.Politics.Orientation>? CommuneSiteRequested;
 
     /// <summary>Ouvre Politique → Création d'entité politique sur le formulaire de la commune (touche C).</summary>
     public void ShowCommuneCreation()
@@ -209,7 +209,7 @@ public partial class MainMenu : HBoxContainer
                 new(NationLegitimacyPage, () => new LegitimacyPage(view, LegitimacyHistory), Nation: true),
                 new("Gestion des entités politiques", () => new StructurePage(view, desk, ProductionHistory)),
                 new("Création d'entité politique", () => new EntityCreationPage(view, desk,
-                    (name, payerId, pole) => CommuneSiteRequested?.Invoke(name, payerId, pole))),
+                    (name, partners, pole) => CommuneSiteRequested?.Invoke(name, partners, pole))),
                 // Les organismes (maquette validée le 27 décembre 2026).
                 new(OrganizationPageTitle, () => new OrganizationPage(view, desk, Focus,
                     id => Callable.From(() => ShowBuilding(id)).CallDeferred())),

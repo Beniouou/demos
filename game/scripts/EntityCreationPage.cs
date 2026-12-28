@@ -11,7 +11,7 @@ namespace Demos.Game;
 
 /// <summary>
 /// Politique → Création d'entité politique : en haut, quoi créer (une commune ou une préfecture), puis son formulaire.
-/// Commune : nom, commune qui paie le camp de base, charte et coût ; le bouton ferme le menu et passe la carte en mode
+/// Commune : nom, charte, communes associées (argent, matériaux, habitants) et coût ; le bouton ferme le menu et passe la carte en mode
 /// pose (ni l'eau, ni une falaise, ni un glacier, ni trop près d'une autre commune). Préfecture : nom, ce qui la contient,
 /// les entités regroupées, le chef-lieu et le pôle payé. Rattacher une entité se fait dans Gestion des entités
 /// politiques. Les décisions passent par le bureau du joueur.
@@ -20,7 +20,7 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
 {
     private readonly GameView _view = null!;
     private readonly PlayerDesk _desk = null!;
-    private readonly System.Action<string, string, Orientation> _chooseCommuneSite = null!;
+    private readonly System.Action<string, IReadOnlyList<FoundingPartner>, Orientation> _chooseCommuneSite = null!;
     private string _shape = "";
 
     private CheckBox _communeChoice = null!;
@@ -30,8 +30,9 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
 
     // Commune
     private LineEdit _communeName = null!;
-    private OptionButton _payer = null!;
-    private readonly List<string> _payerIds = [];
+    private GridContainer _partners = null!;
+    private readonly List<PartnerRow> _partnerRows = [];
+    private bool _filling;
     private OptionButton _communePole = null!;
     private RichTextLabel _communeCost = null!;
     private Button _chooseSite = null!;
@@ -49,8 +50,8 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
     private Label _foundCost = null!;
     private Label _foundMessage = null!;
 
-    /// <param name="chooseCommuneSite">Ferme le menu et passe la carte en mode pose (nom, commune qui paie, charte).</param>
-    public EntityCreationPage(GameView view, PlayerDesk desk, System.Action<string, string, Orientation> chooseCommuneSite)
+    /// <param name="chooseCommuneSite">Ferme le menu et passe la carte en mode pose (nom, communes associées, charte).</param>
+    public EntityCreationPage(GameView view, PlayerDesk desk, System.Action<string, IReadOnlyList<FoundingPartner>, Orientation> chooseCommuneSite)
     {
         _view = view;
         _desk = desk;
@@ -117,7 +118,7 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
         {
             _shape = shape;
             FillChoices(entities);
-            FillPayers();
+            FillPartners();
         }
 
         RefreshCommune();
@@ -138,11 +139,18 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
         column.AddChild(UiTheme.Section("Fonder une commune (camp de base)"));
         _communeName = new LineEdit { Text = _desk.NextCommuneName(), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         Row(column, "Nom").AddChild(_communeName);
-        _payer = Choice(column, "Payée par");
-        _payer.TooltipText = "La commune qui envoie les matériaux du camp de base (sa réserve de chantier, le stock de l'État, puis des achats avec le trésor)";
         _communePole = Choice(column, "Charte");
         _communePole.TooltipText = "La charte de la commune : elle attire les classes de ce pôle et repousse celles du pôle opposé. "
             + "La légitimité, elle, se paie toujours en productivisme (PO) : fonder une commune dégrade la terre.";
+        _communePole.ItemSelected += _ => RefreshCommune();
+
+        column.AddChild(UiTheme.Section("Communes associées"));
+        var note = Note(column);
+        note.Text = "L'État paie tout par défaut. Une commune cochée peut réduire sa part, donner des matériaux de sa réserve de chantier et envoyer "
+            + "des sans-emploi volontaires, du pôle de la charte, qui arrivent quand le camp de base est fini.";
+        _partners = new GridContainer { Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _partners.AddThemeConstantOverride("h_separation", 12);
+        column.AddChild(_partners);
 
         _communeCost = new HintText
         {
@@ -158,20 +166,92 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
         _chooseSite = new Button { Text = "Choisir l'emplacement sur la carte", Icon = IconRegistry.GetMenuIcon("Carte", 16), FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         _chooseSite.Pressed += () =>
         {
-            if (Pick(_payer, _payerIds) is { } payerId && _communePole.Selected >= 0)
-                _chooseCommuneSite(_communeName.Text, payerId, Orientation.All.ElementAt(_communePole.Selected));
+            if (_communePole.Selected >= 0)
+                _chooseCommuneSite(_communeName.Text, Partners(), Orientation.All.ElementAt(_communePole.Selected));
         };
         column.AddChild(_chooseSite);
     }
 
-    private void FillPayers()
+    /// <summary>Une commune qui peut s'associer : sa case, puis l'argent, les matériaux et les habitants qu'elle apporte.</summary>
+    private sealed record PartnerRow(string CommuneId, CheckBox Joins, SpinBox Money, SpinBox Materials, SpinBox Settlers);
+
+    /// <summary>Les communes cochées et leurs apports.</summary>
+    private List<FoundingPartner> Partners() => _partnerRows.Where(r => r.Joins.ButtonPressed)
+        .Select(r => new FoundingPartner(r.CommuneId, r.Money.Value, r.Materials.Value, (int)r.Settlers.Value)).ToList();
+
+    /// <summary>Une ligne par commune ; les apports déjà choisis restent.</summary>
+    private void FillPartners()
     {
-        var selected = Pick(_payer, _payerIds);
-        var communeIcon = IconRegistry.GetBuildingIcon("mairie", null, 16);
-        Fill(_payer, _payerIds, _view.Communes().Select(c => (c.Id, c.Name, communeIcon)), selected);
+        var before = Partners().ToDictionary(p => p.CommuneId);
+        foreach (var child in _partners.GetChildren())
+        {
+            _partners.RemoveChild(child);
+            child.QueueFree();
+        }
+        _partnerRows.Clear();
+
+        foreach (var title in new[] { "Commune", "Argent", "Matériaux", "Habitants" })
+            _partners.AddChild(UiTheme.Caption(title));
+        foreach (var commune in _view.Communes())
+        {
+            var kept = before.GetValueOrDefault(commune.Id);
+            var joins = new CheckBox
+            {
+                Text = commune.Name, ButtonPressed = kept is not null, FocusMode = FocusModeEnum.None, ClipText = true,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            };
+            joins.Toggled += _ => RefreshCommune();
+            _partners.AddChild(joins);
+            _partnerRows.Add(new PartnerRow(commune.Id, joins,
+                Contribution(100, "Pris dans la caisse de la commune et déduit de la dotation que verse l'État"),
+                Contribution(50, "Pris dans la réserve de chantier de la commune"),
+                Contribution(10, "Des sans-emploi du pôle de la charte, selon les emplois du camp de base ; ils arrivent à la fin du chantier")));
+            if (kept is not null)
+            {
+                // Les plafonds du jour viennent ensuite (RefreshCommune).
+                var row = _partnerRows[^1];
+                _filling = true;
+                (row.Money.MaxValue, row.Materials.MaxValue, row.Settlers.MaxValue) = (kept.Money, kept.Materials, kept.Settlers);
+                (row.Money.Value, row.Materials.Value, row.Settlers.Value) = (kept.Money, kept.Materials, kept.Settlers);
+                _filling = false;
+            }
+        }
         // Un nom proposé pour la prochaine commune, tant que le joueur ne l'a pas changé.
         if (_communeName.Text.StartsWith("Commune ") || _communeName.Text.Length == 0)
             _communeName.Text = _desk.NextCommuneName();
+    }
+
+    private SpinBox Contribution(double arrowStep, string hint)
+    {
+        var spin = new SpinBox
+        {
+            MinValue = 0, MaxValue = 0, Step = 1, CustomArrowStep = arrowStep, Alignment = HorizontalAlignment.Right,
+            CustomMinimumSize = new Vector2(160, 0), TooltipText = hint, Editable = false,
+        };
+        spin.ValueChanged += _ =>
+        {
+            if (!_filling)
+                RefreshCommune();
+        };
+        _partners.AddChild(spin);
+        return spin;
+    }
+
+    /// <summary>Les plafonds du jour de chaque commune, écrits à côté de l'apport ; une commune non cochée n'apporte rien.</summary>
+    private void RefreshPartners(Orientation charter)
+    {
+        _filling = true;
+        foreach (var row in _partnerRows)
+        {
+            var limits = _desk.FoundingLimitsOf(row.CommuneId, charter);
+            foreach (var (spin, limit) in new[] { (row.Money, limits.Money), (row.Materials, limits.Materials), (row.Settlers, (double)limits.Settlers) })
+            {
+                spin.MaxValue = System.Math.Floor(limit);
+                spin.Editable = row.Joins.ButtonPressed && spin.MaxValue > 0;
+                spin.Suffix = $"/ {spin.MaxValue:N0}";
+            }
+        }
+        _filling = false;
     }
 
     private void RefreshCommune()
@@ -180,11 +260,14 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
         // La charte se choisit librement : tous les pôles sont permis.
         FillPoles(_communePole, 0, payer: false);
 
+        if (_communePole.Selected >= 0)
+            RefreshPartners(Orientation.All.ElementAt(_communePole.Selected));
+
         var text = new StringBuilder();
         var blocked = false;
-        if (Pick(_payer, _payerIds) is { } payer && _desk.FoundingOfferFrom(payer) is { } offer)
+        if (_desk.FoundingOfferWith(Partners()) is { } offer)
         {
-            var available = offer.Availability;
+            var plan = offer.Plan;
             var po = Simulation.FoundingPole;
             text.Append(SheetText.Section("Coût"));
             text.AppendLine($"{offer.MaterialQuantity:N0} {SheetText.Escape(offer.MaterialName)} · "
@@ -192,20 +275,17 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
                     "Fonder une commune dégrade la terre : la légitimité se paie toujours en productivisme, quelle que soit la charte. "
                     + "La brique « Défrichement » change ce coût (moitié moins cher au plus, ou moitié plus cher).")
                 + $" ({offer.LegitimacyAvailable:0.#} disponible) · "
-                + SheetText.Hint($"dotation de {offer.Grant:N0}", "Versée par le trésor de l'État à la caisse de la nouvelle commune : de quoi payer les salaires de son camp de base."));
-            if (!offer.ExtensionAllowed)
+                + SheetText.Hint($"dotation de {offer.Grant:N0}", "Versée à la caisse de la nouvelle commune : de quoi payer les salaires de son camp de base."));
+            text.AppendLine($"L'État paie {plan.StateGrant:N0} de dotation (poste Investissements : {offer.InvestmentLeft:N0} disponible) "
+                + $"et {plan.Money:N0} de matériaux (poste Chantiers : {offer.WorksLeft:N0} disponible).");
+            text.AppendLine(SheetText.Muted($"Matériaux : {plan.FromReserves:N0} donnés par les communes associées, {plan.FromState:N0} du stock de l'État, "
+                + $"{plan.Bought:N0} achetés dans les communes qui échangent ou sont associées. "
+                + $"Le camp de base accueille {offer.MaxSettlers:N0} habitants au plus."));
+            if (offer.Problem is { } problem)
             {
                 blocked = true;
-                text.AppendLine($"[color=#{UiTheme.Danger.ToHtml(false)}]Il faut une loi d'extension : sans elle, on ne fonde pas de nouvelle commune "
-                    + "(Lois, domaine Environnement, brique « Extension »).[/color]");
+                text.AppendLine($"[color=#{UiTheme.Danger.ToHtml(false)}]Fondation impossible : {SheetText.Escape(problem)}.[/color]");
             }
-            else if (offer.LegitimacyAvailable < offer.LegitimacyCost)
-            {
-                blocked = true;
-                text.AppendLine($"[color=#{UiTheme.Danger.ToHtml(false)}]Pas assez de légitimité {po.Code} : il en faut {offer.LegitimacyCost:0.#}.[/color]");
-            }
-            text.AppendLine(SheetText.Muted($"Dans la commune qui paie : réserve de chantier {available.Reserve:N0}, stock de l'État {available.StateStock:N0}, "
-                + $"en vente {available.OnSale:N0} (au prix de {available.Price:N1}). Disponible au poste Chantiers du budget : {available.Treasury:N0}."));
         }
         text.Append(SheetText.Section("Emplacement"));
         text.AppendLine(SheetText.Muted($"N'importe où sur la carte, sauf sur l'eau, une falaise ou un glacier, et à {MapScale.Format(settings.CommuneMinDistance)} "
@@ -219,7 +299,7 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
             _communeCostText = bbcode;
             _communeCost.Text = bbcode;
         }
-        _chooseSite.Disabled = Pick(_payer, _payerIds) is null || noPole;
+        _chooseSite.Disabled = noPole;
     }
 
     // ---- Préfecture ------------------------------------------------------------------------------------------------
@@ -350,7 +430,7 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
             menu.SetItemText(i, payer
                 ? $"{poles[i].Code} — {WorldText.PoleName(poles[i])} ({LegitimacyText.Amount(available)} disponible)"
                 : $"{poles[i].Code} — {WorldText.PoleName(poles[i])}");
-            menu.SetItemDisabled(i, available < cost);
+            menu.SetItemDisabled(i, payer && available < cost);
         }
         if (menu.Selected < 0 || menu.IsItemDisabled(menu.Selected))
             menu.Select(Enumerable.Range(0, poles.Count).FirstOrDefault(i => !menu.IsItemDisabled(i), 0));

@@ -116,6 +116,7 @@ public static class BalanceApplier
         ("EpilogueJaugeBasse", ["epilogueLowGauge"], b => b.EpilogueLowGauge),
         ("EpilogueAdhesion", ["epilogueAdhesion"], b => b.EpilogueAdhesion),
         ("CampLegitimite", ["baseCampLegitimacyCost"], b => b.BaseCampLegitimacyCost),
+        ("FondationApportMax", ["foundingPartnerMaxShare"], b => b.FoundingPartnerMaxShare),
         ("UsureLegitimite", ["legitimacyYearlyErosion"], b => b.LegitimacyYearlyErosion),
         ("BudgetDotationParHabitant", ["budgetGrantPerResident"], b => b.BudgetGrantPerResident),
         ("BudgetChantiers", ["budgetConstruction"], b => b.BudgetConstruction),

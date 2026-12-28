@@ -27,6 +27,11 @@ public static class EventText
         return $"Déménagement terminé : {view.NameOf(building.Id)}{commune}, en service demain.";
     }
 
+    /// <summary>« Commune 2 : 120 habitants arrivés de Première commune (150 promis, il manquait des volontaires). » (28 décembre 2026)</summary>
+    public static string SettlersArrived(GameView view, string communeId, IReadOnlyList<SettlerArrival> arrivals) =>
+        $"{view.NameOf(communeId)} : " + string.Join(", ", arrivals.Select(a => $"{a.Arrived:N0} habitants arrivés de {view.NameOf(a.CommuneId)}"
+            + (a.Arrived < a.Promised ? $" ({a.Promised:N0} promis, il manquait des volontaires)" : ""))) + ".";
+
     /// <summary>« Route terminée : Première commune – Mine (Charbon), en service demain. » (5 décembre 2026)</summary>
     public static string RoadCompleted(GameView view, Demos.Domain.Map.RoadLink road) =>
         $"Route terminée : {RoadText.Link(view, road)}, en service demain.";

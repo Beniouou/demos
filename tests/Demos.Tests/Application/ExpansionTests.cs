@@ -21,7 +21,7 @@ public class ExpansionTests
         simulation.World.Legitimacy.Add(Simulation.FoundingPole, 100);
 
         Assert.False(simulation.AllowsExtension(PrototypeScenario.FirstCommuneId));
-        Assert.Null(simulation.TryFoundCommune("Nouvelle commune", PrototypeScenario.FirstCommuneId, PaymentMode.StockFirst, Liberal));
+        Assert.Null(simulation.TryFoundCommune("Nouvelle commune", Liberal, [new FoundingPartner(PrototypeScenario.FirstCommuneId, Materials: 600)]));
         Assert.Equal(100, simulation.World.Legitimacy[Simulation.FoundingPole]);
     }
 
@@ -32,9 +32,9 @@ public class ExpansionTests
         var legitimacy = simulation.World.Legitimacy;
         legitimacy.Add(Simulation.FoundingPole, 100);
         var liberalBefore = legitimacy[Liberal];
-        var cost = simulation.FoundingLegitimacyCostOf(PrototypeScenario.FirstCommuneId);
+        var cost = simulation.FoundingLegitimacyCost;
 
-        var commune = simulation.TryFoundCommune("Nouvelle commune", PrototypeScenario.FirstCommuneId, PaymentMode.StockFirst, Liberal);
+        var commune = simulation.TryFoundCommune("Nouvelle commune", Liberal, [new FoundingPartner(PrototypeScenario.FirstCommuneId, Materials: 600)]);
 
         Assert.NotNull(commune);
         Assert.Equal(Balance.Current.BaseCampLegitimacyCost, cost, precision: 9);
@@ -49,7 +49,7 @@ public class ExpansionTests
         var simulation = PrototypeScenario.Create(GameData.Content());
         simulation.World.Legitimacy.Add(Liberal, 1_000);
 
-        Assert.Null(simulation.TryFoundCommune("Nouvelle commune", PrototypeScenario.FirstCommuneId, PaymentMode.StockFirst, Liberal));
+        Assert.Null(simulation.TryFoundCommune("Nouvelle commune", Liberal, [new FoundingPartner(PrototypeScenario.FirstCommuneId, Materials: 600)]));
     }
 
     [Fact]

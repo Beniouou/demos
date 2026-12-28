@@ -52,7 +52,7 @@ public static class SimulationReport
     /// Simule <paramref name="years"/> ans ; avec <paramref name="secondCommuneDistance"/>, une deuxième commune est fondée
     /// le jour 30, à cette distance à l'ouest de la capitale (sans position si la capitale n'en a pas).
     /// </summary>
-    public static void Write(IContentSource content, int years, double? secondCommuneDistance, string reportPath)
+    public static void Write(IContentSource content, int years, double? secondCommuneDistance, string reportPath, bool settlers = false)
     {
         var simulation = PrototypeScenario.Create(content);
         var world = simulation.World;
@@ -93,7 +93,7 @@ public static class SimulationReport
                     energy[building.Id] = energy.GetValueOrDefault(building.Id) + world.EnergyShareOf(building);
 
                 if (secondCommuneDistance is { } distance && day == FoundingDay)
-                    foundingNote = FoundSecondCommune(simulation, distance);
+                    foundingNote = FoundSecondCommune(simulation, distance, settlers);
                 if (day % 7 == 0)
                     curve.Add((day, world.Treasury.Balance, world.Classes.Sum(c => c.Population)));
             }
@@ -132,7 +132,7 @@ public static class SimulationReport
     /// emplacement refusé (hors de la carte, dans l'eau…) est nommé tel quel : avant le 21 décembre 2026, le rapport
     /// l'attribuait à tort aux matériaux, à l'argent ou à la légitimité.
     /// </summary>
-    public static string FoundSecondCommune(Simulation simulation, double distance)
+    public static string FoundSecondCommune(Simulation simulation, double distance, bool settlers = false)
     {
         var world = simulation.World;
         var pole = Orientation.All.MaxBy(p => world.Legitimacy[p]);
@@ -145,12 +145,17 @@ public static class SimulationReport
         // La fondation se paie en légitimité PO (décidé le 23 novembre 2026), que la partie de départ ne produit pas : le
         // rapport la donne, pour mesurer l'économie à deux communes comme avant. La charte reste le pôle le mieux pourvu.
         world.Legitimacy.Add(Simulation.FoundingPole, 5);
-        var commune = simulation.TryFoundCommune("Deuxième commune", PrototypeScenario.FirstCommuneId, PaymentMode.StockFirst, pole, 5, position);
+        // L'État fonde (décidé le 28 décembre 2026) ; la capitale, associée, donne les matériaux de sa réserve de chantier et, avec
+        // l'option « colons », ses sans-emploi volontaires.
+        var limits = simulation.FoundingLimitsOf(PrototypeScenario.FirstCommuneId, pole);
+        var partner = new FoundingPartner(PrototypeScenario.FirstCommuneId, limits.Money, limits.Materials, limits.Settlers);
+        var commune = simulation.TryFoundCommune("Deuxième commune", pole,
+            [partner with { Money = 0, Settlers = settlers ? partner.Settlers : 0 }], position, legitimacyCost: 5);
         var cost = world.BuildingTypes[Simulation.BaseCampTypeId].Construction;
         var materials = cost is null ? "aucun coût de construction" : $"{Count(cost.Quantity)} {cost.ProductId}, {cost.Days} jours de chantier";
         var place = position is null ? "sans position sur la carte" : $"à {Count(distance)} km de la capitale";
         return commune is not null
-            ? $"Deuxième commune fondée le jour {FoundingDay}, {place} (charte {pole.Code}, {materials}, payés par la réserve de chantier, le stock ou le trésor)."
+            ? $"Deuxième commune fondée le jour {FoundingDay}, {place} (charte {pole.Code}, {materials}, payés par l'État avec la réserve de chantier de la capitale, associée ; habitants promis : {(settlers ? partner.Settlers : 0)})."
             : $"La deuxième commune n'a pas pu être fondée le jour {FoundingDay} ({materials} : matériaux, argent ou légitimité insuffisants).";
     }
 

@@ -49,7 +49,7 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 | Lancer le jeu | `lancer-jeu.bat` |
 | Tableur depuis le jeu | `generer-equilibrage.bat` (ou `dotnet run --project tools/Demos.Equilibrage -- generer`) |
 | Tableur vers le jeu | `appliquer-equilibrage.bat` (`-- appliquer`) |
-| Simulation et rapport | `simuler.bat [années] [commune]` (`commune=150` : à 150 km à l'ouest ; la carte fait 360 km) (`-- simuler`) |
+| Simulation et rapport | `simuler.bat [années] [commune]` (`commune=150` : à 150 km à l'ouest ; la carte fait 360 km ; `colons` : la capitale associée envoie ses volontaires) (`-- simuler`) |
 | Simulation du départ d'exil | `dotnet run --project tools/Demos.Equilibrage -- exil [années]` (console, un relevé par mois) |
 | Éditeur de contenu | `editeur.bat` (fenêtre Windows, `tools/Demos.Editeur`) |
 | Carte des chaînes, éditeur (jeu et plan) | `chaines.bat` (tourne depuis une copie de l'outil dans %TEMP%demos-carte-chaines, pour ne rien verrouiller ; s'il est déjà ouvert, montre seulement la page ; `-- chaines editer` : serveur local http://localhost:5178/, `sans-navigateur` pour ne pas ouvrir le navigateur ; `-- chaines` seul : écrit `carte des chaines.html`, en lecture, à côté du dossier `demos/` ; plan dans `tools/Demos.Equilibrage/Chaines/plan-chaines.json`) |
@@ -133,6 +133,11 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   organisme `OrganizationDomain.Education` (`Simulation.Organizations.Education.cs`) ; écran codé le même jour (`OrganizationPage`, domaine au choix).
   Chaque organisme choisit le combustible de ses bâtiments (`OrganizationSettings.Heating`, `ChooseFuels`) ; réglage « Chauffage » affiché pour l'éducation le 28 décembre 2026 (`OrganizationPage`).
   Santé et centrales électriques attendent une règle.
+  Fonder une commune, décidé et codé le 28 décembre 2026 : l'État paie tout par défaut (dotation au poste Investissements, matériaux de son stock puis achetés
+  au poste Chantiers dans les communes qui échangent ou associées) ; des communes associées, au choix, apportent de l'argent (25 % de leur caisse au plus,
+  `foundingPartnerMaxShare`, proposition), des matériaux de leur réserve et des sans-emploi du pôle de la charte, qui arrivent à la fin du camp de base (300 au plus).
+  Loi d'extension et défrichement lus au niveau de l'État. `Simulation.Founding.cs` (`TryFoundCommune`, `FoundingProblem` : la raison d'un refus, pour la règle et
+  l'écran), `Settlement`, page Création d'entité politique ; tests `FoundingProblemTests`. Poste Investissements gardé à 50 000 par an (décidé). Constaté : sans rien y bâtir, la commune neuve a sa caisse vide en 2 à 5 mois.
   Décidé et codé le 27 décembre 2026 (moteur, puis interface le même jour : Économie → Service commun, `CommonServicePage`) : le Service commun (travail nécessaire et suffisant). Par une loi, les travailleurs du
   public et les sans-emploi de tous les rangs se partagent le travail public et reçoivent biens et services gratuits, à la place du salaire et de
   l'allocation, la même part pour tous (besoins d'un ouvrier), logements publics gratuits et prioritaires pour eux ; l'État produit selon

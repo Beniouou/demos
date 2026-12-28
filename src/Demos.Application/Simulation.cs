@@ -624,79 +624,6 @@ public sealed partial class Simulation(World world, GameClock clock)
         return NationalizationOutcome.Done;
     }
 
-    /// <summary>Fonder une commune dégrade la terre : la légitimité se paie toujours en productivisme (décidé le 23 novembre 2026).</summary>
-    public static readonly Orientation FoundingPole = new(IdeologicalAxis.Production, Pole.A);
-
-    /// <summary>
-    /// Ce que coûte en légitimité PO une commune fondée depuis cette commune : le coût de base, changé par le défrichement
-    /// que votent les lois qui la couvrent.
-    /// </summary>
-    public double FoundingLegitimacyCostOf(string payingCommuneId) =>
-        Balance.Current.BaseCampLegitimacyCost * NationCostScale * World.LawBook.FoundingCostFactor(payingCommuneId);
-
-    /// <summary>Vrai si les lois qui couvrent cette commune autorisent l'expansion (brique « Extension »).</summary>
-    public bool AllowsExtension(string communeId) => World.LawBook.AllowsExtension(communeId);
-
-    /// <summary>
-    /// Action du joueur : fonder une commune depuis celle qui paie, avec sa charte, pour le coût en légitimité PO que fixent
-    /// les lois (voir <see cref="FoundingLegitimacyCostOf"/>).
-    /// </summary>
-    public Structure? TryFoundCommune(string name, string payingCommuneId, PaymentMode mode, Orientation charter, Point2D? position = null) =>
-        TryFoundCommune(name, payingCommuneId, mode, charter, FoundingLegitimacyCostOf(payingCommuneId), position);
-
-    /// <summary>
-    /// Action du joueur : bâtir un camp de base, qui fonde une nouvelle commune rattachée à l'État.
-    /// Il coûte son coût de construction (celui du type camp de base), pris dans la commune qui l'envoie, de la
-    /// légitimité PO (fonder dégrade la terre, décidé le 23 novembre 2026), et la dotation que l'État verse du trésor à
-    /// la caisse de la nouvelle commune. Il faut une loi d'extension (brique « Extension ») qui couvre la commune qui paie.
-    /// La commune est fondée tout de suite ; son camp de base est en chantier. Elle reçoit sa réserve de chantier de
-    /// fondation. La charte, choisie à part, attire les classes du même pôle et repousse celles du pôle opposé. Une
-    /// position sur la carte doit être permise (<see cref="World.CommuneSiteProblem"/> : ni l'eau, ni une falaise, ni un
-    /// glacier, ni trop près d'une autre commune).
-    /// Renvoie la nouvelle commune, ou null, sans rien dépenser, si c'est impossible.
-    /// </summary>
-    public Structure? TryFoundCommune(
-        string name,
-        string payingCommuneId,
-        PaymentMode mode,
-        Orientation charter,
-        double legitimacyCost,
-        Point2D? position = null)
-    {
-        var state = World.Structures.Values.Single(s => s.IsNational);
-        var number = World.Communes.Count() + 1;
-        var commune = new Structure($"commune-{number}", name, StructureKind.PoliticalEntity, state.Id);
-        var campType = World.BuildingTypes[BaseCampTypeId];
-        var camp = campType.Build($"camp-de-base-{number}", commune.Id, name: $"{campType.Name} ({name})");
-        var grant = FoundingGrantOf(campType);
-
-        if (World.IsIdTaken(commune.Id)
-            || (position is { } site && World.CommuneSiteProblem(site) is not null)
-            || !campType.CanBeBuilt
-            || !AllowsExtension(payingCommuneId)
-            || World.Legitimacy[FoundingPole] < legitimacyCost
-            || !World.EnvelopeOf(BudgetItem.Investment).TrySpend(grant))
-            return null;
-
-        if (!Construction.TryPay(campType.Construction!.Materials, mode, Market.StateSellerId(payingCommuneId), World.EnvelopeOf(BudgetItem.Construction),
-                World.MarketOf(payingCommuneId), World.ConstructionReserveOf(payingCommuneId)))
-        {
-            World.EnvelopeOf(BudgetItem.Investment).Deposit(grant);
-            return null;
-        }
-
-        World.Legitimacy.TrySpend(FoundingPole, legitimacyCost, LegitimacySpendingKind.Founding, commune.Id);
-        World.CommuneFundOf(commune.Id).Deposit(grant);
-        World.AddStructure(commune);
-        if (position.HasValue)
-            World.SetCommunePosition(commune.Id, position.Value);
-        World.AddConstructionSite(new ConstructionSite(camp, campType.Construction.Days));
-        GiveFoundingMaterials(commune.Id);
-        World.SetCharter(commune.Id, charter);
-        NotePromiseAct(EngagementAct.Founding, $"fondation de {name}");
-        return commune;
-    }
-
     /// <summary>
     /// Ce que coûte une préfecture qui regroupe ces entités : son coût de base, au prorata des habitants qu'elle regroupe
     /// par rapport à la population de référence, au moins le coût de base (décidé le 23 novembre 2026).
@@ -845,12 +772,6 @@ public sealed partial class Simulation(World world, GameClock clock)
 
         return false;
     }
-
-    /// <summary>Ancienne signature, gardée pour l'interface : le coût passé n'est plus utilisé, c'est celui du camp de base.</summary>
-    [Obsolete("Le coût de construction vient du type camp de base : utiliser TryFoundCommune(name, payingCommuneId, mode, pole, legitimacyCost).")]
-    public Structure? TryFoundCommune(string name, string payingCommuneId, IReadOnlyList<MaterialCost> cost, PaymentMode mode,
-        Orientation legitimacyPole, double legitimacyCost) =>
-        TryFoundCommune(name, payingCommuneId, mode, legitimacyPole, legitimacyCost);
 
     /// <summary>
     /// Les changements de lois entrés en vigueur au 1er du mois. Le jeu se met alors en pause et les montre au joueur
@@ -1224,6 +1145,7 @@ public sealed partial class Simulation(World world, GameClock clock)
             if (World.Structures.TryGetValue(building.Id, out var placed))
                 Tools.Equip(placed, World.ToolStockOf(placed));
             WelcomeOrganizationBuilding(building);
+            WelcomeSettlers(building);
             BuildingCompleted?.Invoke(building);
         }
         // Les chantiers de route finis en fin de journée : la route sert dès le lendemain.

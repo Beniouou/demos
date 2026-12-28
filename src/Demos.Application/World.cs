@@ -335,6 +335,12 @@ public sealed class World
         return fund;
     }
 
+    /// <summary>
+    /// Les habitants promis à une commune neuve par ses communes associées (décidé le 28 décembre 2026), jusqu'à la fin de
+    /// son camp de base.
+    /// </summary>
+    public Dictionary<string, IReadOnlyList<SettlerPledge>> PledgedSettlers { get; } = [];
+
     private readonly Dictionary<string, Treasury> _communeFunds = [];
 
     // ---- Routes -------------------------------------------------------------------------------------------------------

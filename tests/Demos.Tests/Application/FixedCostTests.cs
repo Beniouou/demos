@@ -43,7 +43,7 @@ public class FixedCostTests
     {
         var simulation = PrototypeScenario.Create(GameData.Content());
         var commune = PrototypeScenario.FirstCommuneId;
-        var before = simulation.FoundingLegitimacyCostOf(commune);
+        var before = simulation.FoundingLegitimacyCost;
         var population = simulation.NationPopulation;
 
         // Une nation deux fois plus peuplée (à partir de la population de référence) : le coût double.
@@ -52,7 +52,7 @@ public class FixedCostTests
         simulation.World.AddClass(newcomers);
 
         Assert.True(population >= Balance.Current.LegitimacyCostReferencePopulation);
-        Assert.Equal(before * 2, simulation.FoundingLegitimacyCostOf(commune), precision: 6);
+        Assert.Equal(before * 2, simulation.FoundingLegitimacyCost, precision: 6);
         Assert.Equal(Balance.Current.AttachLegitimacyCost * simulation.NationCostScale, simulation.AttachLegitimacyCost, precision: 9);
     }
 

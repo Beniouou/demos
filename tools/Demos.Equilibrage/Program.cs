@@ -10,7 +10,7 @@ using Demos.Infrastructure;
 // Outil d'équilibrage, à lancer depuis le dossier demos :
 //   dotnet run --project tools/Demos.Equilibrage -- generer          refait le tableur depuis les données du jeu
 //   dotnet run --project tools/Demos.Equilibrage -- appliquer        reporte les cellules jaunes du tableur dans game/data
-//   dotnet run --project tools/Demos.Equilibrage -- simuler [années] [commune[=km]]
+//   dotnet run --project tools/Demos.Equilibrage -- simuler [années] [commune[=km]] [colons]
 //                                     simule la partie de départ (avec une 2e commune si « commune », placée à 50 km
 //                                     de la capitale, ou à la distance donnée : « commune=150 ») et écrit un rapport HTML
 //   dotnet run --project tools/Demos.Equilibrage -- service-commun [années]
@@ -44,7 +44,9 @@ switch (command)
                 return 1;
             }
         }
-        SimulationReport.Write(content, years, secondCommuneDistance, paths.Report);
+        // « colons » : la capitale, associée à la fondation, envoie aussi ses sans-emploi volontaires (28 décembre 2026).
+        SimulationReport.Write(content, years, secondCommuneDistance, paths.Report,
+            settlers: args.Skip(1).Any(a => a.Equals("colons", StringComparison.OrdinalIgnoreCase)));
         return 0;
     case "chaines":
         // La carte des chaînes, jeu et plan (30 novembre 2026) ; « chaines editer » : l'éditeur servi en local (1er décembre 2026).
@@ -71,7 +73,7 @@ switch (command)
         ExileReport.Write(content, args.Skip(1).Select(a => int.TryParse(a, out var y) ? y : 0).FirstOrDefault(y => y > 0, 1));
         return 0;
     default:
-        Console.WriteLine("Commandes : generer, appliquer, simuler [années] [commune[=km]], exil [années], service-commun [années], chaines [editer].");
+        Console.WriteLine("Commandes : generer, appliquer, simuler [années] [commune[=km]] [colons], exil [années], service-commun [années], chaines [editer].");
         return 1;
 }
 
@@ -200,7 +202,7 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
         "CapaciteCharrette", "TailleMinimum", "TailleMateriauxMinimum", "DeplacementMateriaux", "DeplacementJours", "JoursStockBatiment", "ZoneRayon", "ZoneDensiteFertile", "ZoneDensiteForet",
         "ZoneDensiteGisement", "OutilsParEmploi", "OutilsPenalite", "PossessionRattrapage", "PossessionHabillerOuvriers", "PossessionHabillerPI",
         "PossessionHabillerCadres", "PossessionMeublerOuvriers", "PossessionMeublerPI", "PossessionMeublerCadres",
-        "TracePenteMax", "TracePoidsPente", "TraceReutilisation", "TraceCase", "SeuilPollution", "Dotation", "CampLegitimite", "StockFondation", "TvaEtat", "TvaCommune", "LicenciementInvendus", "EmbaucheInvendus", "VitessePublic", "VitesseScop",
+        "TracePenteMax", "TracePoidsPente", "TraceReutilisation", "TraceCase", "SeuilPollution", "Dotation", "CampLegitimite", "FondationApportMax", "StockFondation", "TvaEtat", "TvaCommune", "LicenciementInvendus", "EmbaucheInvendus", "VitessePublic", "VitesseScop",
         "VitessePrive", "BaisseSalaireScop", "BaisseSalaireScopMax", "LoiRemboursement", "LoiNonVises", "LoiVerrou", "LoiRegalien", "LoiMinimum", "DetteLegitimite", "LegitimiteParMembre", "LoiCoutParMembre", "UsureLegitimite", "BudgetDotationParHabitant", "BudgetChantiers", "BudgetRoutes", "BudgetInvestissements", "BudgetRallonges", "BudgetPrefectureParHabitant", "DotationProjetPlafond", "BudgetVoteBase", "BudgetVoteParMille", "CoutPopulationReference", "CoutEmploisReference", "VenteLegitimite", "RachatDifficulteLegitimite", "RachatLegitimite", "ExpropriationLegitimite",
         "ExtensionPopulation", "ExtensionBatiments", "ExtensionAutonomes", "ExtensionContenues", "ExtensionPartComptee", "ExtensionDistance", "BureaucratieEchelon",
         "PrefectureEmplois", "PrefectureLegitimite", "RattachementLegitimite", "PrefectureMinimum",
@@ -509,6 +511,7 @@ internal sealed class Book(XLWorkbook workbook, World world, BalanceSettings bal
             ("EpilogueJaugeBasse", "Épilogue : jauge sous laquelle c'est un Œuvre de pierre", balance.EpilogueLowGauge, ""),
             ("EpilogueAdhesion", "Épilogue : adhésion de toute la nation", balance.EpilogueAdhesion, "Adhésion moyenne au moins."),
             ("CampLegitimite", "Fondation : légitimité d'un camp de base", balance.BaseCampLegitimacyCost, "En légitimité PO (fonder dégrade la terre), × la taille de la nation (CoutPopulationReference) et le défrichement voté."),
+            ("FondationApportMax", "Fondation : part de sa caisse qu'une commune associée peut apporter", balance.FoundingPartnerMaxShare, "0,25 = 25 % (proposition). Cet argent réduit la dotation prise au poste Investissements."),
             ("UsureLegitimite", "Légitimité : usure par an", balance.LegitimacyYearlyErosion, "Part du stock positif de chaque pôle perdue en un an (un douzième chaque mois) ; une dette ne s'use pas."),
             ("BudgetDotationParHabitant", "Budget de départ : dotations aux communes (par habitant et par an)", balance.BudgetGrantPerResident, "Versées le 1er de chaque mois : un douzième × les habitants de chaque commune."),
             ("BudgetChantiers", "Budget de départ : chantiers (par an)", balance.BudgetConstruction, "Les matériaux achetés pour construire."),

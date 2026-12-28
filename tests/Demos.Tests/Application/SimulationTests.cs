@@ -8,6 +8,9 @@ namespace Demos.Tests.Application;
 
 public class SimulationTests
 {
+    // La capitale associée donne les 600 matériaux du camp de base (fondation par l'État, 28 décembre 2026).
+    private static readonly FoundingPartner[] FromCapital = [new("commune-1", Materials: 600)];
+
     private static Simulation CreatePrototype() => PrototypeScenario.Create(GameData.Content());
 
     /// <summary>Une partie sans autre loi que la liberté d'entreprendre, à l'État (LI).</summary>
@@ -97,7 +100,7 @@ public class SimulationTests
         simulation.World.Legitimacy.Add(pole, 20);
         var reserveBefore = ReserveOf(simulation);
 
-        var commune = simulation.TryFoundCommune("Nouvelle commune", "commune-1", PaymentMode.StockFirst, pole, 2);
+        var commune = simulation.TryFoundCommune("Nouvelle commune", pole, FromCapital, legitimacyCost: 2);
 
         Assert.NotNull(commune);
         Assert.True(simulation.World.IsGhostTown(commune.Id));
@@ -148,8 +151,7 @@ public class SimulationTests
         var treasuryBefore = simulation.World.Treasury.Balance;
 
         var commune = simulation.TryFoundCommune(
-            "Nouvelle commune", "commune-1", PaymentMode.StockFirst,
-            new Orientation(IdeologicalAxis.Property, Pole.B), 2);
+            "Nouvelle commune", new Orientation(IdeologicalAxis.Property, Pole.B), FromCapital, legitimacyCost: 2);
 
         // 60 jours × 300 emplois × 1,5 = 27 000.
         Assert.NotNull(commune);
@@ -169,8 +171,7 @@ public class SimulationTests
         var treasuryBefore = simulation.World.Treasury.Balance;
 
         Assert.StartsWith("trop près", simulation.World.CommuneSiteProblem(near));
-        Assert.Null(simulation.TryFoundCommune("Trop proche", "commune-1", PaymentMode.StockFirst,
-            new Orientation(IdeologicalAxis.Property, Pole.B), 2, near));
+        Assert.Null(simulation.TryFoundCommune("Trop proche", new Orientation(IdeologicalAxis.Property, Pole.B), FromCapital, near, 2));
         Assert.Equal(treasuryBefore, simulation.World.Treasury.Balance, precision: 6);
     }
 
@@ -183,8 +184,7 @@ public class SimulationTests
         var stockBefore = simulation.World.StateQuantityOf("commune-1", "bois");
 
         var commune = simulation.TryFoundCommune(
-            "Nouvelle commune", "commune-1", PaymentMode.StockFirst,
-            new Orientation(IdeologicalAxis.Property, Pole.B), 2);
+            "Nouvelle commune", new Orientation(IdeologicalAxis.Property, Pole.B), FromCapital, legitimacyCost: 2);
 
         Assert.Null(commune);
         Assert.Equal(100, simulation.World.Treasury.Balance, precision: 6);
@@ -199,8 +199,7 @@ public class SimulationTests
         var stockBefore = simulation.World.StateQuantityOf("commune-1", "bois");
 
         var commune = simulation.TryFoundCommune(
-            "Nouvelle commune", "commune-1", PaymentMode.StockFirst,
-            new Orientation(IdeologicalAxis.Hierarchy, Pole.B), 1_000);
+            "Nouvelle commune", new Orientation(IdeologicalAxis.Hierarchy, Pole.B), FromCapital, legitimacyCost: 1_000);
 
         Assert.Null(commune);
         Assert.Equal(stockBefore, simulation.World.StateQuantityOf("commune-1", "bois"));
