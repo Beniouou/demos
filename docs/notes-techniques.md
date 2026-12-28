@@ -132,7 +132,7 @@ Décidé du 21 au 25 novembre 2026, détaillé dans le document des règles (sec
   `GameView.PromiseBreachesOf…` (`PromiseBreachView`). `PromiseState.PeopleName`, `FoundingLaws`, `Signature`, `Oath`.
   Simulation du départ : `dotnet run --project tools/Demos.Equilibrage -- exil [années]` (un relevé par mois, sans rien
   faire : 993 habitants au bout d'un an, la faim faute de pain monte de 13 % à 40 % car la boulangerie perd des ouvriers,
-  la jauge glisse de 1 à 0,82). Terre d'exil = zone ingrate de la carte (prompt `prompt-terre-exil-carte.md`).
+  la jauge glisse de 1 à 0,82). Terre d'exil = zone ingrate de la carte (prompt `prompts/prompt-terre-exil-carte.md`).
 - Victoire : le Grand Œuvre, né d'une recherche philosophique au fil de trois actes (noir, blanc, rouge), choisi par le
   joueur (coût d'adhésion), achevé pacte intact ; épilogue selon la société (décidé le 30 novembre 2026, **codé** le même
   jour ; maquettes : canevas « Maquettes des trois actes », https://claude.ai/artifact/HbnuktmxhRtVrVS84AUw97). Contenu :
@@ -158,9 +158,9 @@ Décidé du 21 au 25 novembre 2026, détaillé dans le document des règles (sec
   exacts (forêts abattues, communes au bord de l'eau : remplacés par les fermes et camps bâtis, et les ports).
 - Codé à côté : école qui enseigne La Promesse, crise solidarité/repli, axes indépendants (CO collectiviste), moteurs de
   l'axe Propriété, expansion par la loi (briques Extension, Défrichement), vote à crédit, usure de la légitimité, coûts
-  fixes indexés. L'état d'exception attend la définition des crises (prompt `prompt-crises-evenements.md`).
-- Prompts prêts, à côté du dépôt : `prompt-debut-de-partie.md` (UI et scénario du début de partie),
-  `prompt-trois-actes.md` (les trois actes et le Grand Œuvre), `prompt-crises-evenements.md`, `prompt-terre-exil-carte.md`.
+  fixes indexés. L'état d'exception attend la définition des crises (prompt `prompts/prompt-crises-evenements.md`).
+- Prompts prêts, à côté du dépôt : `prompts/prompt-debut-de-partie.md` (UI et scénario du début de partie),
+  `prompts/prompt-trois-actes.md` (les trois actes et le Grand Œuvre), `prompts/prompt-crises-evenements.md`, `prompts/prompt-terre-exil-carte.md`.
 
 ## Économie : état actuel (résumé)
 
@@ -289,7 +289,7 @@ Argent compté : `SetPosts` paie l'eau, puis `PostsNeeded(minimum: true)` (besoi
 réserves ; `Blocked` seulement sous ce minimum. Avant le premier jour, `WorkersOrPosts` remplace `World.Workers`, encore vide.
 Priorité en cas de manque : `EnergyServiceRank` passé à `Energy.RunDaily`. Charge : `EntityLoad.OrganizedBuildings` et
 `Organizations`. Réglages `extensionOrganizedWeight`, `organization*`. Lecture : `GameView.Organizations.cs`. Affichage : section Interface
-(`note-interface-organismes.md`). Tests `OrganizationTests`. Sans organisme, la référence ne change pas.
+(`notes/note-interface-organismes.md`). Tests `OrganizationTests`. Sans organisme, la référence ne change pas.
 Lois sur l'énergie (décidé et codé le 27 décembre 2026 ; domaine `energie` de `lois.json`, 4 briques, 5 modèles) :
 `AppliedLaws.BannedFuel`, `AvoidedFuel`, `FreeWaterPayerId`, `FreeWaterShare`, `HousingFirst`, posés par `LawBook.RulesFor`. Combustible utilisé : `Energy.FuelOf`
 (jamais `HeatingProductId` seul, qui reste le choix). Trois positions : `BrickDefinition.Middle` nomme celle du milieu
@@ -340,7 +340,7 @@ bouton qui prépare la loi au niveau choisi. La fiche d'un bâtiment dit que ses
     fois par jour ; bordure or pour la capitale, pourpre pour un chef-lieu, argent sinon. Remplace les anciens sceaux.
   - Une vue de base, Monde, et des filtres qu'on superpose (`MapFilters`, cases à cocher du menu Carte, légende qui
     suit) : Géographie physique, Biomes, Ressources minières et sols, Politique, Production et transport. Dessin en
-    calques, un par fichier, dans `game/scripts/Map/Layers/` (lacs : `LakesLayer.cs`, eau à plat au-dessus du relief, 24 novembre 2026) (plan : `plan-refonte-carte.md`, à côté du dépôt).
+    calques, un par fichier, dans `game/scripts/Map/Layers/` (lacs : `LakesLayer.cs`, eau à plat au-dessus du relief, 24 novembre 2026) (plan : `notes/plan-refonte-carte.md`, à côté du dépôt).
 - Calculs géographiques branchés dans la simulation :
   - Terme de distance administrative dans `src/Demos.Domain/Politics/Extension.cs` via `AdministrativeDistance.cs` (200 km par point de charge, réglage `extensionDistancePerLoad`).
   - Pertes de transport dans `Trade.cs` (5 % à 60 %, réglages `transport…`) et dispersion de pollution dans `Pollution.cs` (part ÷ (1 + (d ÷ 25 km)²)) via `GeographicEconomics.cs`.
@@ -964,4 +964,4 @@ bouton qui prépare la loi au niveau choisi. La fiche d'un bâtiment dit que ses
   (`SettingsForm.ImposeHousingFirst`). Essai `--verifier-lois-energie <dossier>` (avec une fenêtre, 10 captures ;
   `LawCommissionPage.Check.cs`). Tests `EnergyLawTextTests`.
 - Pas branché, volontairement : `SetPrice` (prix fixés par le joueur : question ouverte des prix dynamiques).
-  Prompt de la session d'intégration : `prompt-integration-interface.md`, à côté du dépôt.
+  Prompt de la session d'intégration : `prompts/prompt-integration-interface.md`, à côté du dépôt.

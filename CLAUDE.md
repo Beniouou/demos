@@ -18,9 +18,15 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
   découpage). Après chaque décision : l'écrire dans l'onglet de son thème (« (décidé le … ») et sa question dans
   Questions (« À trancher » ou « Réglé »), puis ajouter une ligne en haut du tableau du Journal des décisions.
 - **Commit et push uniquement quand l'utilisateur écrit « Commit et push ».** Branche `main`.
-- **Plusieurs agents travaillent en même temps** dans ce dossier (par exemple un agent pour l'interface dans
-  `game/scripts`, `game/scenes`). Ne jamais faire `git add -A` : ajouter seulement ses propres fichiers, et ne pas
-  modifier les fichiers d'un autre chantier sans accord.
+- **Une fonction se livre avec son écran** (décidé le 28 décembre 2026) : les thèmes **Fonctionnalités** (tout ce qui n'est pas
+  économique : lois, légitimité, population, communes, préfectures, organismes, éducation, journal, alertes) et
+  **Économie** font le moteur et la page dans la même conversation. Le thème **Affichage** ne sert que pour ce qui touche
+  plusieurs pages à la fois (style général, barre du haut, menus, lenteur, icônes). Pour l'écran, réutiliser l'existant
+  (`UiTheme`, `SheetText`, pages voisines) ; proposer d'abord toute nouvelle couleur, tout nouveau style ou toute nouvelle
+  forme de page. Fini quand le joueur peut s'en servir : tests verts, `--verifier-pages` passe, le jeu démarre sans erreur.
+- **Plusieurs agents travaillent en même temps** dans ce dossier. Ne jamais faire `git add -A` : ajouter seulement ses
+  propres fichiers, et ne pas modifier les fichiers d'un autre chantier sans accord. Une seule session à la fois sur les
+  fichiers communs de l'interface (`MainMenu`, `TopBar`, `UiTheme`, `PlayerDesk`) : regarder `git status` avant d'y toucher.
 - Après un changement d'économie, **vérifier par la simulation** (voir plus bas) et montrer les chiffres avant de
   conclure. Dire honnêtement ce qui empire.
 
@@ -97,7 +103,7 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   d'extraction à 3 km au moins de toute commune et de tout autre bâtiment (décidé le 8 décembre 2026 ;
   `ExtractionMinDistance`) : la ferme et le camp forestier du départ d'exil ne sont plus cachés sous le camp. Décidé mais **pas
   codé** : tension révolutionnaire par paliers (la révolution suit l'ancienne règle), jauge Autorité, état d'exception
-  (attend les crises : `prompt-crises-evenements.md`).
+  (attend les crises : `prompts/prompt-crises-evenements.md`).
 - **Trois actes et Grand Œuvre** (codé le 30 novembre 2026) : sortie de l'exil, Athanor et pensée, questions et
   épreuves, choix de l'Œuvre, chantier, renoncement, épilogue. Ne tourne qu'après `Simulation.LoadActs` (les
   simulations d'équilibrage ne la chargent pas). Pas codé : conditions sociales et ombres des Œuvres, produits des
@@ -119,7 +125,7 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   Affichage codé le 27 décembre 2026 : poste « Préfectures » au Budget, caisse et siège dans la fiche, payeur de la dotation dans Construire.
   Codé le 27 décembre 2026 (organismes, étape 1 : énergie) : le joueur crée un organisme, y met des bâtiments publics, fixe
   objectif, budget et règles ; il décide seul du reste chaque mois (`Simulation.Organizations*.cs`, `World.Organizations`).
-  Menu Organisme **codé le 27 décembre 2026** (`OrganizationPage`, Politique → Organisme ; demandes au moteur dans `note-interface-organismes.md`).
+  Menu Organisme **codé le 27 décembre 2026** (`OrganizationPage`, Politique → Organisme ; demandes au moteur dans `notes/note-interface-organismes.md`).
   Codé le 27 décembre 2026 (lois sur l'énergie) : chauffage au charbon ou au bois (autorisé, à éviter, interdit), eau
   gratuite de 0 à 100 %, logements servis d'abord.
   Affichage codé le 27 décembre 2026 (`EnergyLawText` : trois positions, alerte avant le vote, loi nommée dans les fiches).
@@ -209,6 +215,8 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   sous 90 % ; noms courts des groupes. Messages et pages vides **codés le 22 décembre 2026** : bilan du mois au journal seulement par défaut (catégorie « Bilan du mois », `MessageCategory.MonthReview`), saison et année en notification ; Projets de recherche (à venir), La Promesse (sans exil) et le chantier du Grand Œuvre (avant l'acte III) grisés avec leur raison au survol (`PageAvailability`, `MainMenu.UpdateGreyed`). Forme des menus **codée le 22 décembre 2026** (étape 5 de l'analyse) : la liste de la commune remplace « Commune choisie » dans la colonne, sous la légende « Toute la nation » ; « Légitimité de la nation » et « Légitimité de la commune » ; une icône par domaine et par page ; panneau à 900 px (proposition), page qui défile dans le panneau ; pastille du lieu à droite de l'en-tête (`PlacePill`, `IPlacePage`) à la place des listes « Commune », de la barre ◀ ▶ et des choix « Entité » ; trois niveaux de titre (`UiTheme.Section`/`ElementName`, `SheetText.Part`/`Heading`/`Rows`), plus de « brouillon » sur les boutons ; essai `--verifier-pages` (chaque page tient dans le panneau, carte cachée en plein écran seulement). Pages en plein écran **codées le 22 décembre 2026** (`Page.Full`, comme le Schéma : carte, modes et alertes cachés ; seules les notifications importantes se montrent, `NotificationStack.ImportantOnly`) : Éditeur de lois, Code civil, Groupes et attentes, Comparatif des communes, Unités de production, Construire, Chaîne de production. Couleur par rang social **codée le 22 décembre 2026** (`UiTheme.RankColor` : ouvriers turquoise, professions intermédiaires rose, cadres ivoire, aucune n'est celle d'un pôle) : Groupes et attentes (bulle au rang, pastille au pôle du troisième axe), Habitants, Évolution, Besoins. Chaîne de production et Unités de production (22 décembre 2026) : la couleur ne dit que le propriétaire ; autre commune = cadre gris en pointillés, autre préfecture = cadre gris plein, matières manquantes = triangle « ! » (`UiTheme.DrawRelationFrame`, `DrawShortageMark`). Barre du haut, partie centrale : trois propositions illustrées le 26 décembre 2026 (analyse des interfaces, étape 6), proposition 1 choisie et **codée le même jour** : un seul lieu choisi (`BarPlace` : toute la nation ou une commune, bouton de la nation, ◀ ▶, liste des lieux) commande la case d'argent (trésor de l'État ou caisse de la commune), les habitants, un indicateur au choix (`BarIndicator` : chômage, besoins, logements, adhésion, stockage) et les ressources ; chaque chiffre ouvre sa page ; alerte « Trésor vide ». Remplace le trésor et la caisse côte à côte du 8 décembre. Détail : notes techniques, section Interface.
 - **Outils** : point du 21 décembre 2026 : `simuler` refuse une distance « commune=km » illisible, le rapport nomme un
   emplacement refusé (« hors de la carte ») ; fichiers `.bat` en ASCII et CRLF vérifiés par `SimulationToolTests`.
+  Organisation revue le 28 décembre 2026 : thèmes Fonctionnalités et Affichage à la place d'Interface Godot, dans l'éditeur
+  de prompt et les groupes de conversations ; dossiers `prompts/` et `notes/` à côté du dépôt.
 
 ## Où trouver quoi
 
@@ -218,6 +226,7 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
 | Classes, réglages et détail d'un système | `docs/notes-techniques.md` (sections Architecture, Thème, Économie, Carte, Interface) |
 | Organisation du dépôt, lancer le jeu | `README.md` |
 | Travail de l'agent de la carte | `GEMINI.md`, `coordination-carte.md` (à côté du dépôt) |
-| Prompts de sessions prêts | `prompt-*.md` (à côté du dépôt) |
-| Préparer le prompt d'une nouvelle conversation | `editeur-prompt.html` (à côté du dépôt). Il contient les identifiants des onglets du document des règles, les sections des notes techniques et les groupes de conversations : le mettre à jour quand l'un d'eux change. |
+| Prompts de sessions prêts | `prompts/` (à côté du dépôt) |
+| Notes de passage entre chantiers, briefing et plan de la carte | `notes/` (à côté du dépôt) |
+| Préparer le prompt d'une nouvelle conversation | `editeur-prompt.html` (à côté du dépôt). Il contient les identifiants des onglets du document des règles, les sections des notes techniques et les groupes de conversations : le mettre à jour quand l'un d'eux change. Il propose le numéro de la conversation et l'avance après chaque copie. |
 | Maquettes | début de partie : https://claude.ai/artifact/UmQbTMaPwytPTuY7DfLtfX ; trois actes : https://claude.ai/artifact/HbnuktmxhRtVrVS84AUw97 |
