@@ -54,6 +54,21 @@ public partial class Hud
                 GD.Print("Coin de la carte : rien ne se recouvre.");
         };
 
+    /// <summary>Ce qui recouvre le bandeau de la pose, ou s'il sort de la carte (essai « --verifier-emplacement »).</summary>
+    public List<string> BannerProblems()
+    {
+        var problems = new List<string>();
+        var banner = new Rect2(Map.GlobalPosition + Map.BannerRect.Position, Map.BannerRect.Size);
+        if (!Map.GetGlobalRect().Encloses(banner))
+            problems.Add("le bandeau de la pose sort de la carte");
+        if (banner.Intersects(_modeBar.GetGlobalRect()))
+            problems.Add("la barre des modes recouvre le bandeau de la pose");
+        var box = new Box(banner.Position.X, banner.Position.Y, banner.Size.X, banner.Size.Y);
+        if (banner.Intersects(_tracker.GetGlobalRect()) || (_tracker.ShownList is { } list && box.Overlaps(list)))
+            problems.Add("le suivi recouvre le bandeau de la pose");
+        return problems;
+    }
+
     private List<string> OverlayProblems()
     {
         static Box Of(Control control)

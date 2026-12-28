@@ -31,7 +31,7 @@ public static class MapFilterCatalog
     [
         (MapFilters.Physical, "Géographie physique", "Relief, courbes de niveau et leurs cotes, points cotés, nom des cours d'eau."),
         (MapFilters.Biomes, "Biomes", "Une couleur nette par type de biome : forêt, terres fertiles, désert, falaise, plage, glacier."),
-        (MapFilters.Deposits, "Ressources minières et sols", "Les gisements de pierre, de charbon et de fer, et les terres fertiles."),
+        (MapFilters.Deposits, "Ressources minières et sols", "Les gisements de pierre, de charbon et de fer, et les forêts et terres fertiles usées ou en régénération."),
         (MapFilters.Politics, "Politique", "Frontières des préfectures, chefs-lieux, liaisons administratives, capitale et habitants."),
         (MapFilters.ProductionTransport, "Production et transport", "Bâtiments d'extraction reliés à leur commune, voies navigables et axes d'échange."),
     ];

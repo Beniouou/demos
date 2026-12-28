@@ -70,4 +70,21 @@ public class OverlayLayoutTests
 
         Assert.Equal(OverlayLayout.Margin, OverlayLayout.CornerTop(WideMap, modeBar, CornerRow));
     }
+
+    [Fact]
+    public void Le_bandeau_de_la_pose_passe_sous_la_barre_et_a_cote_du_suivi()
+    {
+        var map = new Box(0, 0, 1310, 848);
+        var bar = new Box(8, 8, 640, 42);
+        // Suivi replié, plus haut que le bandeau : toute la largeur.
+        var free = OverlayLayout.Banner(map, bar, new Box(1060, 8, 242, 40));
+        Assert.Equal((8f, 56f, 1294f), (free.X, free.Y, free.Width));
+        // Liste dépliée : à sa gauche.
+        var beside = OverlayLayout.Banner(map, bar, new Box(1052, 8, 250, 270));
+        Assert.Equal(56, beside.Y);
+        Assert.True(beside.Right <= 1052 - OverlayLayout.Margin);
+        // Carte étroite : sous le suivi.
+        var narrow = OverlayLayout.Banner(new Box(0, 0, 400, 848), new Box(8, 8, 384, 110), new Box(142, 124, 250, 200));
+        Assert.Equal((8f, 330f, 384f), (narrow.X, narrow.Y, narrow.Width));
+    }
 }

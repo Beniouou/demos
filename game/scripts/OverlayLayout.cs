@@ -39,6 +39,25 @@ public static class OverlayLayout
         return modeBar.Right + Margin <= cornerLeft ? map.Y + Margin : modeBar.Bottom + Gap;
     }
 
+    /// <summary>En dessous de cette largeur, le bandeau de la pose passe sous le suivi au lieu de tenir à sa gauche.</summary>
+    public const float BannerMinWidth = 320;
+
+    /// <summary>
+    /// La place du bandeau de la pose (« Cliquez pour poser », « Impossible ici », 28 décembre 2026) : sous la barre des modes,
+    /// à gauche du suivi (coin et liste dépliée) s'il descend aussi bas, ou sous lui si la carte est trop étroite. Sa
+    /// hauteur dépend de son texte : celle rendue est nulle.
+    /// </summary>
+    public static Box Banner(Box map, Box modeBar, Box tracker)
+    {
+        var (left, top, right) = (map.X + Margin, modeBar.Bottom + Gap, map.Right - Margin);
+        if (tracker.Width <= 0 || tracker.Bottom <= top)
+            return new Box(left, top, right - left, 0);
+        var beside = tracker.X - Margin - left;
+        return beside >= BannerMinWidth
+            ? new Box(left, top, beside, 0)
+            : new Box(left, tracker.Bottom + Gap, right - left, 0);
+    }
+
     /// <summary>La largeur de la liste du suivi : celle de la ligne du coin (logos et bouton), jamais moins que la liste seule.</summary>
     public static float ListWidth(float listWidth, float cornerRowWidth) => System.Math.Max(listWidth, cornerRowWidth);
 

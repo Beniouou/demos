@@ -34,6 +34,15 @@ public class LandTextTests
         Assert.DoesNotContain("Impossible", LandText.Note(Land(0.9), (10, 0.2, 2, 100), 20, null));
     }
 
+    [Fact]
+    public void Le_survol_dit_l_etat_du_carre_et_la_regeneration()
+    {
+        var land = new AlteredLandView("fertile", new Demos.Domain.Map.Point2D(0, 0), 10, 0.74, false);
+        Assert.StartsWith("terre fertile à 74,0", French(() => LandText.HoverLabel(land)));
+        Assert.DoesNotContain("régénération", LandText.HoverLabel(land));
+        Assert.EndsWith("en régénération", LandText.HoverLabel(land with { Regenerating = true }));
+    }
+
     private static string French(Func<string> text)
     {
         var before = System.Globalization.CultureInfo.CurrentCulture;

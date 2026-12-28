@@ -32,12 +32,40 @@ public partial class MapCanvas
 
     private PlacementRequest? _placement;
 
+    // Le filtre des ressources a été coché par le choix d'un emplacement : il se décoche à la fin.
+    private bool _depositsForPlacement;
+
+    // La place du bandeau de la pose, donnée par l'écran (OverlayLayout.Banner) : sous la barre des modes de la carte.
+    private Vector2 _bannerAt = new(8, 8);
+    private float _bannerWidth = 320;
+
+    public void PlaceBanner(Vector2 at, float width)
+    {
+        if (at == _bannerAt && width == _bannerWidth)
+            return;
+        (_bannerAt, _bannerWidth) = (at, width);
+        if (IsPlacing)
+            QueueRedraw();
+    }
+
+    /// <summary>Le bandeau tel que dessiné (essais).</summary>
+    public Rect2 BannerRect { get; private set; }
+
     public bool IsPlacing => _placement is not null;
 
-    /// <summary>Passe en mode placement, centré sur la commune.</summary>
+    /// <summary>
+    /// Passe en mode placement, centré sur la commune. Pour un bâtiment d'extraction ou une ferme, le filtre Ressources
+    /// minières et sols se coche tout seul, et revient à son état d'avant à la fin (28 décembre 2026).
+    /// </summary>
     public void BeginPlacement(PlacementRequest request)
     {
+        EndPlacement();
         _placement = request;
+        if (request.Kinds.Count > 0 && !HasFilter(MapFilters.Deposits))
+        {
+            ApplyFilter(MapFilters.Deposits, true);
+            _depositsForPlacement = true;
+        }
         if (_data.CommunePosition(request.CommuneId) is { } commune)
             CenterOnWorld(commune);
         QueueRedraw();
@@ -45,8 +73,17 @@ public partial class MapCanvas
 
     public void CancelPlacement()
     {
-        _placement = null;
+        EndPlacement();
         QueueRedraw();
+    }
+
+    private void EndPlacement()
+    {
+        _placement = null;
+        if (!_depositsForPlacement)
+            return;
+        _depositsForPlacement = false;
+        ApplyFilter(MapFilters.Deposits, false);
     }
 
     /// <summary>Un clic en mode placement : pose le bâtiment si l'emplacement est permis. Renvoie vrai si le clic est pris.</summary>
@@ -59,7 +96,7 @@ public partial class MapCanvas
         var position = new Point2D(world.X, world.Y);
         if (request.ProblemAt(position) is null)
         {
-            _placement = null;
+            EndPlacement();
             request.Place(position);
             Redraw(MapChange.Game);
         }
@@ -127,9 +164,15 @@ public partial class MapCanvas
             hint = $"Choisissez l'emplacement : {request.Label}";
         }
 
-        var banner = new Rect2(12, 12, Size.X - 24, 28);
+        // Un texte trop long passe à la ligne : la raison d'un refus se lit en entier.
+        const int fontSize = 13;
+        var text = $"{hint}   (Échap pour annuler)";
+        var inner = _bannerWidth - 24;
+        var height = font.GetMultilineStringSize(text, HorizontalAlignment.Left, inner, fontSize).Y;
+        var banner = BannerRect = new Rect2(_bannerAt, new Vector2(_bannerWidth, height + 10));
         DrawRect(banner, MapPalette.LabelBackground);
         DrawRect(banner, accent, filled: false, width: 1.5f);
-        DrawString(font, new Vector2(24, 31), $"{hint}   (Échap pour annuler)", HorizontalAlignment.Left, Size.X - 48, 13, MapPalette.InkText);
+        DrawMultilineString(font, _bannerAt + new Vector2(12, 5 + font.GetAscent(fontSize)), text, HorizontalAlignment.Left, inner, fontSize,
+            modulate: MapPalette.InkText);
     }
 }

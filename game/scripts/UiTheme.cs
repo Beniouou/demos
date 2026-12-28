@@ -23,6 +23,21 @@ public static class UiTheme
     /// <summary>Une tendance qui monte (flèches de la barre du haut) ; une qui baisse prend <see cref="Danger"/>.</summary>
     public static readonly Color Rising = new("#46a758");
 
+    // Les terres altérées sur la carte (28 décembre 2026) : usée en orange, très usée en rouge, en régénération un contour vert.
+    public static readonly Color LandWorn = new("#e8730c");
+    public static readonly Color LandVeryWorn = new("#d0222a");
+    public static readonly Color LandRegenerating = new("#1f9d3d");
+
+    /// <summary>
+    /// La couleur d'une terre selon son état et les seuils des alertes : orange de plus en plus marqué jusqu'au premier seuil,
+    /// orange franc, puis rouge au second ; transparente si elle est intacte.
+    /// </summary>
+    public static Color LandWearColor(double state, (double Worn, double VeryWorn) thresholds) =>
+        state >= 1 ? Colors.Transparent
+        : state <= thresholds.VeryWorn ? new Color(LandVeryWorn, 0.7f)
+        : state <= thresholds.Worn ? new Color(LandWorn, 0.7f)
+        : new Color(LandWorn, 0.15f + 0.3f * (float)((1 - state) / (1 - thresholds.Worn)));
+
     /// <summary>La flèche courte d'une tendance : petite, pour que la barre du haut tienne en 1600 px.</summary>
     public static Label TrendArrow()
     {

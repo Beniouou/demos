@@ -33,6 +33,10 @@ public static class LandText
     /// <summary>Sur la carte, après le nom du bâtiment : « terre 86 %, −1,4 point par an ».</summary>
     public static string MapLabel(LandView land) => $"terre {land.State:0 %}, {Change(land.YearlyChange)}";
 
+    /// <summary>Au survol de la carte, un carré altéré : « terre fertile à 74,0 % de son état, en régénération ».</summary>
+    public static string HoverLabel(AlteredLandView land) =>
+        $"{KindName(land.Kind)} à {State(land.State)} de son état{(land.Regenerating ? ", en régénération" : "")}";
+
     /// <summary>La note de la section « Régénérer la terre » : la règle, la terre partagée, puis ce qui se passe ou la raison d'un refus.</summary>
     public static string Note(LandView land, (double Cost, double Gain, double Years, double MaxDebt) rule, double available, string? problem)
     {

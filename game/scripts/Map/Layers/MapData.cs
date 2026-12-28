@@ -19,12 +19,16 @@ public sealed class MapData
     private int _lastCommunesCount = -1;
     private int _lastPrefecturesCount = -1;
     private int _stateKey;
+    private (DateOnly Day, int Regenerations)? _alteredLandsFor;
 
     public VectorMapDefinition? VectorMap { get; private set; }
 
     /// <summary>Le relief calculé par l'outil de carte (altitude et ombres), ou rien s'il manque.</summary>
     public MapRelief? Relief { get; private set; }
     public GameView? View { get; private set; }
+
+    /// <summary>Les carrés de terre usés ou en régénération, relus chaque jour de jeu (28 décembre 2026).</summary>
+    public IReadOnlyList<AlteredLandView> AlteredLands { get; private set; } = [];
 
     /// <summary>Le nom de la carte affichée (son dossier dans <c>res://data/cartes/</c>).</summary>
     public string MapName { get; private set; } = Demos.Infrastructure.MapFiles.OriginalMap;
@@ -79,6 +83,15 @@ public sealed class MapData
             changed = true;
         }
 
+        if (_alteredLandsFor != (view.Today, view.LandRegenerationCount))
+        {
+            _alteredLandsFor = (view.Today, view.LandRegenerationCount);
+            var lands = view.AlteredLands();
+            // Redessinées seulement si un état change d'un demi-point, pas chaque jour.
+            changed |= !lands.Select(Shown).ToHashSet().SetEquals(AlteredLands.Select(Shown));
+            AlteredLands = lands;
+        }
+
         var state = StateKey(view, comms, prefs);
         if (state != _stateKey)
         {
@@ -87,6 +100,9 @@ public sealed class MapData
         }
         return changed;
     }
+
+    private static (string, Point2D, double, bool) Shown(AlteredLandView land) =>
+        (land.Kind, land.Corner, Math.Round(land.State * 200), land.Regenerating);
 
     /// <summary>
     /// Une empreinte de ce que la carte montre de la partie : communes (nom, habitants affichés), préfectures, capitale,

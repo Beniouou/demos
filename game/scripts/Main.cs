@@ -247,6 +247,11 @@ public partial class Main : Node
         var commonService = System.Array.IndexOf(args, "--verifier-service-commun");
         if (commonService >= 0 && commonService + 1 < args.Length)
             CommonServicePage.CheckLater(_hud, _view, _simulation, PlayDay, args[commonService + 1]);
+        // « --verifier-emplacement <dossier> » : use des terres, choisit l'emplacement d'une ferme et vérifie que le filtre des
+        // ressources suit, avec une capture (28 décembre 2026).
+        var site = System.Array.IndexOf(args, "--verifier-emplacement");
+        if (site >= 0 && site + 1 < args.Length)
+            ConstructionPage.CheckSiteLater(_hud, _view, _simulation, args[site + 1]);
         // « --mode <nom> » : ce mode de carte dès le départ (essais, captures).
         var mode = System.Array.IndexOf(args, "--mode");
         if (mode >= 0 && mode + 1 < args.Length)

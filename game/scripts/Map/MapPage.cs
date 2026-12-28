@@ -14,6 +14,7 @@ public partial class MapPage : ScrollContainer, IMenuPage
     private readonly MapCanvas _map;
     private readonly VBoxContainer _legend;
     private readonly Label _stats;
+    private readonly Dictionary<MapFilters, CheckBox> _boxes = [];
 
     // Le nom des biomes et des gisements pour le joueur.
     private static readonly Dictionary<string, string> KindNames = new()
@@ -78,13 +79,9 @@ public partial class MapPage : ScrollContainer, IMenuPage
                 ButtonPressed = _map.HasFilter(filter),
                 FocusMode = FocusModeEnum.None,
             };
-            box.Toggled += on =>
-            {
-                _map.SetFilter(filter, on);
-                BuildLegend();
-                UpdateStats();
-            };
+            box.Toggled += on => _map.SetFilter(filter, on);
             content.AddChild(box);
+            _boxes[filter] = box;
         }
 
         content.AddChild(new HSeparator());
@@ -102,6 +99,19 @@ public partial class MapPage : ScrollContainer, IMenuPage
     }
 
     public void Refresh() => UpdateStats();
+
+    // Un filtre peut aussi se cocher sans clic ici (choix d'un emplacement, 28 décembre 2026) : cases et légende suivent.
+    public override void _EnterTree() => _map.FiltersChanged += FollowFilters;
+
+    public override void _ExitTree() => _map.FiltersChanged -= FollowFilters;
+
+    private void FollowFilters()
+    {
+        foreach (var (filter, box) in _boxes)
+            box.SetPressedNoSignal(_map.HasFilter(filter));
+        BuildLegend();
+        UpdateStats();
+    }
 
     private void UpdateStats()
     {
@@ -173,6 +183,13 @@ public partial class MapPage : ScrollContainer, IMenuPage
             {
                 var (_, stroke, icon) = MapPalette.Deposit(kind);
                 Item(stroke, $"{icon} {KindName(kind)}");
+            }
+            if (_map.GameView?.LandAlertThresholds is { } wear)
+            {
+                Item(new Color(UiTheme.LandWorn, 0.4f), "Forêt ou terre fertile qui s'use (plus marqué quand elle s'use)");
+                Item(UiTheme.LandWorn, $"Terre usée : {wear.Worn:0 %} de son état ou moins");
+                Item(UiTheme.LandVeryWorn, $"Terre très usée : {wear.VeryWorn:0 %} ou moins");
+                Item(UiTheme.LandRegenerating, "Contour : terre en régénération");
             }
         }
 

@@ -76,6 +76,17 @@ public sealed class LandLedger
     public double StateOf(IReadOnlyList<LandCell> cells) =>
         cells.Count == 0 || _loss.Count == 0 ? 1 : 1 - cells.Sum(c => _loss.GetValueOrDefault(c)) / cells.Count;
 
+    /// <summary>
+    /// Les carrés altérés, pour la carte : ceux qui ont perdu de leur état, exploités ou non, et ceux en régénération.
+    /// Lecture seule.
+    /// </summary>
+    public IReadOnlyList<(LandCell Cell, double State, bool Regenerating)> AlteredCells()
+    {
+        var regenerating = _regenerations.SelectMany(r => r.Cells).ToHashSet();
+        return _loss.Keys.Union(regenerating)
+            .Select(c => (c, 1 - _loss.GetValueOrDefault(c), regenerating.Contains(c))).ToList();
+    }
+
     /// <summary>La première régénération en cours qui touche un de ces carrés, ou null.</summary>
     public LandRegeneration? RegenerationOn(IReadOnlyList<LandCell> cells) =>
         _regenerations.FirstOrDefault(r => cells.Any(r.Cells.Contains));

@@ -144,6 +144,14 @@ public partial class Hud : Control
             stack = new Box(at.X, at.Y, _notifications.Size.X, _notifications.Size.Y);
         }
         _tracker.ListBottom = OverlayLayout.ListBottom(map, stack);
+
+        // Le bandeau de la pose, sous la barre des modes et à côté du suivi, coin et liste dépliée (28 décembre 2026).
+        var corner = new Rect2(_tracker.GlobalPosition, _tracker.Size);
+        if (_tracker.ShownList is { } list)
+            corner = corner.Merge(new Rect2(list.X, list.Y, list.Width, list.Height));
+        corner.Position -= Map.GlobalPosition;
+        var banner = OverlayLayout.Banner(map, mode, new Box(corner.Position.X, corner.Position.Y, corner.Size.X, corner.Size.Y));
+        Map.PlaceBanner(new Vector2(banner.X, banner.Y), banner.Width);
     }
 
     /// <summary>

@@ -118,6 +118,32 @@ public class LandWearTests
     }
 
     [Fact]
+    public void La_carte_lit_les_carres_uses_meme_sans_batiment_et_ceux_en_regeneration()
+    {
+        var simulation = Start();
+        var world = simulation.World;
+        var view = new GameView(simulation);
+        Assert.Empty(view.AlteredLands());
+
+        WearOut(simulation, Camp, 0.7);
+        var cells = world.LandCellsOf(world.Structures[Camp]);
+        var altered = view.AlteredLands();
+        Assert.Equal(cells.Count, altered.Count);
+        Assert.All(altered, l => Assert.Equal(("foret", 0.7, false), (l.Kind, Math.Round(l.State, 6), l.Regenerating)));
+        // Des carrés de 1 km (10 unités), à leur place sur la carte.
+        Assert.All(altered, l => Assert.Equal(10, l.Side, 9));
+        Assert.Contains(altered, l => l.Corner.X == cells[0].X * 10 && l.Corner.Y == cells[0].Y * 10);
+
+        // Le camp s'en va : sa forêt reste usée sur la carte.
+        world.SetBuildingPosition(Camp, new(0, 0));
+        Assert.Equal(cells.Count, view.AlteredLands().Count);
+
+        world.Land.Regenerate(Camp, "Camp", cells);
+        Assert.Equal(1, view.LandRegenerationCount);
+        Assert.All(view.AlteredLands(), l => Assert.True(l.Regenerating));
+    }
+
+    [Fact]
     public void Un_batiment_sans_terre_ne_se_regenere_pas()
     {
         var simulation = Start();

@@ -17,8 +17,27 @@ namespace Demos.Application;
 public sealed record LandView(string BuildingId, string BuildingName, string? CommuneId, string Kind, double State, double YearlyChange,
     double Occupancy, IReadOnlyList<string> SharedWith, DateOnly? RegenerationEnd, string? RegenerationBy);
 
+/// <summary>Un carré de terre altéré, pour la carte (28 décembre 2026).</summary>
+/// <param name="Kind">« foret » ou « fertile ».</param>
+/// <param name="Corner">Son coin en haut à gauche, en unités de la carte.</param>
+/// <param name="Side">Son côté, en unités de la carte.</param>
+/// <param name="State">Son état (1 = intact).</param>
+/// <param name="Regenerating">Vrai si une régénération est en cours dessus.</param>
+public readonly record struct AlteredLandView(string Kind, Point2D Corner, double Side, double State, bool Regenerating);
+
 public sealed partial class GameView
 {
+    /// <summary>Les carrés de forêt et de terre fertile usés ou en régénération, même sans bâtiment (une copie).</summary>
+    public IReadOnlyList<AlteredLandView> AlteredLands()
+    {
+        var side = MapScale.ToUnits(Balance.Current.LandCellSize);
+        return World.Land.AlteredCells()
+            .Select(c => new AlteredLandView(c.Cell.Kind, new Point2D(c.Cell.X * side, c.Cell.Y * side), side, c.State, c.Regenerating)).ToList();
+    }
+
+    /// <summary>Le nombre de régénérations en cours : la carte relit les terres altérées quand il change.</summary>
+    public int LandRegenerationCount => World.Land.Regenerations.Count;
+
     /// <summary>La terre de chaque bâtiment qui exploite une forêt ou une terre fertile (une copie).</summary>
     public IReadOnlyList<LandView> Lands()
     {

@@ -170,8 +170,18 @@ public partial class MapCanvas : Control
             Redraw(MapChange.Game);
     }
 
-    /// <summary>Coche ou décoche un filtre d'information ; les calques qui en dépendent sont redessinés.</summary>
+    /// <summary>Les filtres cochés ont changé (à la main ou par le choix d'un emplacement) : le volet des calques suit.</summary>
+    public event Action? FiltersChanged;
+
+    /// <summary>Le joueur coche ou décoche un filtre d'information : son choix reste, même pendant un choix d'emplacement.</summary>
     public void SetFilter(MapFilters filter, bool on)
+    {
+        if (filter == MapFilters.Deposits)
+            _depositsForPlacement = false;
+        ApplyFilter(filter, on);
+    }
+
+    private void ApplyFilter(MapFilters filter, bool on)
     {
         var filters = on ? Filters | filter : Filters & ~filter;
         if (filters != Filters)
@@ -179,6 +189,7 @@ public partial class MapCanvas : Control
             Filters = filters;
             Redraw(MapChange.Filters);
             UpdateModelEffect();
+            FiltersChanged?.Invoke();
         }
     }
 
@@ -376,7 +387,14 @@ public partial class MapCanvas : Control
             var res = cell.NaturalResource is not null ? $" · Gisement : {cell.NaturalResource.ToUpperInvariant()}" : "";
             var jur = inf.IsControlled ? " · Sous juridiction de Première commune" : " · Terres inexplorées (Terra Incognita)";
 
-            _hoveredInfo = $"Arpentage IGN : X {(int)worldPos.X} · Y {(int)worldPos.Y} | {terrainName} (Alt. {altM} m){res}{jur}";
+            // L'état de la terre sous la souris, si le calque des terres altérées se voit (28 décembre 2026).
+            var land = HasFilter(MapFilters.Deposits)
+                ? string.Concat(_data.AlteredLands
+                    .Where(l => worldPos.X >= l.Corner.X && worldPos.X < l.Corner.X + l.Side && worldPos.Y >= l.Corner.Y && worldPos.Y < l.Corner.Y + l.Side)
+                    .Select(l => $" · {LandText.HoverLabel(l)}"))
+                : "";
+
+            _hoveredInfo = $"Arpentage IGN : X {(int)worldPos.X} · Y {(int)worldPos.Y} | {terrainName} (Alt. {altM} m){res}{land}{jur}";
             QueueRedraw();
         }
         else if (_hoveredInfo is not null)
