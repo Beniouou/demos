@@ -124,6 +124,187 @@ public class EducationOrganizationTests
         Assert.Equal(OrganizationObjective.Graduates, organization.Settings.Objective);
     }
 
+    /// <summary>Un gros stock de charbon chez un vendeur privé, avec des prix fixés, et une école chauffée au bois (l'université, de niveau 2, ne se chauffe pas).</summary>
+    private static void OfferPrivateCoal(Simulation simulation, double coal, double wood, double quantity = 100_000)
+    {
+        var market = simulation.World.MarketOf(Capital);
+        market.Offer("charbon", quantity, "prive");
+        market.SetPrice("charbon", coal);
+        market.SetPrice("bois", wood);
+        simulation.World.UpdateStructure(simulation.World.Structures["ecole"] with { HeatingProductId = "bois" });
+    }
+
+    /// <summary>Avance jusqu'au dernier jour du mois, refait les prix et le stock, puis passe au mois suivant.</summary>
+    private static void NextMonthWithCoal(Simulation simulation, double coal, double wood)
+    {
+        while (simulation.Clock.Today.AddDays(1).Day != 1)
+            simulation.AdvanceDay();
+        OfferPrivateCoal(simulation, coal, wood);
+        simulation.AdvanceDay();
+    }
+
+    [Fact]
+    public void Une_ecole_confiee_achete_le_combustible_le_moins_cher_a_un_vendeur_prive()
+    {
+        var simulation = Start();
+        var world = simulation.World;
+        world.MarketOf(Capital).Offer("bois", 100_000, "prive");
+        var organization = Create(simulation, new OrganizationSettings(MonthlyBudget: 20_000));
+        NextMonthWithCoal(simulation, coal: 0.01, wood: 5);
+
+        Assert.Equal("charbon", world.Structures["ecole"].HeatingProductId);
+        Assert.Contains(organization.Decisions, d => d.Kind == OrganizationDecisionKind.Fuel && d.Text.Contains("le moins cher"));
+
+        // Seul le vendeur privé a du charbon.
+        world.MarketOf(Capital).Keep("charbon", 0);
+        world.MarketOf(Capital).Offer("charbon", 1_000, "prive");
+        var sold = world.MarketOf(Capital).QuantityOf("charbon", "prive");
+        var (commune, treasury) = (world.CommuneFundOf(Capital), world.Treasury);
+        var before = organization.Fund.Balance;
+        var others = (commune.Balance, treasury.Balance);
+        var market = world.MarketOf(Capital);
+        world.FuelStockOf(world.Structures["ecole"]).Keep("charbon", 0);
+        var bought = Supply.Acquire(world.Structures["ecole"], new Production("", 1, [new RecipeInput("charbon", 10)]), 1, market, Capital,
+            treasury, commune, world.CompanyFundOf, world.Classes.ToDictionary(c => c.Id));
+
+        Assert.Equal(1, bought, 6);
+        Assert.True(market.QuantityOf("charbon", "prive") < sold);
+        Assert.Equal(before - market.CostOf("charbon", 10), organization.Fund.Balance, 6);
+        Assert.Equal(others, (commune.Balance, treasury.Balance));
+    }
+
+    [Fact]
+    public void Le_combustible_d_une_ecole_est_paye_a_l_organisme_de_l_energie_qui_l_a_produit()
+    {
+        var simulation = Start();
+        var world = simulation.World;
+        Create(simulation, new OrganizationSettings(MonthlyBudget: 50_000));
+        var (energy, problem) = simulation.TryCreateOrganization(OrganizationDomain.Energy, Capital, "Énergie", ["mine"], new OrganizationSettings(MonthlyBudget: 50_000));
+        Assert.Null(problem);
+        var school = world.Structures["ecole"] with { HeatingProductId = "charbon" };
+        world.UpdateStructure(school);
+        world.FuelStockOf(school).Keep("charbon", 0);
+        world.MarketOf(Capital).Keep("charbon", 0);
+        world.MarketOf(Capital).Offer("charbon", 100_000, Market.CommuneSellerId(Capital));
+        var before = energy!.SalesThisMonth;
+        simulation.AdvanceDay();
+
+        Assert.True(world.FuelStockOf(school).QuantityOf("charbon") >= Energy.FuelReserveOf(school) * 0.99);
+        Assert.True(energy.SalesThisMonth - before >= Energy.FuelReserveOf(school) * world.MarketOf(Capital).PriceOf("charbon") * 0.9);
+    }
+
+    [Fact]
+    public void Le_budget_propose_compte_le_combustible_au_prix_du_marche()
+    {
+        var simulation = Start();
+        var world = simulation.World;
+        var market = world.MarketOf(Capital);
+        var fuel = Energy.FuelOf(world.Structures["ecole"]);
+        market.SetPrice(fuel, 0);
+        var without = Budget(simulation, OrganizationObjective.Graduates);
+        market.SetPrice(fuel, 10);
+        var with = Budget(simulation, OrganizationObjective.Graduates);
+
+        // 500 places et 18 à 25 postes, 0,01 par jour à 10 ¤, pondéré par les saisons (l'hiver double, l'été moitié).
+        var seasons = Enum.GetValues<Demos.Domain.Shared.Season>().Average(Energy.HeatingFactor);
+        Assert.InRange(with - without, 30 * 510 * 0.01 * seasons * 10 - 100, 30 * 525 * 0.01 * seasons * 10 + 100);
+    }
+
+    [Theory]
+    [InlineData(OrganizationHeating.Cheapest, "charbon")]
+    [InlineData(OrganizationHeating.Cleanest, "bois")]
+    public void Le_reglage_chauffage_decide_du_combustible(OrganizationHeating heating, string fuel)
+    {
+        var simulation = Start();
+        simulation.World.MarketOf(Capital).Offer("bois", 100_000, "prive");
+        Create(simulation, new OrganizationSettings(MonthlyBudget: 20_000, Heating: heating));
+        NextMonthWithCoal(simulation, coal: 0.01, wood: 5);
+
+        Assert.Equal(fuel, simulation.World.Structures["ecole"].HeatingProductId);
+    }
+
+    [Fact]
+    public void Il_ne_regle_que_le_chauffage_de_ses_propres_batiments()
+    {
+        var simulation = Start();
+        var world = simulation.World;
+        Create(simulation, new OrganizationSettings(MonthlyBudget: 20_000), "ecole");
+        var before = world.Structures.Values.Where(b => b.Kind == StructureKind.Building && b.Id != "ecole")
+            .ToDictionary(b => b.Id, b => b.HeatingProductId);
+        while (simulation.Clock.Today.AddDays(1).Day != 1)
+            simulation.AdvanceDay();
+        world.MarketOf(Capital).Offer("charbon", 100_000, "prive");
+        world.MarketOf(Capital).SetPrice("charbon", 0.01);
+        simulation.AdvanceDay();
+
+        Assert.Equal("charbon", world.Structures["ecole"].HeatingProductId);
+        Assert.All(before, b => Assert.Equal(b.Value, world.Structures[b.Key].HeatingProductId));
+    }
+
+    [Fact]
+    public void L_organisme_de_l_energie_laisse_le_chauffage_des_ecoles_confiees()
+    {
+        var simulation = Start();
+        var world = simulation.World;
+        world.MarketOf(Capital).Offer("bois", 100_000, "prive");
+        Create(simulation, new OrganizationSettings(MonthlyBudget: 20_000, Heating: OrganizationHeating.Cleanest));
+        var (energy, problem) = simulation.TryCreateOrganization(OrganizationDomain.Energy, Capital, "Énergie", ["puits"],
+            new OrganizationSettings(OrganizationObjective.Cost, 20_000, ChoosesFuels: true, Heating: OrganizationHeating.Cleanest));
+        Assert.Null(problem);
+        // Pour l'énergie, l'objectif décide : le réglage revient à sa valeur par défaut.
+        Assert.Equal(OrganizationHeating.Cheapest, energy!.Settings.Heating);
+        NextMonthWithCoal(simulation, coal: 0.01, wood: 5);
+
+        Assert.Equal("charbon", world.Structures["puits"].HeatingProductId);
+        Assert.Equal("charbon", world.Structures["mairie"].HeatingProductId);
+        Assert.Equal("bois", world.Structures["ecole"].HeatingProductId);
+    }
+
+    [Fact]
+    public void Une_loi_passe_avant_son_choix()
+    {
+        var simulation = Start(days: 0);
+        var world = simulation.World;
+        foreach (var pole in Orientation.All)
+            world.Legitimacy.Add(pole, 100_000);
+        Assert.True(simulation.EnactAtStart(new Law("sans-charbon", "Sans charbon", "energie", Capital,
+            [new BrickSetting(Bricks.HeatingWith("charbon"), LawSubject.Everyone, 0, false)])));
+        world.MarketOf(Capital).Offer("bois", 100_000, "prive");
+        simulation.AdvanceDay();
+        Create(simulation, new OrganizationSettings(MonthlyBudget: 20_000));
+        NextMonthWithCoal(simulation, coal: 0.01, wood: 5);
+
+        Assert.Equal("bois", Energy.FuelOf(world.Structures["ecole"]));
+        Assert.Equal("bois", world.Structures["ecole"].HeatingProductId);
+    }
+
+    [Fact]
+    public void Deux_organismes_ne_comptent_pas_deux_fois_le_meme_stock()
+    {
+        var simulation = Start();
+        var world = simulation.World;
+        Create(simulation, new OrganizationSettings(MonthlyBudget: 20_000));
+        Assert.Null(simulation.TryCreateOrganization(OrganizationDomain.Energy, Capital, "Énergie", ["puits", "mine"],
+            new OrganizationSettings(OrganizationObjective.Cost, 20_000)).Problem);
+        while (simulation.Clock.Today.AddDays(1).Day != 1)
+            simulation.AdvanceDay();
+        string[] all = ["ecole", "puits", "mine"];
+        foreach (var id in all)
+            world.UpdateStructure(world.Structures[id] with { HeatingProductId = "bois" });
+        world.MarketOf(Capital).Offer("bois", 100_000, "prive");
+        world.MarketOf(Capital).SetPrice("charbon", 0.01);
+        world.MarketOf(Capital).SetPrice("bois", 5);
+        // Les organismes décident avec le stock du matin, avant la production du jour.
+        world.MarketOf(Capital).Keep("charbon", 0);
+        world.MarketOf(Capital).Offer("charbon", world.Structures.Values.Where(b => all.Contains(b.Id)).Sum(Energy.FuelReserveOf) * 0.75, "prive");
+        var stock = world.MarketOf(Capital).QuantityOf("charbon");
+        simulation.AdvanceDay();
+
+        var switched = all.Select(id => world.Structures[id]).Where(b => b.HeatingProductId == "charbon").ToList();
+        Assert.NotEmpty(switched);
+        Assert.True(switched.Sum(Energy.FuelReserveOf) <= stock * 1.05);
+    }
+
     [Fact]
     public void Le_personnel_en_place_est_paye_jusqu_a_sa_premiere_decision()
     {
@@ -243,7 +424,8 @@ public class EducationOrganizationTests
     public void Quand_l_argent_manque_il_sert_d_abord_ce_que_le_joueur_a_choisi(OrganizationPriority priority)
     {
         var simulation = Start();
-        var organization = Create(simulation, new OrganizationSettings(OrganizationObjective.Graduates, 720, priority));
+        // 240 pour la direction ; la moitié du reste est gardée pour le chauffage, 480 pour les postes.
+        var organization = Create(simulation, new OrganizationSettings(OrganizationObjective.Graduates, 1_200, priority));
 
         AdvanceMonths(simulation, 4);
 

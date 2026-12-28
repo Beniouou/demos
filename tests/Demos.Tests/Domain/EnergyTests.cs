@@ -40,6 +40,62 @@ public class EnergyTests
         Assert.Equal(1_000 - 40 - 10, treasury.Balance, precision: 6);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void Un_batiment_public_paie_le_combustible_de_sa_commune_mais_pas_son_eau(double held)
+    {
+        var market = new Market(Products);
+        var commune = Market.CommuneSellerId("commune");
+        market.Offer("bois", 100, commune);
+        market.Offer("eau", 1_000, commune);
+        // Ce que la commune garde hors vente reste à elle : ses bâtiments peuvent l'acheter.
+        market.SetHeld("bois", commune, held);
+        var treasury = new Treasury();
+        treasury.Deposit(1_000);
+
+        var shares = Run(Housing(), market, Season.Winter, treasury);
+
+        Assert.Equal(1, shares["logements"], precision: 6);
+        Assert.Equal(80, market.QuantityOf("bois"), precision: 6);
+        Assert.Equal(900, market.QuantityOf("eau"), precision: 6);
+        // 20 bois à 2 ¤ ; la vente revient à la commune.
+        Assert.Equal(1_000 - 40, treasury.Balance, precision: 6);
+        Assert.Equal(40, market.EarnedWith(commune, "bois"), precision: 6);
+        Assert.Equal(0, market.EarnedWith(commune, "eau"), precision: 6);
+    }
+
+    [Fact]
+    public void Sans_argent_un_batiment_public_ne_prend_plus_le_combustible_de_sa_commune()
+    {
+        var market = new Market(Products);
+        market.Offer("bois", 100, Market.CommuneSellerId("commune"));
+        market.Offer("eau", 1_000, Market.CommuneSellerId("commune"));
+
+        var shares = Run(Housing(), market, Season.Winter, new Treasury());
+
+        Assert.Equal(0, shares["logements"], precision: 6);
+        Assert.Equal(100, market.QuantityOf("bois"), precision: 6);
+    }
+
+    [Fact]
+    public void Une_entreprise_se_chauffe_toujours_avec_son_propre_combustible_sans_payer()
+    {
+        var market = new Market(Products);
+        var camp = new Structure("camp-prive", "Camp privé", StructureKind.Building, "commune", Jobs: 100, Ownership: Ownership.Private);
+        market.Offer("bois", 100, Market.CompanySellerId(camp.Id));
+        market.Offer("eau", 1_000, "puits");
+        var fund = new Treasury();
+        fund.Deposit(100);
+
+        Energy.RunDaily(TownWith(camp), s => s.Id == camp.Id ? 1 : 0, Season.Winter, _ => market, new Treasury(), null, _ => fund,
+            new Dictionary<string, SocialClass>());
+
+        // 2 bois pris chez elle ; seule l'eau est payée : 10 à 0,1 ¤.
+        Assert.Equal(98, market.QuantityOf("bois"), precision: 6);
+        Assert.Equal(99, fund.Balance, precision: 6);
+    }
+
     [Fact]
     public void En_ete_on_chauffe_moitie_moins_et_le_charbon_peut_remplacer_le_bois()
     {

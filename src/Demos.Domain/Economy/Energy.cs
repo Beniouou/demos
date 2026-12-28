@@ -120,6 +120,9 @@ public static class Energy
             var communeFund = communeFundOf?.Invoke(communeId);
             var fuel = FuelOf(building);
             var stock = fuelStockOf?.Invoke(building);
+            // Un bâtiment public paie son combustible au prix du marché, même celui de sa commune ou de l'État : l'argent revient à
+            // qui l'a produit (décidé le 27 décembre 2026). L'eau de son propriétaire reste sans paiement.
+            Func<string, bool>? paysOwn = building.Ownership == Ownership.Public ? HeatingFuels.Contains : null;
 
             // Un combustible à éviter (loi) : l'autre d'abord, au marché puis dans la réserve ; celui-ci pour ce qui manque encore.
             var backup = BackupFuelOf(building);
@@ -155,7 +158,7 @@ public static class Energy
             var before = sponsor?.Balance ?? 0;
             shares[building.Id] = needs.Count == 0 ? 1 : Supply.Acquire(
                 building, new Production("", 1, needs), units, market, communeId, treasury, communeFund, companyFundOf, classesById,
-                sponsored: sponsor is null ? null : (Water, sponsor, building.Rules.FreeWaterShare));
+                sponsored: sponsor is null ? null : (Water, sponsor, building.Rules.FreeWaterShare), paysOwn: paysOwn);
             if (sponsor is not null && before > sponsor.Balance)
                 freeWaterPaid?.Invoke(sponsorId!, before - sponsor.Balance);
 
@@ -168,7 +171,7 @@ public static class Energy
                 if (missing <= 0)
                     break;
                 var refill = new Production("", 1, [new RecipeInput(kind, missing)]);
-                var bought = Supply.Acquire(building, refill, 1, market, communeId, treasury, communeFund, companyFundOf, classesById);
+                var bought = Supply.Acquire(building, refill, 1, market, communeId, treasury, communeFund, companyFundOf, classesById, paysOwn: paysOwn);
                 stock.Add(kind, missing * bought);
             }
         }

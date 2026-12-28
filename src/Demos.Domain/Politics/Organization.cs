@@ -46,19 +46,31 @@ public enum OrganizationPriority
     Universities,
 }
 
+/// <summary>Le combustible qu'un organisme préfère pour ses propres bâtiments. Pour l'énergie, c'est son objectif qui décide.</summary>
+public enum OrganizationHeating
+{
+    /// <summary>Le moins cher au marché.</summary>
+    Cheapest,
+
+    /// <summary>Celui dont la production pollue le moins.</summary>
+    Cleanest,
+}
+
 /// <summary>
 /// Ce que le joueur fixe à un organisme, au menu et gratuitement : son objectif, son budget et ses règles de fonctionnement.
 /// </summary>
 /// <param name="MonthlyBudget">Versé chaque mois à sa caisse par l'entité qui l'a créé.</param>
 /// <param name="ServeFirst">Qui servir d'abord en cas de manque.</param>
 /// <param name="CanBuild">Il peut construire seul, avec sa caisse.</param>
-/// <param name="ChoosesFuels">Il choisit aussi le combustible des bâtiments publics qu'il ne gère pas.</param>
+/// <param name="ChoosesFuels">Il choisit aussi le combustible des bâtiments publics qu'il ne gère pas (énergie seulement).</param>
+/// <param name="Heating">Le combustible qu'il préfère pour ses bâtiments ; sans effet pour l'énergie, dont l'objectif décide.</param>
 public sealed record OrganizationSettings(
     OrganizationObjective Objective = OrganizationObjective.Security,
     double MonthlyBudget = 0,
     OrganizationPriority ServeFirst = OrganizationPriority.None,
     bool CanBuild = false,
-    bool ChoosesFuels = false);
+    bool ChoosesFuels = false,
+    OrganizationHeating Heating = OrganizationHeating.Cheapest);
 
 /// <summary>
 /// Les organismes (décidé le 27 décembre 2026) : une entité politique gère un territoire, un organisme gère un domaine dans

@@ -56,9 +56,9 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 
 
 Le tableur (`equilibrage demos.xlsx`) et le rapport (`rapport simulation.html`) sont **à côté** du dossier `demos/`,
-hors du dépôt. **Référence actuelle** (`simuler`, 3 ans, bac à sable, personnel des écoles du 27 décembre 2026) : trésor
-**118 906** la 3e année (98 130 la 1re, 116 704 la 2e), **5 319** habitants ; avec une deuxième commune **117 940**
-(5 309 habitants). Après un changement d'économie, comparer à ces chiffres et mettre la référence à jour ici ; l'ancienne
+hors du dépôt. **Référence actuelle** (`simuler`, 3 ans, bac à sable, combustible payé par les bâtiments publics, 27 décembre 2026) : trésor
+**119 067** la 3e année (98 173 la 1re, 116 820 la 2e), **5 319** habitants ; avec une deuxième commune **117 802**
+(5 310 habitants). Après un changement d'économie, comparer à ces chiffres et mettre la référence à jour ici ; l'ancienne
 va dans `docs/notes-techniques.md` (« Historique des références de simulation »).
 
 ## Code et données : règles à respecter
@@ -125,6 +125,7 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   Affichage codé le 27 décembre 2026 (`EnergyLawText` : trois positions, alerte avant le vote, loi nommée dans les fiches).
   Codé le 27 décembre 2026 (éducation) : le personnel d'une école ouvre ses places (`World.SchoolStaffingOf`), points gardés 2 ans au plus,
   organisme `OrganizationDomain.Education` (`Simulation.Organizations.Education.cs`) ; écran codé le même jour (`OrganizationPage`, domaine au choix).
+  Chaque organisme choisit le combustible de ses bâtiments (`OrganizationSettings.Heating`, `ChooseFuels`) ; ce réglage n'est pas encore à l'écran.
   Santé et centrales électriques attendent une règle.
   Décidé et codé le 27 décembre 2026 (moteur, puis interface le même jour : Économie → Service commun, `CommonServicePage`) : le Service commun (travail nécessaire et suffisant). Par une loi, les travailleurs du
   public et les sans-emploi de tous les rangs se partagent le travail public et reçoivent biens et services gratuits, à la place du salaire et de

@@ -146,6 +146,7 @@ public sealed partial class Simulation
         Objective = Organizations.ObjectiveIn(domain, settings.Objective, World.Promise is not null),
         ServeFirst = Organizations.PrioritiesFor(domain).Contains(settings.ServeFirst) ? settings.ServeFirst : OrganizationPriority.None,
         ChoosesFuels = settings.ChoosesFuels && domain == OrganizationDomain.Energy,
+        Heating = domain == OrganizationDomain.Energy || !Enum.IsDefined(settings.Heating) ? OrganizationHeating.Cheapest : settings.Heating,
     };
 
     private void Join(Organization organization, Structure building)
@@ -207,6 +208,7 @@ public sealed partial class Simulation
         // Les lois entrées en vigueur ce matin comptent déjà dans ses décisions.
         if (World.Organizations.Count > 0)
             World.ApplyLaws(World.LawBook);
+        _promisedFuel.Clear();
         foreach (var organization in World.Organizations.Values.Where(o => o.PaidFor != month).ToList())
         {
             organization.CloseMonth();

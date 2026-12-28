@@ -35,6 +35,9 @@ public sealed partial class Simulation
     /// <summary>Ce que coûtent l'énergie et les outils de ses bâtiments, par rapport aux salaires, pour le budget proposé (proposition).</summary>
     private const double OtherCosts = 0.1;
 
+    /// <summary>La plus grande part de son argent du mois, direction payée, qu'un organisme garde pour le combustible avant d'ouvrir des postes (proposition).</summary>
+    private const double MaxHeatingShare = 0.5;
+
     /// <summary>Marge au-dessus des besoins, selon l'objectif (proposition).</summary>
     private static double MarginOf(OrganizationObjective objective) => objective == OrganizationObjective.Security ? 0.2 : 0.05;
 
@@ -162,7 +165,7 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Le budget par mois à proposer pour un organisme de l'énergie (décidé le 27 décembre 2026) : les salaires des postes qui
-    /// couvrent les besoins avec la marge de l'objectif, en moyenne sur les saisons, plus une part pour l'énergie et les outils,
+    /// couvrent les besoins avec la marge de l'objectif, en moyenne sur les saisons, plus leur combustible au prix du marché, et une part pour l'eau et les outils,
     /// moins les ventes de ses bâtiments à ces postes. Refaire les réserves n'y est pas compté : cela ne dure que quelques mois.
     /// </summary>
     public double SuggestedOrganizationBudget(OrganizationDomain domain, string managerId, OrganizationObjective objective,
@@ -178,16 +181,29 @@ public sealed partial class Simulation
                 posts[need.Building.Id] = posts.GetValueOrDefault(need.Building.Id) + need.Posts / (double)seasons.Length;
 
         var wages = 30 * Organizations.DirectorsFor(buildings.Count) * Balance.Current.OrganizationDirectorWage;
-        var sales = 0.0;
+        var (sales, fuel) = (0.0, 0.0);
         foreach (var building in buildings)
         {
             var open = posts.GetValueOrDefault(building.Id, building.Jobs);
+            fuel += MonthlyFuelCostOf(building, open);
             wages += 30 * Staffing.WageBillPerJob(building) * open;
             if (building.Jobs > 0)
                 sales += World.MonthlySalesOf(building.Id) * Math.Min(1, open / building.Jobs);
         }
 
-        return Math.Max(0, Math.Ceiling((wages * (1 + (domain == OrganizationDomain.Education ? SchoolOtherCosts : OtherCosts)) - sales) / 100) * 100);
+        return Math.Max(0, Math.Ceiling((wages * (1 + (domain == OrganizationDomain.Education ? SchoolOtherCosts : OtherCosts)) + fuel - sales) / 100) * 100);
+    }
+
+    /// <summary>
+    /// Ce que coûte par mois, en moyenne sur l'année, le combustible d'un bâtiment à ce nombre de postes, au prix du marché de sa commune.
+    /// </summary>
+    private double MonthlyFuelCostOf(Structure building, double posts)
+    {
+        if (World.TierOf(building) != 1 || World.CommuneOf(building) is not { } communeId)
+            return 0;
+        var units = posts + building.HousingPlaces + building.SchoolPlaces;
+        var heating = World.HeatsAllYear(building) ? 1 : Enum.GetValues<Season>().Average(Energy.HeatingFactor);
+        return 30 * units * Energy.HeatingPerUnit * heating * World.MarketOf(communeId).PriceOf(Energy.FuelOf(building));
     }
 
     /// <summary>
@@ -222,13 +238,14 @@ public sealed partial class Simulation
     private sealed record PostWish(Structure Building, int Posts, int Minimum, string Reason);
 
     /// <summary>
-    /// Ouvre ou ferme des postes selon ce que la caisse peut payer pour un mois, direction payée : un groupe après l'autre, et dans
+    /// Ouvre ou ferme des postes selon ce que la caisse peut payer pour un mois, direction payée et chauffage réservé (au plus la moitié du reste : des postes dans le froid valent mieux qu'aucun) : un groupe après l'autre, et dans
     /// chacun les minimums d'abord, puis le reste.
     /// </summary>
     private void OpenPosts(Organization organization, IEnumerable<List<PostWish>> groups, string partly)
     {
         var direction = World.Structures[organization.Id];
         var money = organization.Fund.Balance - 30 * direction.Jobs * Staffing.WageBillPerJob(direction);
+        money -= Math.Min(World.BuildingsOfOrganization(organization.Id).Sum(b => MonthlyFuelCostOf(b, b.Jobs)), Math.Max(0, money) * MaxHeatingShare);
         foreach (var kind in groups)
         {
             // De 0 à 1 : la part des besoins ; de 1 à 2 : la part de ce qu'il veut en plus, marge et réserves.
@@ -284,13 +301,31 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Le combustible de ses bâtiments et, si le joueur le permet, des autres bâtiments publics des communes qu'il sert. Il quitte
-    /// d'abord un combustible qui manque ; puis il passe à celui que demande son objectif autant de bâtiments que le stock peut
+    /// Le combustible qu'un organisme préfère : selon son objectif pour l'énergie (aucun pour « ne jamais manquer »), selon son
+    /// réglage « Chauffage » pour les autres domaines (décidé le 27 décembre 2026).
+    /// </summary>
+    private static OrganizationHeating? PreferredHeating(Organization organization) =>
+        organization.Domain != OrganizationDomain.Energy ? organization.Settings.Heating : organization.Settings.Objective switch
+        {
+            OrganizationObjective.Cost => OrganizationHeating.Cheapest,
+            OrganizationObjective.Pollution => OrganizationHeating.Cleanest,
+            _ => null,
+        };
+
+    /// <summary>
+    /// Le combustible que les organismes ont déjà promis à leurs bâtiments ce mois-ci, par commune : ils se partagent le même stock.
+    /// </summary>
+    private readonly Dictionary<(string CommuneId, string Fuel), double> _promisedFuel = [];
+
+    /// <summary>
+    /// Chaque organisme choisit le combustible de ses bâtiments ; celui de l'énergie, si le joueur le permet, aussi celui des bâtiments
+    /// publics sans organisme des communes qu'il sert, jamais celui des bâtiments d'un autre organisme. Il quitte
+    /// d'abord un combustible qui manque ; puis il passe à celui qu'il préfère autant de bâtiments que le stock peut
     /// en chauffer, réserve comprise.
     /// </summary>
     private void ChooseFuels(Organization organization)
     {
-        var objective = organization.Settings.Objective;
+        var preferred = PreferredHeating(organization);
         foreach (var commune in World.Communes.ToList())
         {
             if (!StructureTree.IsWithin(commune, organization.ManagerId, World.Structures))
@@ -302,7 +337,7 @@ public sealed partial class Simulation
                 .ToList();
             var market = World.MarketOf(commune.Id);
             // Ce qu'il reste à promettre de chaque combustible : le stock, moins la réserve des bâtiments qui y passent.
-            var left = Energy.HeatingFuels.ToDictionary(f => f, market.QuantityOf);
+            var left = Energy.HeatingFuels.ToDictionary(f => f, f => market.QuantityOf(f) - _promisedFuel.GetValueOrDefault((commune.Id, f)));
             static double WinterDay(Structure b) => Energy.UnitsOf(b) * Energy.HeatingPerUnit * Energy.HeatingFactor(Season.Winter);
             static bool Allowed(Structure b, string fuel) => b.Rules.BannedFuel != fuel && b.Rules.AvoidedFuel != fuel;
             NoteBackupFuel(organization, commune, buildings);
@@ -326,6 +361,7 @@ public sealed partial class Simulation
                     if (left[fuel] < reserve)
                         continue;
                     left[fuel] -= reserve;
+                    _promisedFuel[(commune.Id, fuel)] = _promisedFuel.GetValueOrDefault((commune.Id, fuel)) + reserve;
                     changed.Add(building);
                     World.UpdateStructure(World.Structures[building.Id] with { HeatingProductId = fuel });
                 }
@@ -343,15 +379,15 @@ public sealed partial class Simulation
                 if (Energy.HeatingFuels.Where(f => f != group.Key).MaxBy(f => left[f]) is { } other)
                     Switch(group, other, $"« {ProductName(group.Key)} » manque");
 
-            var best = objective switch
+            var best = preferred switch
             {
-                OrganizationObjective.Cost => Energy.HeatingFuels.MinBy(market.PriceOf),
-                OrganizationObjective.Pollution => Energy.HeatingFuels.MinBy(PollutionPerUnit),
+                OrganizationHeating.Cheapest => Energy.HeatingFuels.MinBy(market.PriceOf),
+                OrganizationHeating.Cleanest => Energy.HeatingFuels.MinBy(PollutionPerUnit),
                 _ => null,
             };
             if (best is not null)
                 Switch(buildings.Where(b => !lacking.Contains(b) && Energy.FuelOf(b) != best), best,
-                    objective == OrganizationObjective.Cost ? "c'est le moins cher" : "sa production pollue le moins");
+                    preferred == OrganizationHeating.Cheapest ? "c'est le moins cher" : "sa production pollue le moins");
         }
     }
 

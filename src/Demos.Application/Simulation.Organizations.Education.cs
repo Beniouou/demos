@@ -6,7 +6,7 @@ namespace Demos.Application;
 
 /// <summary>
 /// Ce qu'un organisme de l'éducation décide seul, une fois par mois (décidé le 27 décembre 2026) : les postes de ses écoles et
-/// universités, selon le nombre de membres que son objectif veut faire monter de rang chaque année, et la construction d'une école
+/// universités, selon le nombre de membres que son objectif veut faire monter de rang chaque année, leur combustible, et la construction d'une école
 /// dans une commune qui n'en a pas. Sa direction, sa caisse et son budget suivent les règles communes aux organismes.
 /// </summary>
 public sealed partial class Simulation
@@ -23,6 +23,7 @@ public sealed partial class Simulation
     private void DecideEducation(Organization organization)
     {
         var objective = Organizations.ObjectiveIn(organization.Domain, organization.Settings.Objective, World.Promise is not null);
+        ChooseFuels(organization);
         ConstructSchools(organization, objective);
         var first = organization.Settings.ServeFirst;
         var schools = World.BuildingsOfOrganization(organization.Id).ToList();
@@ -161,11 +162,26 @@ public sealed partial class Simulation
             organization.Fund.Deposit(amount);
     }
 
-    /// <summary>Les salaires et l'énergie de ces structures à leurs postes ouverts, d'ici le premier jour du mois prochain.</summary>
+    /// <summary>
+    /// Les salaires de ces structures à leurs postes ouverts, leur eau et leurs outils, et leur combustible de la saison (de quoi finir
+    /// de remplir leur réserve compris), d'ici le premier jour du mois prochain.
+    /// </summary>
     private double StaffInPlaceUntilNextMonth(IEnumerable<Structure> structures)
     {
         var days = DateTime.DaysInMonth(Clock.Today.Year, Clock.Today.Month) - Clock.Today.Day + 1;
-        return days * (1 + OtherCosts) * structures.Sum(s => s.Jobs * Staffing.WageBillPerJob(s));
+        return structures.Sum(s => days * (1 + OtherCosts) * s.Jobs * Staffing.WageBillPerJob(s) + FuelBillOf(s, days));
+    }
+
+    /// <summary>Le combustible que ce bâtiment achètera d'ici ce nombre de jours, à la saison en cours, réserve à remplir comprise.</summary>
+    private double FuelBillOf(Structure building, int days)
+    {
+        if (World.TierOf(building) != 1 || World.CommuneOf(building) is not { } communeId)
+            return 0;
+        var fuel = Energy.FuelOf(building);
+        var heating = World.HeatsAllYear(building) ? 1 : Energy.HeatingFactor(Clock.Season);
+        var quantity = days * Energy.UnitsOf(building) * Energy.HeatingPerUnit * heating
+            + Math.Max(0, Energy.FuelReserveOf(building) - World.FuelStockOf(building).QuantityOf(fuel));
+        return quantity * World.MarketOf(communeId).PriceOf(fuel);
     }
 
     /// <summary>

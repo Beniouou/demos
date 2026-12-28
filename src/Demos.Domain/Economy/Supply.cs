@@ -16,7 +16,9 @@ public static class Supply
     /// <summary>
     /// Prend les matières nécessaires à la production prévue et renvoie la part de cette production réellement
     /// possible (entre 0 et 1). Ce que le bâtiment achète du produit <paramref name="sponsored"/> est payé, pour cette part, par cette
-    /// caisse (l'eau gratuite d'une loi) ; il paie le reste, et tout quand elle est vide.
+    /// caisse (l'eau gratuite d'une loi) ; il paie le reste, et tout quand elle est vide. Un produit que retient <paramref name="paysOwn"/>
+    /// s'achète au prix du marché même dans le stock de son propriétaire, qui touche la vente (le combustible des bâtiments publics,
+    /// décidé le 27 décembre 2026).
     /// </summary>
     public static double Acquire(
         Structure workplace,
@@ -32,8 +34,10 @@ public static class Supply
         PurchaseRules? rules = null,
         Func<string, double>? marketCap = null,
         bool stateRun = false,
-        (string ProductId, Treasury Fund, double Share)? sponsored = null)
+        (string ProductId, Treasury Fund, double Share)? sponsored = null,
+        Func<string, bool>? paysOwn = null)
     {
+        bool PaysOwn(string productId) => paysOwn?.Invoke(productId) == true;
         var materials = recipe.Materials;
         rules ??= PurchaseRules.Free;
         if (materials.Count == 0 || plannedOutput <= 0)
@@ -51,8 +55,11 @@ public static class Supply
         foreach (var (productId, _) in needs)
         {
             var cap = marketCap?.Invoke(productId) ?? double.PositiveInfinity;
-            var own = Math.Min(market.QuantityOf(productId, payer.SellerId), cap);
-            var onSale = rules.MarketAllowed ? market.QuantityForSale(productId, payer.SellerId, rules.SellerAllowed) : 0;
+            var own = PaysOwn(productId) ? 0 : Math.Min(market.QuantityOf(productId, payer.SellerId), cap);
+            // Ce que son propriétaire garde hors vente reste à lui : ses bâtiments peuvent l'acheter.
+            var onSale = !rules.MarketAllowed ? 0
+                : PaysOwn(productId) ? market.QuantityForSale(productId, null, rules.SellerAllowed) + market.HeldOf(productId, payer.SellerId)
+                : market.QuantityForSale(productId, payer.SellerId, rules.SellerAllowed);
             ownOf[productId] = own;
             onSaleOf[productId] = Math.Min(onSale, Math.Max(0, cap - own));
         }
@@ -110,8 +117,18 @@ public static class Supply
             var own = Math.Min(taken, ownOf[productId]);
             market.TryWithdraw(productId, own, payer.SellerId);
             var bought = Math.Min(taken - own, OnSale(productId));
-            if (bought > 0)
+            if (bought <= 0)
+                continue;
+            if (!PaysOwn(productId))
+            {
                 market.TryBuy(productId, bought, exceptSellerId: payer.SellerId, allowed: rules.SellerAllowed);
+                continue;
+            }
+
+            var fromSale = Math.Min(bought, market.QuantityForSale(productId, null, rules.SellerAllowed));
+            market.TryBuy(productId, fromSale, allowed: rules.SellerAllowed);
+            var fromHeld = Math.Min(bought - fromSale, market.HeldOf(productId, payer.SellerId));
+            market.TryDeliver(productId, fromHeld, payer.SellerId, market.CostOf(productId, fromHeld), toOtherCommune: false);
         }
 
         return share;
