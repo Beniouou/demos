@@ -342,6 +342,31 @@ public static class UiTheme
         return label;
     }
 
+    /// <summary>
+    /// Le dessin d'un bâtiment derrière sa fiche (28 décembre 2026) : traits clairs sur le fond du panneau, en fondu vers le haut. Force
+    /// des traits et fin du fondu : proposition.
+    /// </summary>
+    public static ShaderMaterial DrawingMaterial() => DrawingMaterial(0.35f, 0.45f);
+
+    /// <summary>
+    /// Le dessin d'un domaine derrière ses pages (28 décembre 2026) : plus discret que celui d'un bâtiment, car le texte passe partout
+    /// dessus, et sans fondu (proposition).
+    /// </summary>
+    public static ShaderMaterial MenuDrawingMaterial() => DrawingMaterial(DrawingStrength, 0.001f);
+
+    /// <summary>La force des traits d'un dessin de domaine, et celle d'un texte écrit, plus faible pour ne pas se mêler au texte des pages (propositions).</summary>
+    public const float DrawingStrength = 0.2f;
+    public const float WritingStrength = 0.1f;
+
+    private static ShaderMaterial DrawingMaterial(float opacity, float fadeEnd)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/interface/dessin.gdshader") };
+        material.SetShaderParameter("ink", Text);
+        material.SetShaderParameter("opacity", opacity);
+        material.SetShaderParameter("fade_end", fadeEnd);
+        return material;
+    }
+
     /// <summary>Une marge égale sur les quatre côtés.</summary>
     public static MarginContainer Margin(int size)
     {

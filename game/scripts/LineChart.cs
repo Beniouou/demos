@@ -25,6 +25,9 @@ public partial class LineChart : Control
     private double? _fixedMax;
     private int _hover = -1;
 
+    /// <summary>Sans fond : laisse voir le dessin du domaine derrière la page (Évolution et Statistiques, 28 décembre 2026).</summary>
+    public bool Transparent { get; init; }
+
     public LineChart()
     {
         CustomMinimumSize = new Vector2(0, 240);
@@ -117,7 +120,8 @@ public partial class LineChart : Control
         var font = GetThemeDefaultFont();
         var size = UiTheme.FontSize - 2;
         var plot = Plot;
-        DrawRect(new Rect2(Vector2.Zero, Size), UiTheme.Surface);
+        if (!Transparent)
+            DrawRect(new Rect2(Vector2.Zero, Size), UiTheme.Surface);
 
         // La légende, en haut : un carré de la couleur de chaque courbe et son nom.
         var x = Left;

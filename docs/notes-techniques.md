@@ -805,6 +805,18 @@ bouton qui prépare la loi au niveau choisi. La fiche d'un bâtiment dit que ses
   ou plein (autre préfecture) ; `UiTheme.DrawShortageMark` : triangle « ! » au coin de la boîte quand des matières ont manqué ;
   `UiTheme.LegendMark` : entrée de légende dessinée. `ChainDiagram`, `FlowDiagram`, `RelationLegend` ; `RelationColor` et
   `OtherPrefecture` retirés, `FlowText.Line` écrit le lieu sans couleur.
+- Dessins des bâtiments (28 décembre 2026, dessins de l'utilisateur) : `BuildingBackdrop`, sous la fiche de droite d'Unités de production (superposés
+  dans un `MarginContainer` ; il ne défile pas), toute la largeur, calé en bas. Image `game/assets/batiments/<type>.webp`, nommée d'après
+  l'identifiant de `buildings.json` (originaux dans `dessins/`, à côté du dépôt) ; un type sans image garde le fond uni ; les 55 types en ont une, celle de l'Athanor, en hauteur, centrée à la hauteur des autres. Le shader
+  `shaders/interface/dessin.gdshader` inverse le crayon : papier transparent, traits clairs, fondu vers le haut ; réglages dans
+  `UiTheme.DrawingMaterial` (force 0,35, fondu sur 45 % du dessin : propositions). Test `BuildingDrawingTests` (chaque nom est un type). 789 tests.
+  **Plan d'un domaine** (même jour) : `MenuBackdrop`, derrière le corps du panneau (`MainMenu`, choisi dans `ShowPage`), feuille entière à droite,
+  même shader sans fondu, `UiTheme.MenuDrawingMaterial` (force 0,2 : proposition) ; image `game/assets/menus/economie.jpg`. Huit pages d'Économie ;
+  pas Unités de production, qui a déjà le dessin du bâtiment (choix de l'utilisateur). Société : `societe.webp`, sur ses cinq pages.
+  Les graphiques d'Évolution et de Statistiques n'ont plus de fond (`LineChart.Transparent`), pour laisser voir le dessin ; celui de Légitimité garde le sien.
+  Politique : `politique.webp`, une charte écrite, à 0,1 (`UiTheme.WritingStrength`, proposition) pour ne pas se mêler au texte des pages. Savoir : un dessin par page
+  (`MainMenu.PageDrawings`) : L'Athanor reprend celui du bâtiment, Projets de recherche (page encore grisée) a `projets-de-recherche.webp`, en largeur,
+  donc calé en bas ; le chantier du Grand Œuvre garde le fond uni. Un domaine, son image et sa force : une ligne dans `MainMenu.MenuDrawings`.
 - Menu Population (refait le 21 novembre 2026), en lecture, pour toute la nation ou une commune : « Besoins »
   (`PopulationNeedsPage` : tableau en couleurs besoin × rang, clic → causes du manque en barre, groupes, croissance et
   pôles poussés), « Groupes et attentes » (`PopulationGroupsPage` : carte `GroupMap`, une bulle par classe sur deux axes

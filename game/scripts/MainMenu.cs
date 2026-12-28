@@ -59,6 +59,8 @@ public partial class MainMenu : HBoxContainer
     public const string CommuneLegitimacyPage = "Légitimité de la commune";
 
     public const string OrganizationPageTitle = "Organisme";
+    private const string AthanorPageTitle = "L'Athanor";
+    private const string ResearchPageTitle = "Projets de recherche";
 
     // Aide → Commandes, en tableaux « touche : effet » (forme des menus, 22 décembre 2026 ; avant, un bloc de phrases).
     private static string HelpText() =>
@@ -114,6 +116,20 @@ public partial class MainMenu : HBoxContainer
     private Label _panelTitle = null!;
     private Control _host = null!;
     private ScrollContainer _pageScroll = null!;
+    private MenuBackdrop _backdrop = null!;
+    // Le dessin derrière les pages d'un domaine (28 décembre 2026) ; un domaine absent garde le fond uni.
+    private static readonly Dictionary<string, (string Path, float Strength)> MenuDrawings = new()
+    {
+        [PoliticsMenu] = ("res://assets/menus/politique.webp", UiTheme.WritingStrength),
+        [EconomyMenu] = ("res://assets/menus/economie.jpg", UiTheme.DrawingStrength),
+        [SocietyMenu] = ("res://assets/menus/societe.webp", UiTheme.DrawingStrength),
+    };
+    // Le dessin propre à une page, à la place de celui de son domaine (Savoir n'en a pas : chaque page a le sien).
+    private static readonly Dictionary<string, (string Path, float Strength)> PageDrawings = new()
+    {
+        [AthanorPageTitle] = ("res://assets/batiments/athanor.webp", UiTheme.DrawingStrength),
+        [ResearchPageTitle] = ("res://assets/menus/projets-de-recherche.webp", UiTheme.DrawingStrength),
+    };
     private int _open = -1;
     private int _page = -1;
     // Les pages déjà construites du domaine ouvert, gardées tant qu'il reste ouvert (un brouillon de loi ne se perd pas
@@ -227,8 +243,8 @@ public partial class MainMenu : HBoxContainer
             // Les trois actes (décidé le 30 novembre 2026) : la recherche de l'Athanor (acte II), puis le chantier du Grand Œuvre (acte III).
             new(KnowledgeMenu,
             [
-                new("L'Athanor", () => new AthanorPage(view, desk, message => Message?.Invoke(message))),
-                Coming("Projets de recherche", "Viser un objectif précis, plus cher et plus lent."),
+                new(AthanorPageTitle, () => new AthanorPage(view, desk, message => Message?.Invoke(message))),
+                Coming(ResearchPageTitle, "Viser un objectif précis, plus cher et plus lent."),
                 new("Le chantier du Grand Œuvre", () => new GreatWorkPage(view, desk, message => Message?.Invoke(message)),
                     Greyed: () => PageAvailability.GreatWork(view)),
             ], Shortcut: Key.R),
@@ -377,7 +393,12 @@ public partial class MainMenu : HBoxContainer
             HorizontalScrollMode = ScrollContainer.ScrollMode.Auto,
             VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
         };
-        content.AddChild(pageScroll);
+        // Le dessin du domaine derrière la page (28 décembre 2026) : dans un MarginContainer, les enfants se superposent.
+        var pageStack = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        content.AddChild(pageStack);
+        _backdrop = new MenuBackdrop();
+        pageStack.AddChild(_backdrop);
+        pageStack.AddChild(pageScroll);
         _host = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         pageScroll.AddChild(_host);
     }
@@ -689,6 +710,10 @@ public partial class MainMenu : HBoxContainer
         var entry = menu.Pages[page];
         _panelTitle.Text = menu.Pages.Length > 1 ? $"{menu.Title} › {Heading(entry)}" : menu.Title;
         SetWidth(open: true, entry.Full);
+        // Pas dans Unités de production, dont la fiche a déjà le dessin du bâtiment (choix de l'utilisateur, 28 décembre 2026).
+        var (drawing, strength) = control is BuildingsPage ? default
+            : PageDrawings.TryGetValue(entry.Title, out var own) ? own : MenuDrawings.GetValueOrDefault(menu.Title);
+        _backdrop.SetDrawing(drawing, strength);
         if (entry.Commune)
             _place.ShowCommune();
         else if (control is IPlacePage placePage)

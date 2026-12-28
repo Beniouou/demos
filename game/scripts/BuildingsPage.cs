@@ -12,7 +12,7 @@ namespace Demos.Game;
 /// joueur sur ce bâtiment (postes ouverts d'un bâtiment public, recette, lignes d'approvisionnement, achats et ventes
 /// d'un bâtiment public, chauffage, vente au privé, nationalisation).
 /// À droite, un petit schéma (d'où viennent ses matières, où part sa production ; cadre en pointillés ou plein hors de la commune ;
-/// un clic sur un autre bâtiment le choisit), puis les informations du bâtiment, en direct.
+/// un clic sur un autre bâtiment le choisit), puis les informations du bâtiment, en direct. Derrière, le dessin du bâtiment.
 /// </summary>
 public partial class BuildingsPage : HBoxContainer, IMenuPage
 {
@@ -21,6 +21,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private readonly StructurePicker _picker = null!;
     private readonly ProductionHistory _history = null!;
     private readonly CommuneFocus _focus = null!;
+    private BuildingBackdrop _backdrop = null!;
     private FlowDiagram _flows = null!;
     private SupplyLinesPanel _supply = null!;
     private PurchaseSalePanel _purchase = null!;
@@ -127,7 +128,12 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         AddChild(new VSeparator());
 
         // Boîte de droite : les informations du bâtiment choisi.
-        var information = Column(this);
+        // Dans un MarginContainer, les enfants se superposent : le dessin du bâtiment, puis la fiche qui défile par-dessus.
+        var sheetBox = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        AddChild(sheetBox);
+        _backdrop = new BuildingBackdrop();
+        sheetBox.AddChild(_backdrop);
+        var information = Column(sheetBox);
         _name = UiTheme.ElementName("");
         information.AddChild(_name);
         // Le petit schéma : d'où viennent ses matières, où part sa production ; un clic sur un autre bâtiment le choisit.
@@ -222,6 +228,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _shownId = SelectedId();
         var sheet = _shownId is { } id ? _desk.SheetOf(id) : null;
         _name.Text = sheet?.Name ?? "";
+        _backdrop.SetBuildingType(_shownId is { } drawn ? _view.MoveOf(drawn).TypeId : null);
 
         _jobsSection.Visible = sheet is { IsPublic: true, JobCapacity: > 0 };
         _recipeSection.Visible = sheet?.Recipes.Count > 1;
@@ -487,7 +494,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     }
 
     /// <summary>Une des deux boîtes : elle défile si son contenu dépasse la hauteur du menu.</summary>
-    private static VBoxContainer Column(HBoxContainer page)
+    private static VBoxContainer Column(Container page)
     {
         var scroll = new ScrollContainer
         {

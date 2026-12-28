@@ -30,7 +30,7 @@ public partial class ProductionStatsPage : VBoxContainer, IMenuPage
     private readonly List<string?> _productIds = [];
     // Les familles repliées dans le tableau, gardées pour la partie (la page est refaite à chaque ouverture du menu).
     private static readonly HashSet<string> CollapsedFamilies = [];
-    private readonly LineChart _chart = new();
+    private readonly LineChart _chart = new() { Transparent = true };
     private readonly Label _title = null!;
     private readonly Label _hint = null!;
     private readonly Tree _table = null!;

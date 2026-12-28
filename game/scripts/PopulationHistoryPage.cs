@@ -24,7 +24,7 @@ public partial class PopulationHistoryPage : VBoxContainer, IMenuPage, IPlacePag
     private readonly CommuneChoice _commune = new();
     private readonly OptionButton _measure = null!;
     private readonly OptionButton _rank = null!;
-    private readonly LineChart _chart = new();
+    private readonly LineChart _chart = new() { Transparent = true };
     private readonly Label _note = null!;
     private string _chartKey = "";
 
