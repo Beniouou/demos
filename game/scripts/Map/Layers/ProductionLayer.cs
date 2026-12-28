@@ -127,10 +127,11 @@ public sealed class ProductionLayer : MapLayer
 
     /// <summary>
     /// Le nom d'un bâtiment, à droite de son icône ; pendant le chantier, les jours qu'il reste (« (chantier, 12 j) »,
-    /// 16 décembre 2026).
+    /// 16 décembre 2026) ; l'état de sa terre (28 décembre 2026).
     /// </summary>
     public static void DrawName(CanvasItem pen, Font font, Vector2 center, float radius, ExtractionBuildingInfo info) =>
-        pen.DrawString(font, center + new Vector2(radius + 3, 4), info.Building ? $"{info.Name} (chantier, {info.DaysLeft} j)" : info.Name,
+        pen.DrawString(font, center + new Vector2(radius + 3, 4), info.Building ? $"{info.Name} (chantier, {info.DaysLeft} j)"
+            : info.Land is { } land ? $"{info.Name} ({land})" : info.Name,
             HorizontalAlignment.Left, -1, 11, MapPalette.InkText);
 
     /// <summary>

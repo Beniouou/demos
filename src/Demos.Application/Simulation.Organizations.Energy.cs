@@ -94,12 +94,12 @@ public sealed partial class Simulation
     private IReadOnlyDictionary<string, double> WorkersOrPosts() => World.Workers.Count > 0 ? World.Workers
         : World.Structures.Values.Where(s => s.Kind == StructureKind.Building && s.Jobs > 0).ToDictionary(s => s.Id, s => (double)s.Jobs);
 
-    /// <summary>Ce qu'un poste ouvert de ce bâtiment produit par jour : mesuré la veille, sinon celui de sa recette.</summary>
+    /// <summary>Ce qu'un poste ouvert de ce bâtiment produit par jour : mesuré la veille, sinon celui de sa recette sur sa terre.</summary>
     private double OutputPerPost(Structure building)
     {
         var recipe = building.Production?.QuantityPerWorker ?? 0;
         var yesterday = building.Jobs > 0 ? World.Produced.GetValueOrDefault(building.Id) / building.Jobs : 0;
-        return yesterday > 0 ? Math.Max(yesterday, recipe * 0.25) : recipe;
+        return yesterday > 0 ? Math.Max(yesterday, recipe * 0.25) : recipe * World.LandStateOf(building);
     }
 
     /// <summary>

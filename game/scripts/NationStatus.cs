@@ -21,8 +21,8 @@ public enum StatusLinkKind
 
 public sealed record StatusLink(StatusLinkKind Kind, string? Id = null, string? Menu = null, string? Tab = null);
 
-/// <summary>Les sortes d'alertes, dans l'ordre des logos (un logo par sorte, avec le nombre de cas ; 16 décembre 2026 ; chômage et besoin en creux le 22 décembre 2026).</summary>
-public enum AlertKind { Hunger, Unemployment, NeedDip, EmptyTreasury, EmptyFund, BlockedLine, PoleDebt, PromiseGauge }
+/// <summary>Les sortes d'alertes, dans l'ordre des logos (un logo par sorte, avec le nombre de cas ; 16 décembre 2026 ; chômage et besoin en creux le 22 décembre 2026 ; terre usée le 28 décembre 2026).</summary>
+public enum AlertKind { Hunger, Unemployment, NeedDip, EmptyTreasury, EmptyFund, BlockedLine, WornLand, PoleDebt, PromiseGauge }
 
 /// <summary>Une alerte : un problème en cours, qui reste tant qu'il dure (sa clé le suit d'un relevé à l'autre).</summary>
 /// <param name="Pole">Pour une dette : le pôle (son insigne sert de logo).</param>
@@ -94,6 +94,12 @@ public static class NationStatus
         foreach (var line in view.SupplyLines().Where(l => l.MissingLogistics))
             alerts.Add(new NationAlert(AlertKind.BlockedLine, $"ligne:{line.Id}", StatusText.BlockedLine(line), StatusText.BlockedLineTooltip(line),
                 new StatusLink(StatusLinkKind.Building, line.ClientId)));
+
+        // Les terres usées (28 décembre 2026) : à 80 %, puis « très usée » à 60 % (réglages).
+        var worn = view.LandAlertThresholds;
+        foreach (var land in view.Lands().Where(l => l.State <= worn.Worn).OrderBy(l => l.State))
+            alerts.Add(new NationAlert(AlertKind.WornLand, $"terre:{land.BuildingId}", LandText.Alert(land, worn.VeryWorn), LandText.AlertTooltip(land, worn),
+                new StatusLink(StatusLinkKind.Building, land.BuildingId)));
 
         foreach (var pole in Orientation.All)
         {

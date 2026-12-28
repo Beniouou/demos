@@ -154,6 +154,9 @@ public partial class Main : Node
             var id = building.Id;
             Note(MessageCategory.Construction, EventText.BuildingMoved(_view, building), open: () => ShowBuilding(id));
         };
+        // Une terre régénérée (28 décembre 2026).
+        _simulation.LandRegenerated += land => Note(MessageCategory.Construction, LandText.Finished(land.Name, _view.LandOf(land.BuildingId)?.State),
+            open: () => ShowBuilding(land.BuildingId));
         _simulation.RoadCompleted += road => Note(MessageCategory.Roads, EventText.RoadCompleted(_view, road), open: () => _hud.Menu.ShowRoad(road.A, road.B));
         // La Promesse : une trahison en notification ; le pacte déchiré met en pause et ouvre ses trois choix.
         _simulation.PromiseBetrayed += (engagement, cause) =>

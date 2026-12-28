@@ -62,9 +62,9 @@ Jeu solo de construction de nation (Godot .NET 4.7, C#, .NET 10), en français. 
 
 
 Le tableur (`equilibrage demos.xlsx`) et le rapport (`rapport simulation.html`) sont **à côté** du dossier `demos/`,
-hors du dépôt. **Référence actuelle** (`simuler`, 3 ans, bac à sable, combustible payé par les bâtiments publics, 27 décembre 2026) : trésor
-**119 067** la 3e année (98 173 la 1re, 116 820 la 2e), **5 319** habitants ; avec une deuxième commune **117 802**
-(5 310 habitants). Après un changement d'économie, comparer à ces chiffres et mettre la référence à jour ici ; l'ancienne
+hors du dépôt. **Référence actuelle** (`simuler`, 3 ans, bac à sable, usure des terres, 28 décembre 2026) : trésor
+**119 068** la 3e année (98 170 la 1re, 116 799 la 2e), **5 318** habitants ; avec une deuxième commune **117 960**
+(5 307 habitants). Après un changement d'économie, comparer à ces chiffres et mettre la référence à jour ici ; l'ancienne
 va dans `docs/notes-techniques.md` (« Historique des références de simulation »).
 
 ## Code et données : règles à respecter
@@ -138,6 +138,9 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   `foundingPartnerMaxShare`, proposition), des matériaux de leur réserve et des sans-emploi du pôle de la charte, qui arrivent à la fin du camp de base (300 au plus).
   Loi d'extension et défrichement lus au niveau de l'État. `Simulation.Founding.cs` (`TryFoundCommune`, `FoundingProblem` : la raison d'un refus, pour la règle et
   l'écran), `Settlement`, page Création d'entité politique ; tests `FoundingProblemTests`. Poste Investissements gardé à 50 000 par an (décidé). Constaté : sans rien y bâtir, la commune neuve a sa caisse vide en 2 à 5 mois.
+  Décidé et codé le 28 décembre 2026 (moteur et écran) : usure des forêts et des terres fertiles selon leur occupation (3 points par an au plus, plancher 50 %),
+  action « Régénérer une terre » (10 points EC, à crédit jusqu'à −100, + 20 points en 2 ans) ; propositions. État gardé par carrés de 1 km (`LandLedger`, `World.LandStateOf`),
+  lu par toute la production ; `Simulation.Land.cs` (`RegenerateLand`, `LandRegenerationProblem`), fiche dans Unités de production, noms de la carte, alerte « Terres usées ».
   Décidé et codé le 27 décembre 2026 (moteur, puis interface le même jour : Économie → Service commun, `CommonServicePage`) : le Service commun (travail nécessaire et suffisant). Par une loi, les travailleurs du
   public et les sans-emploi de tous les rangs se partagent le travail public et reçoivent biens et services gratuits, à la place du salaire et de
   l'allocation, la même part pour tous (besoins d'un ouvrier), logements publics gratuits et prioritaires pour eux ; l'État produit selon

@@ -64,6 +64,10 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private VBoxContainer _moveSection = null!;
     private Label _moveNote = null!;
     private Button _move = null!;
+    // L'état de la terre exploitée et sa régénération (28 décembre 2026).
+    private VBoxContainer _landSection = null!;
+    private Label _landNote = null!;
+    private Button _regenerate = null!;
     // Pour déplacer un bâtiment d'extraction : la carte en mode pose, fermer le menu, dire le résultat (29 novembre 2026).
     private readonly MapCanvas? _map;
     private readonly System.Action? _closeMenu;
@@ -100,6 +104,7 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         BuildManaged(settings);
         BuildJobs(settings);
         BuildRecipe(settings);
+        BuildLand(settings);
         BuildMove(settings);
         _supply = new SupplyLinesPanel(view, desk);
         _supply.Message += message =>
@@ -210,6 +215,8 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
             RefreshOwner(sheet);
         if (_moveSection.Visible)
             RefreshMove(id);
+        if (_landSection.Visible)
+            RefreshLand(id);
         if (sheet is { Buyout: { } buyout, Expropriation: { } expropriation })
             _nationalizationNote.Text =
                 $"Entreprise {(sheet.IsStruggling ? "en difficulté" : "qui paie ses salaires")}.\n" +
@@ -238,8 +245,9 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
         _nationalizationSection.Visible = sheet?.IsPublic == false;
         var move = _shownId is { } shown ? _view.MoveOf(shown) : null;
         _moveSection.Visible = sheet?.IsPublic == true && move is { OnMap: true } && _map is not null;
+        _landSection.Visible = _shownId is { } onLand && _view.LandOf(onLand) is not null;
         _noDecision.Visible = sheet is not null && !_jobsSection.Visible && !_recipeSection.Visible
-            && !_heatingSection.Visible && !_saleSection.Visible && !_nationalizationSection.Visible && !_moveSection.Visible;
+            && !_heatingSection.Visible && !_saleSection.Visible && !_nationalizationSection.Visible && !_moveSection.Visible && !_landSection.Visible;
         _managedSection.Visible = sheet?.OrganizationId is not null;
         if (sheet is null)
             return;
@@ -450,6 +458,26 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
                   + (move.Feasible ? "" : "\nMatériaux ou argent insuffisants pour l'instant.")
                 : $"Ne se déplace pas : {move.Problem}.";
         _move.Disabled = !move.CanMove || !move.Feasible;
+    }
+
+    /// <summary>Régénérer la terre exploitée (décidé le 28 décembre 2026) : payé en légitimité EC, quel que soit le propriétaire.</summary>
+    private void BuildLand(VBoxContainer settings)
+    {
+        _landSection = Section(settings, "Terre exploitée");
+        _landNote = Note(_landSection);
+        _regenerate = Action("Régénérer la terre", _desk.RegenerateLand);
+        _landSection.AddChild(_regenerate);
+    }
+
+    /// <summary>La règle, le coût, et la raison d'un refus ; le bouton est grisé quand c'est impossible.</summary>
+    private void RefreshLand(string id)
+    {
+        if (_view.LandOf(id) is not { } land)
+            return;
+        var problem = _view.LandRegenerationProblem(id);
+        _landNote.Text = LandText.Note(land, _view.LandRegenerationRule, _view.LegitimacyOf(Demos.Application.Simulation.LandPole), problem);
+        _regenerate.Disabled = problem is not null;
+        _regenerate.TooltipText = problem is null ? "" : LandText.Refused(problem);
     }
 
     /// <summary>Ferme le menu et passe la carte en mode pose ; un clic sur un emplacement permis lance le déménagement.</summary>

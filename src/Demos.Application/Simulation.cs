@@ -514,7 +514,7 @@ public sealed partial class Simulation(World world, GameClock clock)
 
     /// <summary>Bénéfice attendu par jour d'un bâtiment, avec son personnel actuel.</summary>
     public double DailyProfitOf(Structure building) =>
-        Privatization.DailyProfitOf(building, World.Workers.GetValueOrDefault(building.Id), World.Classes, World.PriceOf);
+        Privatization.DailyProfitOf(building, World.Workers.GetValueOrDefault(building.Id), World.Classes, World.PriceOf, World.LandStateOf(building));
 
     /// <summary>
     /// Action du joueur : vendre un bâtiment public à une classe de sa commune, au prix choisi. L'argent va au trésor,
@@ -1035,7 +1035,7 @@ public sealed partial class Simulation(World world, GameClock clock)
             // Les réglages d'achat des bâtiments publics (n'acheter que par ses lignes, vendeurs refusés).
             World.HasSupplySettings ? building => World.SupplySettingsOf(building.Id).PurchaseRulesFor(building, World.Structures) : null,
             stageOutput => Deliver(localLines, stageOutput),
-            // Un bâtiment en déménagement ne produit pas (salaires payés) ; sinon, selon ses outils.
+            // Un bâtiment en déménagement ne produit pas (salaires payés) ; sinon, selon ses outils et l'état de sa terre.
             WorkEffectOf);
         World.SupplyShares = supplyShares;
         Deliver(distantLines, World.Produced);
@@ -1153,6 +1153,8 @@ public sealed partial class Simulation(World world, GameClock clock)
             RoadCompleted?.Invoke(road);
         // Les déménagements finis en fin de journée : leurs bâtiments produisent dès le lendemain.
         AdvanceMoves();
+        // Les terres exploitées s'usent, les autres se reposent (décidé le 28 décembre 2026) : la production de demain en dépend.
+        RunLandDaily();
         // Les trois actes : traces de l'histoire, pensée de l'Athanor, épreuves, chantier du Grand Œuvre.
         RunActsDaily();
         // Le relevé des besoins du mois (lecture seule) : la mesure de la règle de l'Athanor, pour la page Besoins et les alertes.

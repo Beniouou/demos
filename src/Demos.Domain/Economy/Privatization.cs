@@ -32,13 +32,15 @@ public static class Privatization
     /// Bénéfice attendu par jour avec le personnel actuel : valeur de la production moins celle de ses matières, loyers
     /// et frais de scolarité possibles, moins les salaires.
     /// </summary>
+    /// <param name="landState">L'état de la terre qu'il exploite (28 décembre 2026) : une terre usée vaut moins cher.</param>
     public static double DailyProfitOf(
         Structure building,
         double productionWorkers,
         IReadOnlyList<SocialClass> classes,
-        Func<string, double> priceOf)
+        Func<string, double> priceOf,
+        double landState = 1)
     {
-        var output = building.Production is { } p ? p.QuantityPerWorker * productionWorkers * building.Rules.ProductionFactor : 0;
+        var output = building.Production is { } p ? p.QuantityPerWorker * productionWorkers * building.Rules.ProductionFactor * landState : 0;
         var production = building.Production is { } recipe
             ? output * (priceOf(recipe.ProductId) - recipe.Materials.Sum(m => m.Quantity * priceOf(m.ProductId)))
             : 0;

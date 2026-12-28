@@ -56,6 +56,7 @@ public static class LegitimacyText
             LegitimacySpendingKind.OwnerChange => $"Passage à l'État de {subject}",
             LegitimacySpendingKind.CommuneAccord => $"Accord entre communes : {subject}",
             LegitimacySpendingKind.Organization => OrganizationText.Creation(subject),
+            LegitimacySpendingKind.LandRegeneration => $"Régénération de la terre de {subject}",
             _ => $"Nationalisation de {subject}",
         };
     }

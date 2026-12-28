@@ -9,7 +9,7 @@ namespace Demos.Application;
 /// État complet d'une partie. Il n'y a pas de régime : le joueur est l'esprit de la nation,
 /// et chaque classe juge les lois qui s'appliquent à elle.
 /// </summary>
-public sealed class World
+public sealed partial class World
 {
     private readonly Dictionary<string, Structure> _structures;
     private readonly List<SocialClass> _classes;

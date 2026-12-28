@@ -268,6 +268,36 @@ public sealed record BalanceSettings
     /// <summary>Emplois par km² qu'un gisement de pierre, de charbon ou de fer supporte (25).</summary>
     public double ZoneDensityDeposit { get; init; } = 25;
 
+    /// <summary>
+    /// Usure des terres (décidé le 28 décembre 2026, propositions) : ce que perd en un an l'état d'une forêt ou d'une terre
+    /// fertile entièrement occupée (0,03 = 3 points) ; en proportion de la part occupée.
+    /// </summary>
+    public double LandYearlyWear { get; init; } = 0.03;
+
+    /// <summary>Usure des terres : ce que regagne en un an une terre sans bâtiment (0,02).</summary>
+    public double LandYearlyRest { get; init; } = 0.02;
+
+    /// <summary>Usure des terres : l'état le plus bas (0,5).</summary>
+    public double LandFloor { get; init; } = 0.5;
+
+    /// <summary>Usure des terres : côté des carrés qui gardent l'état sur la carte, en km (1).</summary>
+    public double LandCellSize { get; init; } = 1;
+
+    /// <summary>Régénérer une terre : coût en légitimité EC (10), à crédit jusqu'à <see cref="LegitimacyMaxDebt"/>.</summary>
+    public double LandRegenerationCost { get; init; } = 10;
+
+    /// <summary>Régénérer une terre : l'état regagné en tout (0,2 = 20 points).</summary>
+    public double LandRegenerationGain { get; init; } = 0.2;
+
+    /// <summary>Régénérer une terre : durée, en années (2).</summary>
+    public double LandRegenerationYears { get; init; } = 2;
+
+    /// <summary>Usure des terres : l'état à partir duquel une alerte le dit (0,8).</summary>
+    public double LandAlertThreshold { get; init; } = 0.8;
+
+    /// <summary>Usure des terres : l'état à partir duquel l'alerte dit « très usée » (0,6).</summary>
+    public double LandCriticalThreshold { get; init; } = 0.6;
+
     /// <summary>Capacité d'envoi par jour qu'ajoute une charrette gardée par une commune (décidé le 20 novembre 2026 : 50).</summary>
     public double CartCapacity { get; init; } = 50;
 

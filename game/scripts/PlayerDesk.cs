@@ -307,11 +307,15 @@ public sealed partial class PlayerDesk(Simulation simulation)
 
         if (building.Production is { } production)
         {
-            var perDay = production.QuantityPerWorker * workers;
+            var perDay = production.QuantityPerWorker * workers * world.LandStateOf(building);
             lines.Add($"Production : {perDay:N1} {production.ProductId} par jour, valeur {perDay * world.PriceOf(production.ProductId):N0}");
             if (production.Materials.Count > 0)
                 lines.Add("Matières par jour : " + string.Join(", ", production.Materials.Select(m => $"{m.ProductId} {perDay * m.Quantity:N1}")));
         }
+
+        // La terre qu'il exploite (décidé le 28 décembre 2026) : son état, qui multiplie sa production, et sa perte par an.
+        if (new GameView(simulation).LandOf(building.Id) is { } land)
+            lines.Add(LandText.SheetLine(land));
 
         // Les outils (décidé le 20 novembre 2026) : ceux qu'il a, ceux qu'il vise, et ce que leur manque lui coûte.
         if (Tools.TargetOf(building) is > 0 and var toolTarget)

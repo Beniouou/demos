@@ -102,8 +102,8 @@ public sealed partial class Simulation
         return new ConstructionOutcome(true, plan, null);
     }
 
-    /// <summary>La production de la journée d'un bâtiment : nulle pendant son déménagement, sinon selon ses outils.</summary>
-    private double WorkEffectOf(Structure building) => World.IsMoving(building.Id) ? 0 : World.ToolEffectOf(building);
+    /// <summary>La production de la journée d'un bâtiment : nulle pendant son déménagement, sinon selon ses outils et l'état de sa terre.</summary>
+    private double WorkEffectOf(Structure building) => World.IsMoving(building.Id) ? 0 : World.ToolEffectOf(building) * World.LandStateOf(building);
 
     /// <summary>Les déménagements finis en fin de journée : leurs bâtiments produisent dès le lendemain.</summary>
     private void AdvanceMoves()

@@ -28,6 +28,7 @@
     <Compile Include="..\..\game\scripts\OrganizationDraft.cs" Link="Game\OrganizationDraft.cs" />
     <Compile Include="..\..\game\scripts\EnergyLawText.cs" Link="Game\EnergyLawText.cs" />
     <Compile Include="..\..\game\scripts\CommonServiceText.cs" Link="Game\CommonServiceText.cs" />
+    <Compile Include="..\..\game\scripts\LandText.cs" Link="Game\LandText.cs" />
     <Compile Include="..\..\game\scripts\PageAvailability.cs" Link="Game\PageAvailability.cs" />
     <Compile Include="..\..\game\scripts\EventJournal.cs" Link="Game\EventJournal.cs" />
     <Compile Include="..\..\game\scripts\CommuneComparison.cs" Link="Game\CommuneComparison.cs" />

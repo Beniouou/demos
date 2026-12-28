@@ -22,6 +22,7 @@ public static class StatusText
         AlertKind.EmptyTreasury => "Trésor vide",
         AlertKind.EmptyFund => count > 1 ? $"Caisse vide dans {Communes(count)}" : "Caisse vide dans une commune",
         AlertKind.BlockedLine => count > 1 ? $"{count} lignes d'approvisionnement bloquées" : "Une ligne d'approvisionnement bloquée",
+        AlertKind.WornLand => count > 1 ? $"{count} terres usées" : "Une terre usée",
         AlertKind.PoleDebt => count > 1 ? $"{count} pôles en dette" : "Un pôle en dette",
         _ => "Jauge de La Promesse sous le seuil",
     };
@@ -35,6 +36,7 @@ public static class StatusText
         AlertKind.EmptyTreasury => "Trésor vide",
         AlertKind.EmptyFund => "Caisses vides",
         AlertKind.BlockedLine => "Lignes bloquées",
+        AlertKind.WornLand => "Terres usées",
         AlertKind.PoleDebt => "Pôles en dette",
         _ => "La Promesse",
     };

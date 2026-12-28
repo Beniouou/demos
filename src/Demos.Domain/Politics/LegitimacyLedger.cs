@@ -28,6 +28,9 @@ public enum LegitimacySpendingKind
 
     /// <summary>La création d'un organisme (décidé le 27 décembre 2026).</summary>
     Organization,
+
+    /// <summary>La régénération d'une terre (décidé le 28 décembre 2026).</summary>
+    LandRegeneration,
 }
 
 /// <summary>Une part du gain d'un jour : ce qu'un groupe a produit dans un pôle en acceptant une loi.</summary>

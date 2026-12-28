@@ -292,12 +292,14 @@ public sealed class MapData
     {
         var buildings = new Dictionary<string, ExtractionBuildingInfo>();
         var moves = view.Moves();
+        // L'état de la terre et sa perte par an, écrits après le nom (28 décembre 2026).
+        var lands = view.Lands().ToDictionary(l => l.BuildingId, LandText.MapLabel);
         void Visit(StructureNode node, string? communeId)
         {
             var commune = node.Kind == StructureNodeKind.Commune ? node.Id : communeId;
             if (node.Kind == StructureNodeKind.Building)
                 buildings[node.Id] = new(node.Name, communeId, ExtractionSites.ZonesFor(node.TypeId, node.ProductId).FirstOrDefault(), false,
-                    node.TypeId, moves.ContainsKey(node.Id));
+                    node.TypeId, moves.ContainsKey(node.Id), Land: lands.GetValueOrDefault(node.Id));
             foreach (var child in node.Children)
                 Visit(child, commune);
         }
@@ -316,4 +318,4 @@ public sealed class MapData
 /// qu'il reste (16 décembre 2026).
 /// </summary>
 public sealed record ExtractionBuildingInfo(string Name, string? CommuneId, string? Kind, bool Building, string? TypeId, bool Moving,
-    double Progress = 0, int DaysLeft = 0);
+    double Progress = 0, int DaysLeft = 0, string? Land = null);
