@@ -36,7 +36,7 @@ public partial class PurchaseSalePanel : VBoxContainer
         var title = new HintText { BbcodeEnabled = true, FitContent = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         title.AddThemeColorOverride("default_color", UiTheme.Text);
         title.Text = SheetText.Section("Achats et ventes (bâtiment public)",
-            "Le privé et les SCOP décident seuls. Un bâtiment public prend d'abord ce que ses lignes lui livrent, dans l'ordre de leur priorité, puis le stock de l'État de sa commune, puis achète au marché aux vendeurs permis.");
+            "Le privé et les SCOP décident seuls. Un bâtiment public prend d'abord ce que ses lignes lui livrent, dans l'ordre de leur priorité, puis le stock de l'État de sa commune, puis achète au marché aux vendeurs permis. Ces choix valent pour les matières de sa recette : son combustible s'achète toujours au prix du marché, à tous les vendeurs, même à sa commune ou à l'État.");
         AddChild(title);
 
         _onlyLines = Check("N'acheter que par ses lignes d'approvisionnement",

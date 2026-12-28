@@ -19,7 +19,7 @@ public static class OrganizationText
         "Un organisme gère un domaine à votre place : vous fixez son objectif et son budget, il décide du reste chaque mois.";
 
     public const string FundHint =
-        "Son budget y entre chaque mois, avec les ventes de ses bâtiments ; elle paie ses cadres, ses salaires et ses chantiers. "
+        "Son budget y entre chaque mois, avec les ventes de ses bâtiments ; elle paie ses cadres, ses salaires, son combustible et ses chantiers. "
         + "Au-dessus du plafond, le budget n'est plus versé ; le surplus est rendu le 1er janvier.";
 
     public const string SalesHint = "Ce que ses bâtiments ont vendu pendant le dernier mois fini, versé à sa caisse.";
@@ -28,7 +28,9 @@ public static class OrganizationText
         "Des cadres dirigent l'organisme. Sans cadre, il ne décide rien ; s'il en manque trop, il décide moins souvent et ne prévoit pas.";
 
     public const string BudgetHint =
-        "Versé chaque mois à sa caisse par l'entité qui le crée. Le budget proposé paie les postes dont l'objectif a besoin, ventes déduites.";
+        "Versé chaque mois à sa caisse par l'entité qui le crée. Le budget proposé paie les postes dont l'objectif a besoin, ventes déduites. "
+        + "Il compte aussi le combustible de ses bâtiments : ils l'achètent au prix du marché, même celui de leur commune, et l'argent va à qui l'a produit. "
+        + "L'eau de la commune reste sans paiement.";
 
     /// <summary>Le droit de construire, selon le domaine.</summary>
     public static string BuildHint(OrganizationDomain domain) => domain == OrganizationDomain.Education
@@ -36,6 +38,11 @@ public static class OrganizationText
         : "Quand l'eau manque, il lance seul un puits ou une pompe, payé par sa caisse.";
 
     public const string FuelsHint = "Il choisit le combustible de tous les bâtiments publics de son territoire, pas seulement des siens.";
+
+    /// <summary>La règle du réglage « Chauffage », la même quel que soit le choix.</summary>
+    public const string HeatingHint =
+        "Chaque mois, il choisit le combustible de ses propres bâtiments. Il quitte un combustible qui manque et ne change que si le stock suffit. "
+        + "Les lois passent avant son choix.";
 
     public const string SettingsNote = "Changer ces réglages est gratuit. Le budget compte au mois suivant.";
 
@@ -70,6 +77,18 @@ public static class OrganizationText
         OrganizationObjective.Promise => "Il ouvre toutes les places, pour enseigner La Promesse.",
         _ => "",
     };
+
+    public static string Heating(OrganizationHeating heating) => heating switch
+    {
+        OrganizationHeating.Cheapest => "Le moins cher",
+        OrganizationHeating.Cleanest => "Le moins polluant",
+        _ => heating.ToString(),
+    };
+
+    /// <summary>Un choix de « Chauffage », suivi de la règle commune.</summary>
+    public static string HeatingChoiceHint(OrganizationHeating heating) => (heating == OrganizationHeating.Cleanest
+        ? "Il préfère le combustible dont la production pollue le moins."
+        : "Il préfère le combustible le moins cher au marché.") + "\n" + HeatingHint;
 
     public static string Priority(OrganizationPriority priority) => priority switch
     {
@@ -119,7 +138,7 @@ public static class OrganizationText
         domain == OrganizationDomain.Education && plan.SuggestedBudget < plan.MonthlyWages - plan.MonthlySales
             ? $"Le budget proposé ({Money(plan.SuggestedBudget)}) est plus bas que les salaires en place ({Money(plan.MonthlyWages)}) : "
               + "l'organisme fermera les postes inutiles à son objectif. Avec un budget, l'entité qui le crée paie aussi, une fois, "
-              + "les salaires en place jusqu'à la fin du mois."
+              + "les salaires en place et le combustible jusqu'à la fin du mois."
             : null;
 
     /// <summary>
@@ -166,14 +185,12 @@ public static class OrganizationText
 
     public static string ManagedBy(string name) => $"Géré par {name}";
 
-    /// <summary>Ce qu'un organisme fait d'un bâtiment confié ; seul celui de l'énergie choisit le combustible.</summary>
-    public static string ManagedNote(OrganizationDomain domain) => domain == OrganizationDomain.Education
-        ? "Il fixe ses postes, paie ses salaires et touche ses ventes. Son combustible ne change pas tant qu'il est confié."
-        : "Il fixe ses postes et son combustible, paie ses salaires et touche ses ventes.";
+    /// <summary>Ce qu'un organisme fait d'un bâtiment confié, quel que soit son domaine (combustible compris, 28 décembre 2026).</summary>
+    public const string ManagedNote =
+        "Il fixe ses postes et choisit son combustible chaque mois, paie ses salaires et ce combustible, et touche ses ventes.";
 
     /// <summary>La raison au survol des réglages grisés d'un bâtiment confié.</summary>
-    public static string LockedReason(string name, OrganizationDomain domain) =>
-        $"{name} gère ce bâtiment : "
-        + (domain == OrganizationDomain.Education ? "il fixe ses postes, et le combustible ne change pas" : "il fixe ses postes et son combustible")
-        + ". Reprenez le bâtiment (Politique → Organisme) pour décider vous-même.";
+    public static string LockedReason(string name) =>
+        $"{name} gère ce bâtiment : il fixe ses postes et choisit son combustible chaque mois. "
+        + "Reprenez le bâtiment (Politique → Organisme) pour décider vous-même.";
 }

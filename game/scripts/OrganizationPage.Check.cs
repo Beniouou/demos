@@ -156,14 +156,16 @@ public partial class OrganizationPage
             page = Find<OrganizationPage>();
             Expect(page._selected == id, "le lien n'ouvre pas la fiche de l'organisme");
 
-            for (var day = 0; day < 62; day++)
+            // Deux mois, puis jusqu'à sa première décision : la mine vend son combustible aux bâtiments publics et peut garder ses postes
+            // jusqu'au 1er avril (28 décembre 2026).
+            for (var day = 0; day < 62 || day < 102 && view.OrganizationOf(id)!.Decisions.Count == 0; day++)
             {
                 playDay();
                 await Frames(1);
                 CloseDialogs();
             }
             organization = view.OrganizationOf(id)!;
-            GD.Print($"Après 62 jours : caisse {organization.Fund:N0} sur {organization.FundCeiling:N0}, ventes {organization.SalesLastMonth:N0}, "
+            GD.Print($"Après deux mois ou plus : caisse {organization.Fund:N0} sur {organization.FundCeiling:N0}, ventes {organization.SalesLastMonth:N0}, "
                 + $"énergie {organization.CoverageLastMonth:P0}, postes pourvus {organization.Staffing:P0}, budget {organization.Settings.MonthlyBudget:N0}, proposé {page._suggestedInForce:N0}, alerte « {page._warning.Text} »");
             foreach (var decision in organization.Decisions)
                 GD.Print($"  {decision.Date} {decision.Kind} : {decision.Text}");
@@ -232,6 +234,7 @@ public partial class OrganizationPage
             await Frames();
             Expect(page._creationForm.Objectives.SequenceEqual(view.ObjectivesFor(OrganizationDomain.Energy)), "les objectifs de l'énergie ne sont pas les siens");
             Fits(page, "création, énergie");
+            Expect(!page._creationForm.HeatingButton(OrganizationHeating.Cheapest).IsVisibleInTree(), "« Chauffage » se montre pour l'énergie");
             page._domain.Select(page._domain.GetItemIndex((int)OrganizationDomain.Education));
             page._domain.EmitSignal(OptionButton.SignalName.ItemSelected, page._domain.Selected);
             await Frames();
@@ -240,6 +243,8 @@ public partial class OrganizationPage
             await Tick(page, view.NameOf("ecole"), view.NameOf("universite"));
             await Click(page, page._creationForm.ObjectiveButton(OrganizationObjective.FreeJobs));
             await Click(page, page._creationForm.ObjectiveButton(OrganizationObjective.Graduates));
+            Expect(page._creationForm.HeatingButton(OrganizationHeating.Cheapest).ButtonPressed, "« Le moins cher » n'est pas choisi par défaut");
+            await Click(page, page._creationForm.HeatingButton(OrganizationHeating.Cleanest));
             Expect(page._closing.Visible, "rien ne dit que des postes fermeront");
             Fits(page, "création, éducation");
             page.ScrollVertical = 0;
@@ -248,7 +253,8 @@ public partial class OrganizationPage
             await Shot("22-education-avant-de-valider");
             await Click(page, page._create);
             var organization = view.OrganizationList().SingleOrDefault(o => o.Domain == OrganizationDomain.Education);
-            Expect(organization is { Buildings.Count: 2, Settings.Objective: OrganizationObjective.Graduates }, "l'organisme de l'éducation n'est pas créé");
+            Expect(organization is { Buildings.Count: 2, Settings: { Objective: OrganizationObjective.Graduates, Heating: OrganizationHeating.Cleanest } },
+                "l'organisme de l'éducation n'est pas créé avec ses réglages");
             if (organization is null)
                 return;
             for (var day = 0; day < 62; day++)
@@ -266,6 +272,17 @@ public partial class OrganizationPage
             await Shot("23-education-fiche");
             page.ScrollVertical = 10_000;
             await Shot("24-education-reglages");
+            // La fiche relit le réglage choisi à la création ; un autre réglage enregistré le garde, puis il se change ici aussi.
+            Expect(page._sheetForm.HeatingButton(OrganizationHeating.Cleanest).ButtonPressed, "la fiche ne relit pas « Le moins polluant »");
+            await Click(page, page._sheetForm.ObjectiveButton(OrganizationObjective.FreeJobs));
+            await Click(page, page._apply);
+            Expect(view.OrganizationOf(organization.Id)!.Settings is { Objective: OrganizationObjective.FreeJobs, Heating: OrganizationHeating.Cleanest },
+                "enregistrer un autre réglage a changé le chauffage");
+            await Click(page, page._sheetForm.HeatingButton(OrganizationHeating.Cheapest));
+            await Click(page, page._apply);
+            Expect(view.OrganizationOf(organization.Id)!.Settings.Heating == OrganizationHeating.Cheapest, "le chauffage choisi dans la fiche n'est pas enregistré");
+            page.EnsureControlVisible(page._apply);
+            await Shot("26-education-chauffage");
             hud.Menu.ShowBuilding("ecole");
             await Shot("25-ecole-confiee");
             simulation.DissolveOrganization(organization.Id);

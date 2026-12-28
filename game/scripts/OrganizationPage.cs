@@ -658,6 +658,8 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         private readonly Label _serveFirstLabel;
         private readonly Label _housingLaw;
         private readonly HBoxContainer _housingRow;
+        private readonly Dictionary<OrganizationHeating, Button> _heatings = [];
+        private readonly HBoxContainer _heatingRow;
         private readonly CheckBox _canBuild;
         private readonly CheckBox _choosesFuels;
         private readonly Label _suggested;
@@ -682,6 +684,8 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
             };
             budget.AddChild(Budget);
             _suggested = UiTheme.Caption("");
+            _suggested.TooltipText = OrganizationText.BudgetHint;
+            _suggested.MouseFilter = MouseFilterEnum.Pass;
             budget.AddChild(_suggested);
             UseSuggested = Command("Reprendre le budget proposé", () =>
             {
@@ -699,6 +703,19 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
             _housingRow = Row(column, "");
             _housingRow.AddChild(_housingLaw);
             _housingRow.Visible = false;
+            _heatingRow = Row(column, "Chauffage", OrganizationText.HeatingHint);
+            var heatings = new ButtonGroup();
+            foreach (var heating in System.Enum.GetValues<OrganizationHeating>())
+            {
+                var button = new Button
+                {
+                    Text = OrganizationText.Heating(heating), TooltipText = OrganizationText.HeatingChoiceHint(heating),
+                    ToggleMode = true, ButtonGroup = heatings, FocusMode = FocusModeEnum.None,
+                };
+                button.Pressed += () => _draft.Heating = heating;
+                _heatings[heating] = button;
+                _heatingRow.AddChild(button);
+            }
             _canBuild = Check(column, "Peut construire seul, avec sa caisse", "", value => _draft.CanBuild = value);
             _choosesFuels = Check(column, "Choisit aussi le combustible des autres bâtiments publics", OrganizationText.FuelsHint,
                 value => _draft.ChoosesFuels = value);
@@ -711,6 +728,8 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
         public IReadOnlyCollection<OrganizationObjective> Objectives => _objectives.Keys;
 
         public Button ObjectiveButton(OrganizationObjective objective) => _objectives[objective];
+
+        public Button HeatingButton(OrganizationHeating heating) => _heatings[heating];
 
         /// <summary>Une loi qui sert les logements d'abord remplace ce réglage : il est grisé, avec le nom de la loi (27 décembre 2026).</summary>
         public void ImposeHousingFirst(string? law)
@@ -754,7 +773,11 @@ public partial class OrganizationPage : ScrollContainer, IMenuPage
                 _serveFirst.AddItem(OrganizationText.Priority(priority), (int)priority);
             _serveFirstLabel.TooltipText = OrganizationText.PriorityHint(draft.Domain);
             _canBuild.TooltipText = OrganizationText.BuildHint(draft.Domain);
-            // Seul un organisme de l'énergie choisit le combustible.
+            // Chaque organisme choisit le combustible de ses bâtiments : celui de l'énergie selon son objectif (il peut aussi choisir celui des
+            // autres bâtiments publics), les autres selon « Chauffage » (28 décembre 2026).
+            _heatingRow.Visible = draft.Domain != OrganizationDomain.Energy;
+            foreach (var (heating, button) in _heatings)
+                button.SetPressedNoSignal(heating == draft.Heating);
             _choosesFuels.GetParent<Control>().Visible = draft.Domain == OrganizationDomain.Energy;
             _serveFirst.Select(_serveFirst.GetItemIndex((int)draft.ServeFirst));
             _canBuild.SetPressedNoSignal(draft.CanBuild);

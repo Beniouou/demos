@@ -295,10 +295,10 @@ public partial class BuildingsPage : HBoxContainer, IMenuPage
     private void ApplyManaged(BuildingSheet sheet)
     {
         var managed = sheet.OrganizationId is not null;
-        var reason = sheet.OrganizationName is { } name ? OrganizationText.LockedReason(name, sheet.OrganizationDomain) : "";
+        var reason = sheet.OrganizationName is { } name ? OrganizationText.LockedReason(name) : "";
         _managedSection.Visible = managed;
         _managedLink.Text = managed ? $"{OrganizationText.ManagedBy(sheet.OrganizationName ?? "")} ▸" : "";
-        _managedNote.Text = managed ? OrganizationText.ManagedNote(sheet.OrganizationDomain) : "";
+        _managedNote.Text = managed ? OrganizationText.ManagedNote : "";
         foreach (var button in _lockedButtons)
         {
             button.Disabled = managed;

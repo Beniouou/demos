@@ -58,7 +58,6 @@ public sealed partial class PlayerDesk(Simulation simulation)
             World.Legitimacy[Simulation.OwnerChangePole],
             ManagerOf(building)?.Id,
             ManagerOf(building)?.Name,
-            ManagerOf(building)?.Domain ?? OrganizationDomain.Energy,
             FollowsNeeds(building));
     }
 
@@ -109,7 +108,7 @@ public sealed partial class PlayerDesk(Simulation simulation)
             return "Seuls les postes d'un bâtiment public se règlent : le privé et les SCOP décident seuls.";
         // Le moteur ignore ce changement sur un bâtiment confié à un organisme.
         if (ManagerOf(building) is { } manager)
-            return OrganizationText.LockedReason(manager.Name, manager.Domain);
+            return OrganizationText.LockedReason(manager.Name);
 
         var opened = System.Math.Clamp(jobs, 0, building.JobCapacity);
         simulation.UpdateBuilding(building with { Jobs = opened, Capacity = building.JobCapacity, JobsSetByPlayer = true });
@@ -122,7 +121,7 @@ public sealed partial class PlayerDesk(Simulation simulation)
         if (World.Structures.GetValueOrDefault(buildingId) is not { Ownership: Ownership.Public } building)
             return "Seuls les postes d'un bâtiment public se règlent.";
         if (ManagerOf(building) is { } manager)
-            return OrganizationText.LockedReason(manager.Name, manager.Domain);
+            return OrganizationText.LockedReason(manager.Name);
 
         simulation.UpdateBuilding(building with { JobsSetByPlayer = false });
         return "Postes ouverts revenus à l'automatique.";
@@ -152,7 +151,7 @@ public sealed partial class PlayerDesk(Simulation simulation)
         if (!World.Structures.TryGetValue(buildingId, out var building) || fuelIndex < 0 || fuelIndex >= Energy.HeatingFuels.Count)
             return "Combustible inconnu.";
         if (ManagerOf(building) is { } manager)
-            return OrganizationText.LockedReason(manager.Name, manager.Domain);
+            return OrganizationText.LockedReason(manager.Name);
 
         var fuel = Energy.HeatingFuels[fuelIndex];
         var rules = new GameView(simulation).EnergyRulesOf(buildingId);
@@ -435,7 +434,6 @@ public sealed record BuildingSheet(
     double OwnerChangeLegitimacyAvailable,
     string? OrganizationId = null,
     string? OrganizationName = null,
-    OrganizationDomain OrganizationDomain = OrganizationDomain.Energy,
     bool FollowsNeeds = false);
 
 public sealed record BuyerEntry(string ClassId, string Label);

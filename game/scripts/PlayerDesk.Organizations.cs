@@ -42,9 +42,9 @@ public sealed partial class PlayerDesk
     }
 
     /// <summary>L'organisme qui gère ce bâtiment (identifiant et nom), ou null.</summary>
-    private (string Id, string Name, OrganizationDomain Domain)? ManagerOf(Structure building) =>
+    private (string Id, string Name)? ManagerOf(Structure building) =>
         building.OrganizationId is { } id && World.Structures.TryGetValue(id, out var structure) && World.Organizations.TryGetValue(id, out var organization)
-            ? (id, structure.Name, organization.Domain) : null;
+            ? (id, structure.Name) : null;
 
     private string BuildingName(string buildingId) =>
         World.Structures.TryGetValue(buildingId, out var building) ? World.DisplayNameOf(building) : "Ce bâtiment";

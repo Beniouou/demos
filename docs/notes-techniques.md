@@ -941,12 +941,18 @@ bouton qui prépare la loi au niveau choisi. La fiche d'un bâtiment dit que ses
   courante au journal seulement (`JournalEntry.JournalOnly`), `Blocked` et `NoDirection` en notification, une par organisme et
   par jour. **Préfectures** : poste nommé dans `BudgetText`, caisse, habitants, dotation et postes pourvus dans `StructurePage`
   (en rouge : siège vide ou en chantier), « payée par » dans `ConstructionPage` (`GrantPayer`). Essai `--verifier-organisme
-  <dossier>` (avec une fenêtre : vrais boutons sur deux mois par domaine, 25 captures, « ERROR » sinon ; `OrganizationPage.Check.cs`).
+  <dossier>` (avec une fenêtre : vrais boutons sur deux mois ou plus par domaine, 26 captures, « ERROR » sinon ; `OrganizationPage.Check.cs`).
   Le relevé de la légitimité garde le nom d'un organisme, pas son identifiant, qui sert au suivant une fois libéré.
   **Domaines** (27 décembre 2026) : liste « Domaine » à la création ; `SettingsForm.Fill` refait objectifs et priorités d'après
   `GameView.ObjectivesFor` et `PrioritiesFor`, `OrganizationDraft.SetDomain` repart de zéro et `Offer` remplace un choix absent du
-  domaine. Éducation : pas de choix du combustible, `OrganizationText.ClosesPosts` avant de créer, « Élèves formés », places ouvertes
-  dans la fiche d'une école (`OpenPlaces`). L'essai vérifie aussi que la page tient dans sa largeur (25 captures).
+  domaine. Éducation : `OrganizationText.ClosesPosts` avant de créer, « Élèves formés », places ouvertes
+  dans la fiche d'une école (`OpenPlaces`). L'essai vérifie aussi que la page tient dans sa largeur (26 captures).
+  **Chauffage** (28 décembre 2026) : deux boutons « Le moins cher » et « Le moins polluant » dans `SettingsForm`, à la création et dans la
+  fiche, cachés pour l'énergie (son objectif décide). `OrganizationDraft.Heating` passe par `Settings` et `Of`, et revient à `Cheapest` dans
+  `SetDomain`. `ManagedNote` et `LockedReason` sont les mêmes pour tous les domaines : l'organisme choisit le combustible chaque mois, le
+  choix à la main reste grisé. Combustible payé au prix du marché : dit au survol du budget (`BudgetHint`), de la caisse et de « Achats et
+  ventes » (`PurchaseSalePanel`, dont les choix ne valent que pour les matières). L'essai attend la première décision de l'organisme de
+  l'énergie (102 jours au plus) : la mine vend maintenant aux bâtiments publics et garde ses postes jusqu'au 1er avril.
   Tests `OrganizationPageTests`.
 - Lois sur l'énergie affichées, **codé le 27 décembre 2026**, aucune règle changée. Textes dans `EnergyLawText` (sans Godot) ;
   `EnergyLawText.Value(définition, valeur)` remplace `SheetText.Value` : position du milieu nommée, eau gratuite en %. **Éditeur de

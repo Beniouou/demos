@@ -58,6 +58,40 @@ public class OrganizationPageTests
     }
 
     [Fact]
+    public void Enregistrer_un_autre_reglage_garde_le_chauffage_choisi()
+    {
+        var settings = new OrganizationSettings(OrganizationObjective.Graduates, 1_300, Heating: OrganizationHeating.Cleanest);
+        var draft = OrganizationDraft.Of(OrganizationDomain.Education, settings);
+        draft.CanBuild = true;
+        Assert.Equal(settings with { CanBuild = true }, draft.Settings);
+
+        draft.Heating = OrganizationHeating.Cheapest;
+        Assert.Equal(OrganizationHeating.Cheapest, draft.Settings.Heating);
+    }
+
+    [Fact]
+    public void Changer_de_domaine_remet_le_chauffage_au_moins_cher()
+    {
+        var draft = new OrganizationDraft();
+        draft.SetDomain(OrganizationDomain.Education);
+        Assert.Equal(OrganizationHeating.Cheapest, draft.Heating);
+        draft.Heating = OrganizationHeating.Cleanest;
+
+        draft.SetDomain(OrganizationDomain.Energy);
+        Assert.Equal(OrganizationHeating.Cheapest, draft.Settings.Heating);
+    }
+
+    [Fact]
+    public void Les_textes_du_chauffage_disent_que_l_organisme_choisit_et_que_le_combustible_se_paie()
+    {
+        Assert.Equal("Le moins cher", OrganizationText.Heating(OrganizationHeating.Cheapest));
+        Assert.Equal("Le moins polluant", OrganizationText.Heating(OrganizationHeating.Cleanest));
+        Assert.Contains("choisit son combustible", OrganizationText.ManagedNote);
+        Assert.Contains("choisit son combustible", OrganizationText.LockedReason("Éducation"));
+        Assert.Contains("prix du marché", OrganizationText.BudgetHint);
+    }
+
+    [Fact]
     public void Changer_de_domaine_repart_de_ses_propres_reglages_et_change_le_nom_propose()
     {
         var draft = new OrganizationDraft();

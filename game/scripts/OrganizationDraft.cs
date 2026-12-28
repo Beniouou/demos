@@ -31,6 +31,9 @@ public sealed class OrganizationDraft
 
     public bool ChoosesFuels { get; set; }
 
+    /// <summary>Le combustible préféré pour ses bâtiments (28 décembre 2026) ; sans effet pour l'énergie, dont l'objectif décide.</summary>
+    public OrganizationHeating Heating { get; set; }
+
     public double Budget { get; private set; }
 
     /// <summary>Le dernier budget proposé par le moteur.</summary>
@@ -39,7 +42,7 @@ public sealed class OrganizationDraft
     /// <summary>Vrai quand le joueur a fixé le budget : une nouvelle proposition ne l'écrase plus.</summary>
     public bool BudgetTouched { get; private set; }
 
-    public OrganizationSettings Settings => new(Objective, Budget, ServeFirst, CanBuild, ChoosesFuels);
+    public OrganizationSettings Settings => new(Objective, Budget, ServeFirst, CanBuild, ChoosesFuels, Heating);
 
     /// <summary>Les réglages d'un organisme en place : son budget est celui du joueur, pas une proposition.</summary>
     public static OrganizationDraft Of(OrganizationDomain domain, OrganizationSettings settings) => new()
@@ -49,6 +52,7 @@ public sealed class OrganizationDraft
         ServeFirst = settings.ServeFirst,
         CanBuild = settings.CanBuild,
         ChoosesFuels = settings.ChoosesFuels,
+        Heating = settings.Heating,
         Budget = settings.MonthlyBudget,
         BudgetTouched = true,
     };
@@ -64,6 +68,7 @@ public sealed class OrganizationDraft
         _buildings.Clear();
         ServeFirst = OrganizationPriority.None;
         CanBuild = ChoosesFuels = false;
+        Heating = OrganizationHeating.Cheapest;
         BudgetTouched = false;
         ProposeName();
     }

@@ -125,7 +125,7 @@ jamais en entier. Suivi par thème et points en attente : document Claude Docs �
   Affichage codé le 27 décembre 2026 (`EnergyLawText` : trois positions, alerte avant le vote, loi nommée dans les fiches).
   Codé le 27 décembre 2026 (éducation) : le personnel d'une école ouvre ses places (`World.SchoolStaffingOf`), points gardés 2 ans au plus,
   organisme `OrganizationDomain.Education` (`Simulation.Organizations.Education.cs`) ; écran codé le même jour (`OrganizationPage`, domaine au choix).
-  Chaque organisme choisit le combustible de ses bâtiments (`OrganizationSettings.Heating`, `ChooseFuels`) ; ce réglage n'est pas encore à l'écran.
+  Chaque organisme choisit le combustible de ses bâtiments (`OrganizationSettings.Heating`, `ChooseFuels`) ; réglage « Chauffage » affiché pour l'éducation le 28 décembre 2026 (`OrganizationPage`).
   Santé et centrales électriques attendent une règle.
   Décidé et codé le 27 décembre 2026 (moteur, puis interface le même jour : Économie → Service commun, `CommonServicePage`) : le Service commun (travail nécessaire et suffisant). Par une loi, les travailleurs du
   public et les sans-emploi de tous les rangs se partagent le travail public et reçoivent biens et services gratuits, à la place du salaire et de
