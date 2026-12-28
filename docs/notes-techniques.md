@@ -757,8 +757,9 @@ bouton qui prépare la loi au niveau choisi. La fiche d'un bâtiment dit que ses
 - Forme des menus **codée le 22 décembre 2026** (Socle, « Forme des menus » ; étape 5 de l'analyse des interfaces) ; rien
   de `Demos.Domain` ni de la partie ne change (simulation 3 ans : 98 130 / 116 698 / 118 891, 5 319 ; 613 tests).
   **Colonne** (`MainMenu`) : dans un domaine qui a des pages de la commune, légende « Toute la nation » au-dessus des pages
-  de la nation, puis la liste de la commune (`FocusMenu`, `OptionButton` lié à `CommuneFocus`) à la place de « Commune
-  choisie » ; pages renommées `MainMenu.NationLegitimacyPage` (« Légitimité de la nation ») et `CommuneLegitimacyPage`
+  de la nation, puis « Une commune » au-dessus de celles d'une commune (28 décembre 2026 ; avant, la liste des communes,
+  `FocusMenu`, qui se lisait comme une page « Première commune » et doublait la pastille ; elle n'est plus que dans
+  `PlacePill`, test `MenuColumnTests`, et `--verifier-pages` signale une liste dans la colonne) ; pages renommées `MainMenu.NationLegitimacyPage` (« Légitimité de la nation ») et `CommuneLegitimacyPage`
   (« Légitimité de la commune »), les liens passent par ces constantes. Icônes : `IconRegistry.MenuPaths` reçoit le Schéma
   (menu-carte.svg) et le Journal (obj-administration.svg) ; une page sans icône prend celle de son domaine
   (`DomainIcon(title, 16)`). **Largeur** : `PanelWidth` 900 et `WidePanelWidth` 990 (proposition), réduites par

@@ -34,8 +34,8 @@ public interface IPlacePage
 }
 
 /// <summary>
-/// La liste des communes liée à la commune choisie (<see cref="CommuneFocus"/>) : dans la colonne des menus sous le domaine
-/// et dans la pastille des pages d'une commune ; la changer change la commune de toutes ses pages.
+/// La liste des communes liée à la commune choisie (<see cref="CommuneFocus"/>) : dans la pastille des pages d'une commune,
+/// et nulle part ailleurs (test MenuColumnTests) ; la changer change la commune de toutes ses pages.
 /// </summary>
 public sealed class FocusMenu
 {

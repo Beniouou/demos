@@ -15,8 +15,8 @@ public interface IMenuPage
 /// <summary>
 /// Les menus du joueur, rangés par domaine (Lecture de la nation, étape 3, décidé le 21 décembre 2026 : « rangement 2 ») :
 /// une colonne de domaines à gauche ; un clic sur un domaine le déplie (un seul à la fois) et montre ses pages en petits
-/// boutons sous lui, celles de la nation sous « Toute la nation », celles de la commune sous la liste des communes (forme
-/// des menus, 22 décembre 2026) ; le lieu se choisit dans la pastille à droite de l'en-tête ; la page choisie prend tout le panneau, sans
+/// boutons sous lui, celles de la nation sous « Toute la nation », celles de la commune sous « Une commune » (forme
+/// des menus, 22 décembre 2026) ; le lieu se choisit seulement dans la pastille à droite de l'en-tête ; la page choisie prend tout le panneau, sans
 /// barre d'onglets. Un nouveau clic sur le domaine ouvert (ou Échap) le ferme.
 /// </summary>
 public partial class MainMenu : HBoxContainer
@@ -84,7 +84,6 @@ public partial class MainMenu : HBoxContainer
             ("Une commune de la carte", "ses pages (Économie → Unités de production)"),
             ("Une préfecture de la carte", "sa fiche dans Politique → Gestion des entités politiques"),
             ("La pastille du lieu", "en haut à droite du panneau : toute la nation ou une commune ; ◀ ▶ passent d'une commune à l'autre et la carte se centre sur elle"),
-            ("La liste des communes", "dans la colonne, sous un domaine : la commune de toutes ses pages d'une commune"),
         })
         + SheetText.Section("Où se fait quoi")
         + SheetText.Rows(new (string, string)[]
@@ -105,12 +104,13 @@ public partial class MainMenu : HBoxContainer
     // La largeur de la colonne : « Gestion des entités politiques » doit y tenir, en retrait sous son domaine.
     private const float ColumnWidth = 270;
 
+    // La légende des pages d'une commune dans la colonne, le pendant de « Toute la nation ».
+    private const string CommuneCaption = "Une commune";
+
     private Menu[] _menus = [];
     private readonly List<Button> _buttons = [];
     private readonly List<VBoxContainer> _pageLists = [];
     private readonly List<Button[]> _pageButtons = [];
-    // La liste des communes de chaque domaine dans la colonne, au-dessus de ses pages de la commune (null sans telles pages).
-    private readonly List<FocusMenu?> _columnCommunes = [];
     private int[] _lastPage = [];
     private PanelContainer _panel = null!;
     private Label _panelTitle = null!;
@@ -318,11 +318,10 @@ public partial class MainMenu : HBoxContainer
             list.AddThemeConstantOverride("separation", 2);
             var pageButtons = new Button[item.Pages.Length];
             // Forme des menus (22 décembre 2026) : dans un domaine qui a des pages de la commune, celles de la nation sont
-            // sous « Toute la nation », celles de la commune sous la liste des communes (la commune choisie, que la liste
-            // change dans toutes ses pages ; avant, la légende « Commune choisie » ne disait pas laquelle).
+            // sous « Toute la nation », celles de la commune sous « Une commune ». Laquelle : la pastille de l'en-tête le dit et
+            // la change (28 décembre 2026 : avant, une liste ici aussi, qui se lisait comme une page « Première commune »).
             var hasCommunePages = item.Pages.Any(p => p.Commune);
             var communeCaption = false;
-            FocusMenu? focusMenu = null;
             if (hasCommunePages && !item.Pages[0].Commune)
                 list.AddChild(Indented(ColumnCaption(PlaceOption.NationName), 8));
             for (var p = 0; p < item.Pages.Length; p++)
@@ -332,10 +331,7 @@ public partial class MainMenu : HBoxContainer
                 if (entry.Commune && !communeCaption)
                 {
                     communeCaption = true;
-                    focusMenu = new FocusMenu(Focus);
-                    focusMenu.Button.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
-                    focusMenu.Button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                    list.AddChild(Indented(focusMenu.Button, 8));
+                    list.AddChild(Indented(ColumnCaption(CommuneCaption), 8));
                 }
                 var pageButton = new Button
                 {
@@ -354,7 +350,6 @@ public partial class MainMenu : HBoxContainer
                 list.AddChild(Indented(pageButton, 12));
             }
             _pageButtons.Add(pageButtons);
-            _columnCommunes.Add(focusMenu);
             _pageLists.Add(list);
             buttons.AddChild(list);
         }
@@ -470,8 +465,6 @@ public partial class MainMenu : HBoxContainer
                 _map.CenterOnCommune(centered.Id);
         }
         UpdateGreyed();
-        if (_open >= 0 && _columnCommunes[_open] is { } focusMenu)
-            focusMenu.Refresh(_view.Communes());
         if (_open >= 0 && _page >= 0 && _menus[_open].Pages[_page].GreyedReason is not null
             && OpenPage(_menus[_open], _page, 1) != _page)
             ShowPage(_page);
@@ -855,7 +848,7 @@ public partial class MainMenu : HBoxContainer
         _ => IconRegistry.GetMenuIcon(title, size),
     };
 
-    // Une légende de la colonne (« Toute la nation »), en petit.
+    // Une légende de la colonne (« Toute la nation », « Une commune »), en petit.
     private static Label ColumnCaption(string text)
     {
         var caption = UiTheme.Caption(text);
@@ -894,7 +887,8 @@ public partial class MainMenu : HBoxContainer
     /// <summary>
     /// L'essai « --verifier-pages » (forme des menus, 22 décembre 2026) : ouvre l'une après l'autre chaque page qui a un contenu
     /// et écrit en « ERROR » celles plus larges que le panneau, qui défileraient de côté, et celles
-    /// en plein écran qui laisseraient voir la carte (ou l'inverse). Il faut une
+    /// en plein écran qui laisseraient voir la carte (ou l'inverse), et une liste dans la colonne (elle n'a que des domaines et
+    /// des pages : la commune se choisit dans la pastille). Il faut une
     /// fenêtre : sans écran, les tailles ne veulent rien dire.
     /// </summary>
     public async void CheckPageWidths()
@@ -904,6 +898,9 @@ public partial class MainMenu : HBoxContainer
             GD.Print("Pages : pas de fenêtre (--headless), rien à vérifier.");
             return;
         }
+        foreach (var list in _pageLists)
+            if (list.FindChildren("*", nameof(OptionButton), owned: false).Count > 0)
+                GD.PrintErr("ERROR: une liste dans la colonne des menus, en double de la pastille du lieu");
         var checkedPages = 0;
         for (var menu = 0; menu < _menus.Length; menu++)
         {
