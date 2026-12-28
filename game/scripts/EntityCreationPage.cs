@@ -140,9 +140,10 @@ public partial class EntityCreationPage : VBoxContainer, IMenuPage
         _communeName = new LineEdit { Text = _desk.NextCommuneName(), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         Row(column, "Nom").AddChild(_communeName);
         _communePole = Choice(column, "Charte");
-        _communePole.TooltipText = "La charte de la commune : elle attire les classes de ce pôle et repousse celles du pôle opposé. "
-            + "La légitimité, elle, se paie toujours en productivisme (PO) : fonder une commune dégrade la terre.";
         _communePole.ItemSelected += _ => RefreshCommune();
+        // Toujours visible (demandé le 28 décembre 2026) : on choisissait un pôle et on lisait un refus sur un autre, sans explication.
+        Note(column).Text = "La charte attire les classes de ce pôle et repousse celles du pôle opposé. Elle ne change pas le coût : fonder une commune "
+            + "dégrade la terre, la légitimité se paie donc toujours en productivisme (PO).";
 
         column.AddChild(UiTheme.Section("Communes associées"));
         var note = Note(column);
