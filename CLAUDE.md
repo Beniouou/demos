@@ -104,8 +104,8 @@ simulation »).
 ## État du projet (résumé au 30 décembre 2026)
 
 **Tenir ce résumé court** : par thème, une ligne de ce qui marche et ce qui reste à faire. Pas de noms de classes, de
-dates ni d'historique ici : ils vont dans `docs/notes-techniques.md`. Points en attente par thème : document « Demos —
-Suivi du projet » (https://claude.ai/artifact/Ah14dNu9oSc5zyj5kvreuQ).
+dates ni d'historique ici : ils vont dans `docs/notes-techniques.md`. Mécanismes du jeu et points en attente, par
+thème : document « Demos — Suivi du projet » (https://claude.ai/artifact/Ah14dNu9oSc5zyj5kvreuQ).
 
 - **Priorités**, dans l'ordre (détail : `notes/boucles-de-gameplay-a-tester.md` à côté du dépôt, et document des règles,
   Socle et Questions) : 1. débloquer la première fondation en exil (27 000 ¤ et 20 PO pour un trésor vers 50 ¤ ; règle à
