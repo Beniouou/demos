@@ -335,6 +335,19 @@ sans production, ni ce qui sert aux chantiers (famille Construction, pierre, cha
 ne bougent que par manque de biens (`PlanCommonServiceMoves`), pas par la pollution, l'école ou le travail. Surplus : `World.SetCommonServiceSurplus`
 (clés `ServiceCommunSurplus` et `ServiceCommunSurplusMax` du tableur). Relevé `World.CommonServiceDays`. Comparaison : commande
 `service-commun [années]` de `Demos.Equilibrage`. Tests `CommonServiceTests`.
+Règle en bref : les travailleurs du public et les sans-emploi de tous les rangs se partagent le travail public et reçoivent biens et services
+gratuits à la place du salaire et de l'allocation, la même part pour tous (besoins d'un ouvrier), logements publics gratuits et prioritaires. L'État
+produit selon les besoins, plus un surplus choisi (0 à 50 %, proposition), et achète le reste ; SCOP et privé gardent le marché. Un membre n'est
+pas compté comme chômeur ; en cas de manque, partage au prorata, nourriture d'abord. Simulé sur 3 ans : pas de famine, mais avec le pain acheté l'État
+n'a plus de réserve, et avec le pain public des logements manquent.
+Fonder une commune avec l'aide d'autres (décidé et codé le 28 décembre 2026) : `Simulation.Founding.cs` (`TryFoundCommune`, `PlanFounding` : qui paie
+quoi, sans rien dépenser ; `FoundingProblem` : la raison d'un refus, pour la règle et l'écran ; `FoundingLimitsOf`). L'État paie tout par défaut :
+dotation au poste Investissements, matériaux de son stock, puis achetés au poste Chantiers dans les communes qui échangent ou associées.
+Des communes associées, au choix (`FoundingPartner`), apportent de l'argent (`foundingPartnerMaxShare`, 25 % de leur caisse au plus, proposition), des
+matériaux de leur réserve et des sans-emploi du pôle de la charte (`Settlement`, 300 au plus), qui arrivent à la fin du camp de base
+(`SettlersArrived`). Loi d'extension et défrichement lus au niveau de l'État. Poste Investissements gardé à 50 000 par an (décidé). Constaté : sans
+rien y bâtir, la commune neuve a sa caisse vide en 2 à 5 mois. Page Création d'entité politique ; tests `FoundingProblemTests`.
+Lectures de stock : `ResourceReadingsTests` vérifie que celles de `GameView` concordent ; `ProductionStatsTableTests`, le tableau des Statistiques.
 Interface (27 décembre 2026) : Économie → Service commun (`CommonServicePage`, textes testés dans `CommonServiceText`, actions dans
 `PlayerDesk.CommonService.cs`, lecture par `GameView.CommonServices`) : un curseur de surplus par entité qui a voté la loi, membres, part
 reçue, achats, manque et caisse par commune, alerte sous 95 % servis (`CommonServiceDay.Unfunded` : le manque faute d'argent), et un
@@ -821,6 +834,12 @@ bouton qui prépare la loi au niveau choisi. La fiche d'un bâtiment dit que ses
   ou plein (autre préfecture) ; `UiTheme.DrawShortageMark` : triangle « ! » au coin de la boîte quand des matières ont manqué ;
   `UiTheme.LegendMark` : entrée de légende dessinée. `ChainDiagram`, `FlowDiagram`, `RelationLegend` ; `RelationColor` et
   `OtherPrefecture` retirés, `FlowText.Line` écrit le lieu sans couleur.
+- Choix d'un emplacement et terres altérées (28 décembre 2026) : « Choisir l'emplacement » (et le déplacement) d'un bâtiment d'extraction ou
+  d'une ferme coche le filtre « Ressources minières et sols », rendu à son état d'avant à la pose ou à l'annulation, sauf si le joueur y
+  touche. Ce filtre montre aussi les carrés de forêt et de terre fertile usés (orange, rouge à 60 %) ou en régénération (contour vert), état au
+  survol (`Map/Layers/LandWearLayer.cs`, `GameView.AlteredLands`, `UiTheme.LandWearColor`). Il ne montre pas les terres fertiles ni les forêts
+  elles-mêmes (décidé : pas pour le moment). Bandeau de la pose (« Impossible ici : … ») sous la barre des modes, à côté du suivi, sur
+  plusieurs lignes s'il le faut (`OverlayLayout.Banner`). Essai `--verifier-emplacement <dossier>`.
 - Dessins des bâtiments (28 décembre 2026, dessins de l'utilisateur) : `BuildingBackdrop`, sous la fiche de droite d'Unités de production (superposés
   dans un `MarginContainer` ; il ne défile pas), toute la largeur, calé en bas. Image `game/assets/batiments/<type>.webp`, nommée d'après
   l'identifiant de `buildings.json` (originaux dans `dessins/`, à côté du dépôt) ; un type sans image garde le fond uni ; les 55 types en ont une, celle de l'Athanor, en hauteur, centrée à la hauteur des autres. Le shader
@@ -830,6 +849,7 @@ bouton qui prépare la loi au niveau choisi. La fiche d'un bâtiment dit que ses
   même shader sans fondu, `UiTheme.MenuDrawingMaterial` (force 0,2 : proposition) ; image `game/assets/menus/economie.jpg`. Huit pages d'Économie ;
   pas Unités de production, qui a déjà le dessin du bâtiment (choix de l'utilisateur). Société : `societe.webp`, sur ses cinq pages.
   Les graphiques d'Évolution et de Statistiques n'ont plus de fond (`LineChart.Transparent`), pour laisser voir le dessin ; celui de Légitimité garde le sien.
+  La légende d'un graphique passe à la ligne quand un nom ne tient pas (`LineChart`) ; les courbes commencent alors plus bas.
   Politique : `politique.webp`, une charte écrite, à 0,1 (`UiTheme.WritingStrength`, proposition) pour ne pas se mêler au texte des pages. Savoir : un dessin par page
   (`MainMenu.PageDrawings`) : L'Athanor reprend celui du bâtiment, Projets de recherche (page encore grisée) a `projets-de-recherche.webp`, en largeur,
   donc calé en bas ; le chantier du Grand Œuvre garde le fond uni. Un domaine, son image et sa force : une ligne dans `MainMenu.MenuDrawings`.
